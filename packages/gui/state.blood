@@ -251,6 +251,8 @@ priv fn kind_of(card: core.Card) -> str {
     if card.id.starts_with("album:") { "Album" } else { "Deezer playlist" }
 }
 
+fn Hero.adds_to(h: Hero, songs: u64) -> bool { !h.about.is_empty() && h.about != core.count_songs(songs) }
+
 pub fn State.hero(s: State, tracks: Vec<u32>) -> Hero {
     match s.core.page {
         .Search => s.search_hero(tracks)

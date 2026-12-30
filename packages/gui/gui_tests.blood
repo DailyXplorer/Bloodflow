@@ -1659,6 +1659,14 @@ test "the big view takes the whole window and the bar with it" {
     }
 }
 
+test "a playlist says how many songs it holds only once" {
+    let own = Hero { kind: "Playlist", title: "Road trip", about: "48 songs", cover: "" }
+    assert(!own.adds_to(48) && own.adds_to(40))
+    let deezer = Hero { kind: "Playlist", title: "Hits", about: "by Deezer", cover: "" }
+    assert(deezer.adds_to(48))
+    assert(!Hero { kind: "Playlist", title: "Hits", about: "", cover: "" }.adds_to(48))
+}
+
 test "the menu stays when the window only gains or loses the focus, and closes when its size changes" {
     let s = State { w: 1280.0, h: 820.0 }
     on(mut s, .Menu(Menu { song: 0, place: .Bar, x: 400.0, y: 700.0, up: 660.0 }), mut ui.Cmds.new<Msg>())
