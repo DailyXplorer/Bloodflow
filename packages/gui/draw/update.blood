@@ -1,6 +1,7 @@
 namespace gui
 
-priv const UPDATE_PILL: f32 = 34.0
+priv const UPDATE_ABOVE: f32 = 12.0
+priv const UPDATE_BELOW: f32 = 4.0
 
 fn update_id() -> ui.Id { side_id().child("update") }
 
@@ -52,8 +53,7 @@ fn draw_update(mut v: ui.View<Msg>, look: Covers, s: State, open: f32) {
         v.row("update", ui.Box { h: px(UPDATE_H), align: .Center, justify: .Center }) { v => draw_update_folded(mut v, look, s) }
         return
     }
-    let gap = (UPDATE_H - UPDATE_PILL) * 0.5
-    v.row("update", ui.Box { h: px(UPDATE_H), gap: 8.0, pad: ui.Insets.xy(10.0, gap), style: v.style(ui.Style { opacity: open }) }) { v =>
+    v.row("update", ui.Box { h: px(UPDATE_H), gap: 8.0, pad: pad(10.0, UPDATE_ABOVE, 10.0, UPDATE_BELOW), style: v.style(ui.Style { opacity: open }) }) { v =>
         if s.restarting { draw_update_ask(mut v) } else { draw_update_pill(mut v, look, s) }
     }
 }

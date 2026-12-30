@@ -390,7 +390,7 @@ test "the account section names the member and nothing else" {
 }
 
 test "the library list ends where the account section starts" {
-    let s = State { h: 480.0 }
+    let s = State { h: 600.0 }
     let bare = s.side_view()
     s.core.account = .Out
     assert(bare - s.side_view() == ACCOUNT_H)
