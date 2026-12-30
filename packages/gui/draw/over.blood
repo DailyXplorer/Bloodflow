@@ -74,7 +74,7 @@ priv fn draw_palette_mark(mut v: ui.View<Msg>, look: Covers, s: State, p: core.P
 }
 
 priv fn State.palette_words(s: State, p: core.Palette) -> str {
-    if s.asked_song(p) is .Some(t) { "Add “${t.title}” to" } else { "Play, find, do" }
+    if s.asked_song(p) is .Some(t) { "Pick a playlist for ${t.title}" } else { "Play, find, do" }
 }
 
 priv fn draw_palette_ask(mut v: ui.View<Msg>, look: Covers, s: State, p: core.Palette) {
