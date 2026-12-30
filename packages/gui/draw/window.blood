@@ -35,7 +35,7 @@ priv fn draw_upper(mut v: ui.View<Msg>, look: Covers, s: State) {
     if !s.right_alone() { draw_main(mut v, look, s) }
     let waves = if look.right_waves.get() { s.flow.wave_stamp() } else { 0 }
     if v.begin_memo("right", stamp([all, 2, bits(s.right_off), s.words.verse, bits(s.words.at), bits(s.words.off), waves])) is .Some(g) {
-        look.right_waves.set(false)
+        forget_waves(mut v, look.right_waves)
         draw_right(mut v, look, s)
         v.end_memo(move g)
     }

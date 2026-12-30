@@ -53,10 +53,7 @@ priv fn draw_queue_now(mut v: ui.View<Msg>, look: Covers, s: State) {
             line(mut v, "t", t.title, .Fill, type_of(15.0, MEDIUM, ACCENT_TEXT))
             line(mut v, "b", t.artist, .Fill, type_of(13.0, REGULAR, DIM))
         }
-        if s.sounding() {
-            look.right_waves.set(true)
-            wave(mut v, "on", 24.0, s.flow.wave, ACCENT_ICON)
-        }
+        if s.sounding() { wave(mut v, "on", 24.0, s.flow.wave, ACCENT_ICON, look.right_waves) }
     }
 }
 

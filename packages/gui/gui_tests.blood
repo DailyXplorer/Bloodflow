@@ -849,6 +849,30 @@ test "the wave of the song dances only while it is heard and seen" {
     }
 }
 
+test "the wave keeps dancing while the pointer wanders over the lists and the queue" {
+    provide { std.sys.Host } {
+        let b = Bench.open()
+        defer b.close()
+        on(mut b.state, .Go(.Playlist { idx: 0 }), mut ui.Cmds.new<Msg>())
+        b.state.core.play.status = .Playing
+        for drawer in [core.Drawer.Hidden, core.Drawer.Queue] {
+            b.state.core.drawer = drawer
+            b.redraw()
+            assert(b.state.shows_waves(b.look))
+            for y in [20.0f32, 100.0, 260.0, 370.0, 500.0, 660.0, 780.0] {
+                for i in 0u64..16 { b.wander(i.to_f32() * 80.0 + 40.0, y) }
+            }
+        }
+    }
+}
+
+priv fn Bench.wander(mut b: Bench, x: f32, y: f32) {
+    for input in [ui.Input.Move { x, y }, ui.Input.Wheel { x, y, dy: 0.0 }] {
+        b.pass(input)
+        assert(b.state.shows_waves(b.look))
+    }
+}
+
 test "a click on a verse sings from there" {
     provide { std.sys.Host } {
         let b = Bench.open()

@@ -31,10 +31,11 @@ fn sign(mut v: ui.View<Msg>, look: Covers, key: str, name: str, box: f32, size: 
     }
 }
 
-fn wave(mut v: ui.View<Msg>, key: str, box: f32, bars: [f32; 5], rgb: u32) {
+fn wave(mut v: ui.View<Msg>, key: str, box: f32, bars: [f32; 5], rgb: u32, seen: std.cell.Cell<bool>) {
     let dot = WAVE * 24.0 / 256.0
     let side = (box - WAVE) * 0.5
     v.canvas_static(key, ui.Size { w: box, h: box }) { mut c =>
+        seen.set(true)
         for i in 0u64..5 {
             let x = side + WAVE * (48.0 + 40.0 * i.to_f32()) / 256.0
             let half = std.f32.max(WAVE * 96.0 / 256.0 * bars[i], 0.05)
@@ -42,6 +43,11 @@ fn wave(mut v: ui.View<Msg>, key: str, box: f32, bars: [f32; 5], rgb: u32) {
             c.line(ui.canvas.Pt.new(x, box * 0.5 - half), ui.canvas.Pt.new(x, box * 0.5 + half), st)
         }
     }
+    v.decorative()
+}
+
+fn forget_waves(mut v: ui.View<Msg>, seen: std.cell.Cell<bool>) {
+    v.canvas_static("still", ui.Size { w: 0.0, h: 0.0 }) { mut _c => seen.set(false) }
     v.decorative()
 }
 

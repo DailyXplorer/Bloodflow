@@ -28,8 +28,8 @@ fn draw_main(mut v: ui.View<Msg>, look: Covers, s: State) {
     let light = s.light(look)
     v.stack("main", ui.Box { w: px(s.main_w()), h: .Fill, style: v.style(ui.Style { bg: .Some(ink(BACK)), clip_children: true }) }) { v =>
         if v.begin_memo("sheet", s.sheet_stamp(look)) is .Some(g) {
-            look.main_waves.set(false)
             v.stack("sheet", ui.Box { h: .Fill }) { v =>
+                forget_waves(mut v, look.main_waves)
                 draw_light(mut v, light, s.off, if s.core.page == .Home { 0.7 } else { 1.0 })
                 draw_blocks(mut v, look, s)
             }
