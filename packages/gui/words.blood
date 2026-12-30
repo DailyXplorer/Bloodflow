@@ -43,9 +43,16 @@ pub fn State.sung_ms(s: State) -> u64 {
     s.core.play.pos_ms + std.num.min((s.now_ns - s.words.heard_ns) / 1_000_000, GUESS_MOST_MS)
 }
 
+priv fn State.jumped(s: State) -> bool {
+    let sung = if s.words.status == .Playing { (s.now_ns - std.num.min(s.words.heard_ns, s.now_ns)) / 1_000_000 } else { 0 }
+    let (due, at) = (s.words.pos_ms + sung, s.core.play.pos_ms)
+    std.num.max(due, at) - std.num.min(due, at) > GUESS_MOST_MS
+}
+
 priv fn State.hear_place(mut s: State) -> bool {
     let moved = s.core.play.pos_ms != s.words.pos_ms
     if !moved && s.core.play.status == s.words.status { return false }
+    if s.jumped() { s.words.rolled_ns = 0 }
     s.words.pos_ms = s.core.play.pos_ms
     s.words.status = s.core.play.status
     s.words.heard_ns = s.now_ns
