@@ -120,7 +120,6 @@ pub fn State.step_flow(mut s: State, dt: f32) {
     s.flow.time += dt
     s.move_spill(dt)
     s.flow.sway(dt)
-    s.step_words(dt)
     s.off = std.f32.clamp(s.off, 0.0, s.main_most())
 }
 
@@ -132,7 +131,7 @@ pub fn State.next_frame(mut s: State) {
 }
 
 priv fn State.frame_ms(s: State) -> u64 {
-    if s.flow.busy() || s.words_moving() { return FLOW_MS }
+    if s.flow.busy() { return FLOW_MS }
     if s.dances() { DANCE_MS } else { 0 }
 }
 
