@@ -4,13 +4,13 @@ Package {
     ffi: Ffi {
         symbols: ["bfl_*"]
         common: Link {
-            c_sources: ["c/engine.c", "c/chunk_io.c", "c/stripe.c"]
+            c_sources: ["c/engine.c", "c/chunk_io.c", "c/meter.c", "c/stripe.c"]
             include_dirs: ["c"]
             c_flags: ["-std=c17", "-O2", "-Wall", "-Wextra"]
         }
         linux: Link {
             c_sources: ["c/sink_linux.c"]
-            libs: ["avformat", "avcodec", "avutil", "swresample", "pulse-simple", "pulse"]
+            libs: ["avformat", "avcodec", "avutil", "swresample", "pulse-simple", "pulse", "m"]
             ld_flags: ["-pthread", "-L/usr/local/lib"]
         }
         macos: Link {

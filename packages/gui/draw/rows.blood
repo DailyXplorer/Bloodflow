@@ -21,7 +21,11 @@ priv fn draw_number(mut v: ui.View<Msg>, look: Covers, s: State, i: u64, over: b
     v.stack("n", ui.Box { w: px(30.0), h: px(30.0) }) { v =>
         v.decorative()
         if over { return sign(mut v, look, "p", if live { "pause" } else { "play" }, 30.0, 17.0, TEXT) }
-        if playing { return sign(mut v, look, "on", if live { "wave" } else { "pause" }, 30.0, 20.0, ACCENT_ICON) }
+        if live {
+            look.main_waves.set(true)
+            return wave(mut v, "on", 30.0, s.flow.wave, ACCENT_ICON)
+        }
+        if playing { return sign(mut v, look, "on", "pause", 30.0, 20.0, ACCENT_ICON) }
         v.col("c", ui.Box { h: .Fill, justify: .Center }) { v => v.text_box("t", "${i + 1}", .Fill, px(21.0), v.style(digits(14.0, FAINT, .Center))) }
     }
 }

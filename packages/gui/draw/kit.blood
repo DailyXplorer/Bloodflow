@@ -1,5 +1,7 @@
 namespace gui
 
+priv const WAVE: f32 = 20.0
+
 fn fill_v(h: f32) -> ui.Box { ui.Box { h: px(h) } }
 
 fn line(mut v: ui.View<Msg>, key: str, text: str, w: ui.Sizing, st: ui.Style) {
@@ -27,6 +29,20 @@ fn sign(mut v: ui.View<Msg>, look: Covers, key: str, name: str, box: f32, size: 
         v.decorative()
         if !id.is_none() { v.image("i", ui.Size { w: pt, h: pt }, id) }
     }
+}
+
+fn wave(mut v: ui.View<Msg>, key: str, box: f32, bars: [f32; 5], rgb: u32) {
+    let dot = WAVE * 24.0 / 256.0
+    let side = (box - WAVE) * 0.5
+    v.canvas_static(key, ui.Size { w: box, h: box }) { mut c =>
+        for i in 0u64..5 {
+            let x = side + WAVE * (48.0 + 40.0 * i.to_f32()) / 256.0
+            let half = std.f32.max(WAVE * 96.0 / 256.0 * bars[i], 0.05)
+            let st = ui.canvas.StrokeStyle { width: dot, ink: ink(rgb), caps: ui.CAP_ROUND }
+            c.line(ui.canvas.Pt.new(x, box * 0.5 - half), ui.canvas.Pt.new(x, box * 0.5 + half), st)
+        }
+    }
+    v.decorative()
 }
 
 fn unseen(mut v: ui.View<Msg>, key: str, label: str, st: ui.Style, move msg: Msg) {

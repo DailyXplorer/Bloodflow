@@ -22,6 +22,7 @@ pub shareable extern service Native {
     fn wait_done(h: Handle) -> i32 = "bfl_wait_done"
     fn last_error(h: Handle, @ptr mut buf: [u8], cap: i32) -> i32 = "bfl_last_error"
     fn rss_kb() -> u64 = "bfl_rss_kb"
+    fn read_beat(@ptr mut out: [f32]) = "bfl_meter_read"
 }
 
 @derive(Copy, Eq, Show)
@@ -161,6 +162,12 @@ pub fn Handle.state_seq(h: Handle) -> u64 needs { Native } {
 
 pub fn Handle.wait_change(h: Handle, seen_seq: u64) -> u64 needs { Native } {
     Native.wait_change(h, seen_seq)
+}
+
+pub fn beat() -> [f32; 5] needs { Native } {
+    let out: [f32; 5] = [0.0; 5]
+    Native.read_beat(mut out)
+    out
 }
 
 pub fn rss_kb() -> u64 needs { Native } {

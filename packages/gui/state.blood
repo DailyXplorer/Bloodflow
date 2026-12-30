@@ -81,6 +81,8 @@ pub struct State {
     pub restarting: bool = false
     pub door: Door = .Idle
     pub now_ns: u64 = 0
+    pub awake: bool = true
+    pub waves: bool = false
     pub flow: Flow = Flow {}
     pub words: Words = Words {}
     pub under: core.Drawer = .Hidden

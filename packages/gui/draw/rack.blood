@@ -91,7 +91,8 @@ priv fn draw_tile_end(mut v: ui.View<Msg>, look: Covers, s: State, x: Thing, spo
     if over || s.awaited(spot) {
         round_play(mut v, look, "p", 36.0, s.button(spot, x.lit), x.press(spot))
     } else if x.lit && s.sounding() {
-        sign(mut v, look, "on", "wave", 24.0, 20.0, if s.poured(spot) { ON_ACCENT } else { ACCENT_ICON })
+        look.main_waves.set(true)
+        wave(mut v, "on", 24.0, s.flow.wave, if s.poured(spot) { ON_ACCENT } else { ACCENT_ICON })
     }
 }
 

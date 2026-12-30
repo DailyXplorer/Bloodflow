@@ -387,7 +387,8 @@ def build_engine_bench(tmp):
     subprocess.run(
         [
             "clang", "-std=c17", "-O2", "-pthread", "-Ipackages/audio/c",
-            "packages/audio/c/engine.c", "packages/audio/c/chunk_io.c", "packages/audio/c/stripe.c", str(src),
+            "packages/audio/c/engine.c", "packages/audio/c/chunk_io.c", "packages/audio/c/meter.c",
+            "packages/audio/c/stripe.c", str(src),
             *pkg, "-lm", "-o", str(exe),
         ],
         check=True,

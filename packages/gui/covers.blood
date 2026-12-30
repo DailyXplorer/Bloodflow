@@ -49,6 +49,8 @@ pub linear struct Covers {
     priv frame: std.cell.Cell<u64>
     pub over_edge: std.cell.Cell<bool>
     pub words_past: std.cell.Cell<f32>
+    pub main_waves: std.cell.Cell<bool>
+    pub right_waves: std.cell.Cell<bool>
     priv came: u64
     pub rev: u64
     pub scale: f32
@@ -66,6 +68,8 @@ pub fn Covers.new(scale: f32) -> Covers {
         frame: std.cell.Cell.new(1)
         over_edge: std.cell.Cell.new(false)
         words_past: std.cell.Cell.new(0.0)
+        main_waves: std.cell.Cell.new(false)
+        right_waves: std.cell.Cell.new(false)
         came: 0
         rev: 1
         scale

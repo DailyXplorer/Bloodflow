@@ -33,10 +33,16 @@ priv fn draw_upper(mut v: ui.View<Msg>, look: Covers, s: State) {
         v.end_memo(move g)
     }
     if !s.right_alone() { draw_main(mut v, look, s) }
-    if v.begin_memo("right", stamp([all, 2, bits(s.right_off), s.words.verse, bits(s.words.at), bits(s.words.off)])) is .Some(g) {
+    let waves = if look.right_waves.get() { s.flow.wave_stamp() } else { 0 }
+    if v.begin_memo("right", stamp([all, 2, bits(s.right_off), s.words.verse, bits(s.words.at), bits(s.words.off), waves])) is .Some(g) {
+        look.right_waves.set(false)
         draw_right(mut v, look, s)
         v.end_memo(move g)
     }
+}
+
+pub fn State.shows_waves(s: State, look: Covers) -> bool {
+    !s.staged() && (look.right_waves.get() || (look.main_waves.get() && !s.right_alone()))
 }
 
 priv fn ch(c: u8) -> ui.KeyIn { .Char { ch: c.to_u32() } }

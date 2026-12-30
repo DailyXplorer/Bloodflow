@@ -792,6 +792,31 @@ test "a jump in a paused song brings back words that were rolled by hand" {
     }
 }
 
+test "the wave of the song dances only while it is heard and seen" {
+    provide { std.sys.Host } {
+        let b = Bench.open()
+        defer b.close()
+        on(mut b.state, .Go(.Playlist { idx: 0 }), mut ui.Cmds.new<Msg>())
+        b.state.core.play.status = .Playing
+        b.redraw()
+        b.state.waves = b.state.shows_waves(b.look)
+        assert(b.state.dances())
+        let cmds = ui.Cmds.new<Msg>()
+        b.state.flow.hear_beat([1.0, 0.0, 0.0, 0.0, 0.0])
+        b.state.step_flow(0.033)
+        b.state.carry_on(mut cmds)
+        assert(b.state.flow.ticking && b.state.flow.wave[1] == 1.0 && b.state.flow.wave[2] < CALM_WAVE[2])
+        b.state.awake = false
+        b.state.flow.ticking = false
+        b.state.carry_on(mut cmds)
+        assert(!b.state.flow.ticking && b.state.flow.wave == CALM_WAVE)
+        b.state.awake = true
+        hear(mut b.state, .TogglePlay)
+        b.redraw()
+        assert(!b.state.shows_waves(b.look) && !b.state.dances())
+    }
+}
+
 test "a click on a verse sings from there" {
     provide { std.sys.Host } {
         let b = Bench.open()

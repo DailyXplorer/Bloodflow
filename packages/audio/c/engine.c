@@ -6,6 +6,7 @@
 #include "chunk_io.h"
 #include "deadline.h"
 #include "engine.h"
+#include "meter.h"
 #include "sink.h"
 
 #include <libavcodec/avcodec.h>
@@ -167,6 +168,12 @@ static void hold_sink(BflEngine *e, int32_t on) {
     pthread_rwlock_rdlock(&e->sink_rw);
     if (e->sink) bfl_sink_hold(e->sink, on);
     pthread_rwlock_unlock(&e->sink_rw);
+    bfl_meter_hold(on);
+}
+
+static void flush_sink(BflEngine *e) {
+    bfl_sink_flush(e->sink);
+    bfl_meter_clear();
 }
 
 static void wake_sink(BflEngine *e) {
@@ -368,6 +375,7 @@ static void apply_gain(float *pcm, int32_t total_samples, int32_t vol, int32_t m
 static int32_t write_pcm(BflEngine *e, DecodeCtx *c, int32_t frames) {
     int32_t vol = atomic_load(&e->volume_pct);
     int32_t muted = atomic_load(&e->muted);
+    bfl_meter_feed(c->pcm, frames, BFL_RATE, bfl_sink_latency_ms(e->sink));
     apply_gain(c->pcm, frames * 2, vol, muted);
     atomic_fetch_add(&e->frames_decoded, (uint64_t)frames);
     if (e->null_output) return 0;
@@ -456,7 +464,7 @@ static int32_t drain_frames(BflEngine *e, DecodeCtx *c) {
 static int32_t wait_while_paused(BflEngine *e, DecodeCtx *c) {
     if (!atomic_load(&e->paused)) return 0;
     set_state(e, BFL_PAUSED);
-    bfl_sink_hold(e->sink, 1);
+    hold_sink(e, 1);
     publish_heard(e, c, c->end_ms - bfl_sink_latency_ms(e->sink));
     pthread_mutex_lock(&e->mu);
     while (atomic_load(&e->paused) && !is_aborted(e)) {
@@ -464,8 +472,8 @@ static int32_t wait_while_paused(BflEngine *e, DecodeCtx *c) {
     }
     pthread_mutex_unlock(&e->mu);
     if (is_aborted(e)) return 1;
-    if (has_seek(e)) bfl_sink_flush(e->sink);
-    else bfl_sink_hold(e->sink, 0);
+    if (has_seek(e)) flush_sink(e);
+    else hold_sink(e, 0);
     set_state(e, BFL_PLAYING);
     return 0;
 }
@@ -500,7 +508,7 @@ static void handle_seek(BflEngine *e) {
     if (target < 0) return;
     return_to_tail(e);
     DecodeCtx *c = e->cur;
-    bfl_sink_flush(e->sink);
+    flush_sink(e);
     clear_pb_error(c->fmt);
     AVStream *st = c->fmt->streams[c->stream_idx];
     int64_t ts = av_rescale_q(target, (AVRational){1, 1000}, st->time_base);
@@ -573,7 +581,7 @@ static int32_t play_out(BflEngine *e, int32_t done) {
 }
 
 static void finish_track(BflEngine *e, int32_t done) {
-    if (is_aborted(e)) bfl_sink_flush(e->sink);
+    if (is_aborted(e)) flush_sink(e);
     else if (done == BFL_AT_END) set_state(e, BFL_ENDED);
     else if (done == BFL_CUT_OFF) record_error(e, BFL_FAILURE_NETWORK, "stream interrupted");
     else if (done == BFL_BROKEN) record_error(e, BFL_FAILURE_DECODE, "audio could not be decoded");

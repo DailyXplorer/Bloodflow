@@ -9,6 +9,8 @@ priv const SIDE_MOST: f32 = 400.0
 priv const SIDE_SNAP: f32 = 150.0
 priv const PULL: f32 = 190.0
 priv const DRAG: f32 = 19.0
+pub const CALM_WAVE: [f32; 5] = [0.33, 1.0, 0.67, 0.33, 0.5]
+priv const BAND_OF_BAR: [u64; 5] = [3, 0, 1, 4, 2]
 
 pub struct Flow {
     pub ticking: bool = false
@@ -23,6 +25,8 @@ pub struct Flow {
     pub left: f32 = -1.0
     pub reel: str = ""
     pub gap: f32 = 0.0
+    pub beat: [f32; 5] = CALM_WAVE
+    pub wave: [f32; 5] = CALM_WAVE
 }
 
 @derive(Eq)
@@ -63,6 +67,20 @@ pub fn Flow.stamp(f: Flow) -> u64 {
     if !f.busy() { return 0 }
     stamp([bits(f.time), bits(f.surge), bits(f.age), bits(f.left), bits(f.side_x), bits(f.gap)])
 }
+
+pub fn Flow.wave_stamp(f: Flow) -> u64 { stamp([bits(x) for x in f.wave]) }
+
+pub fn Flow.hear_beat(mut f: Flow, bands: [f32; 5]) { for i in 0u64..5 { f.beat[i] = bands[BAND_OF_BAR[i]] } }
+
+priv fn Flow.sway(mut f: Flow, dt: f32) {
+    let (rise, fall) = (1.0 - std.f32.exp(0.0 - dt * 38.0), 1.0 - std.f32.exp(0.0 - dt * 16.0))
+    for i in 0u64..5 {
+        let gap = f.beat[i] - f.wave[i]
+        f.wave[i] += gap * if gap > 0.0 { rise } else { fall }
+    }
+}
+
+pub fn State.dances(s: State) -> bool { s.awake && s.waves && s.core.play.status == .Playing }
 
 pub fn State.start_slide(mut s: State, was: f32) {
     if s.flow.side_x > 0.0 || (s.side_goal() - was).abs() < 40.0 { return }
@@ -125,6 +143,7 @@ pub fn State.step_flow(mut s: State, dt: f32) {
     s.move_side(dt)
     s.move_spill(dt)
     s.flow.glide(dt)
+    s.flow.sway(dt)
     s.step_words(dt)
     s.off = std.f32.clamp(s.off, 0.0, s.main_most())
 }
@@ -136,12 +155,16 @@ pub fn State.next_frame(mut s: State) {
     s.step_flow(std.f32.min(gone.to_f32(), 0.034))
 }
 
+priv fn State.frame_ms(s: State) -> i64 {
+    if s.flow.busy() || s.words_moving() { return 16 }
+    if s.dances() { 33 } else { 0 }
+}
+
 pub fn State.keep_flowing(mut s: State, mut cmds: ui.Cmds<Msg>) {
-    if !s.flow.busy() && !s.words_moving() {
-        s.flow.last_ns = 0
-        return
-    }
-    if s.flow.ticking { return }
+    if !s.dances() { s.flow.wave = CALM_WAVE }
+    let wait = s.frame_ms()
+    if wait == 0 { s.flow.last_ns = 0 }
+    if wait == 0 || s.flow.ticking { return }
     s.flow.ticking = true
-    cmds.after(std.time.millis(16), .Frame)
+    cmds.after(std.time.millis(wait), .Frame)
 }
