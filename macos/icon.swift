@@ -1,40 +1,74 @@
 import AppKit
 
 let out = CommandLine.arguments[1]
-let side: CGFloat = 1024
-let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 1024, pixelsHigh: 1024, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
-NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+let side = 1024
+let space = CGColorSpace(name: CGColorSpace.sRGB)!
+let ctx = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
 
-func rgb(_ hex: Int) -> NSColor {
-    NSColor(deviceRed: CGFloat(hex >> 16 & 255) / 255, green: CGFloat(hex >> 8 & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: 1)
+func rgb(_ hex: Int, _ alpha: CGFloat = 1) -> CGColor {
+    CGColor(srgbRed: CGFloat(hex >> 16 & 255) / 255, green: CGFloat(hex >> 8 & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: alpha)
 }
 
-func place(_ x: Double, _ y: Double) -> NSPoint {
-    NSPoint(x: side / 2 + CGFloat(x) * 330, y: side / 2 - CGFloat(y) * 330 - 10)
+func fade(_ from: CGColor, _ to: CGColor) -> CGGradient {
+    CGGradient(colorsSpace: space, colors: [from, to] as CFArray, locations: [0, 1])!
 }
 
-let tile = NSBezierPath(roundedRect: NSRect(x: 100, y: 100, width: 824, height: 824), xRadius: 185, yRadius: 185)
-NSGradient(starting: rgb(0x3a0b14), ending: rgb(0x0a0708))!.draw(in: tile, angle: -90)
-
-let drop = NSBezierPath()
-for k in 0..<240 {
-    let t = Double(k) / 240 * 2 * Double.pi
-    let up = (1 + cos(t)) * 0.5
-    let p = place(sin(t) * 0.68 * (1 - up * up * 0.72), 0.24 - cos(t) * 0.68 - up * up * up * 0.5)
-    if k == 0 { drop.move(to: p) } else { drop.line(to: p) }
+func place(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+    CGPoint(x: 512 + (x - 128) * 2.45, y: 512 - (y - 126) * 2.45)
 }
-drop.close()
-NSGradient(starting: rgb(0xff3b52), ending: rgb(0x9a0c22))!.draw(in: drop, angle: -90)
 
-let mark = NSBezierPath()
-mark.move(to: place(-0.13, 0.02))
-mark.line(to: place(-0.13, 0.46))
-mark.line(to: place(0.25, 0.24))
-mark.close()
-mark.lineJoinStyle = .round
-mark.lineWidth = 22
-NSColor.white.set()
-mark.fill()
-mark.stroke()
+func fill(_ path: CGPath, _ colors: CGGradient) {
+    let box = path.boundingBox
+    ctx.saveGState()
+    ctx.addPath(path)
+    ctx.clip()
+    ctx.drawLinearGradient(colors, start: CGPoint(x: box.midX, y: box.maxY), end: CGPoint(x: box.midX, y: box.minY), options: [])
+    ctx.restoreGState()
+}
 
-try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: out))
+func cast(_ path: CGPath, y: CGFloat, blur: CGFloat, alpha: CGFloat) {
+    ctx.saveGState()
+    ctx.setShadow(offset: CGSize(width: 0, height: y), blur: blur, color: rgb(0x000000, alpha))
+    ctx.addPath(path)
+    ctx.setFillColor(rgb(0x1f1f22))
+    ctx.fillPath()
+    ctx.restoreGState()
+}
+
+let plate = CGPath(roundedRect: CGRect(x: 100, y: 100, width: 824, height: 824), cornerWidth: 186, cornerHeight: 186, transform: nil)
+cast(plate, y: -12, blur: 24, alpha: 0.32)
+fill(plate, fade(rgb(0x37393f), rgb(0x131316)))
+
+ctx.saveGState()
+ctx.addPath(plate)
+ctx.clip()
+let lamp = CGPoint(x: 330, y: 860)
+ctx.drawRadialGradient(fade(rgb(0xffffff, 0.1), rgb(0xffffff, 0)), startCenter: lamp, startRadius: 0, endCenter: lamp, endRadius: 620, options: [])
+ctx.addPath(plate)
+ctx.setStrokeColor(rgb(0xffffff, 0.1))
+ctx.setLineWidth(6)
+ctx.strokePath()
+ctx.restoreGState()
+
+let drop = CGMutablePath()
+drop.move(to: place(120, 21))
+drop.addCurve(to: place(136, 21), control1: place(124.5, 16.5), control2: place(131.5, 16.5))
+drop.addCurve(to: place(212, 154), control1: place(172, 57), control2: place(212, 100))
+drop.addArc(center: place(128, 154), radius: 84 * 2.45, startAngle: 0, endAngle: .pi, clockwise: true)
+drop.addCurve(to: place(120, 21), control1: place(44, 100), control2: place(84, 57))
+drop.closeSubpath()
+cast(drop, y: -10, blur: 28, alpha: 0.35)
+fill(drop, fade(rgb(0x3d9efa), rgb(0x0064e0)))
+
+let mark = CGMutablePath()
+mark.addLines(between: [place(110, 124), place(110, 184), place(160, 154)])
+mark.closeSubpath()
+ctx.addPath(mark)
+ctx.setLineJoin(.round)
+ctx.setLineWidth(14 * 2.45)
+ctx.setFillColor(rgb(0xffffff))
+ctx.setStrokeColor(rgb(0xffffff))
+ctx.drawPath(using: .fillStroke)
+
+let picture = NSBitmapImageRep(cgImage: ctx.makeImage()!)
+try! picture.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: out))
