@@ -1,6 +1,6 @@
 # Releasing
 
-Pushing a tag such as `v0.2.0` runs `.github/workflows/release.yml`. It builds `Bloodflow.dmg` on a GitHub Mac and a `.deb` for each kind of Linux computer, and attaches them to a draft GitHub release, with a checksum and the FFmpeg source code, which its license asks for. The tag sets the version number.
+On GitHub, open **Actions → Release → Run workflow**, type the version number and start it. Pushing a tag such as `v0.2.0` does the same. `.github/workflows/release.yml` builds `Bloodflow.dmg` on a GitHub Mac and a `.deb` for each kind of Linux computer, and attaches them to a draft GitHub release, with a checksum and the FFmpeg source code, which its license asks for.
 
 ```sh
 git tag v0.2.0
