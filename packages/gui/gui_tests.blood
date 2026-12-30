@@ -725,6 +725,52 @@ test "rolling the words by hand rests for a while and then comes back to the son
     }
 }
 
+priv fn verse_y(b: Bench, i: u64) -> f32 {
+    let list = ui.key("window").child("all").child("up").child("right").child("sung").child("verses")
+    let .Some(r) = b.scene.rect_of(list.index(i)) else { return -1.0 }
+    r.y
+}
+
+priv fn Bench.sings_at(mut b: Bench, now_ms: u64, pos_ms: u64) {
+    tick(mut b.state, now_ms, pos_ms, mut ui.Cmds.new<Msg>())
+    for _ in 0u64..200 { b.state.step_flow(0.016) }
+    b.redraw()
+}
+
+test "the words start at the top and only roll once the song has reached the reading line" {
+    provide { std.sys.Host } {
+        let b = Bench.open()
+        defer b.close()
+        b.state.core.drawer = .Lyrics
+        demo_timed(mut b.state, "fixtures")
+        b.state.core.play.status = .Playing
+        let line = 56.0 + b.state.sung_most()
+        b.sings_at(1_000, 0)
+        assert(verse_y(b, 0) == 56.0 + WORDS_TOP)
+        b.sings_at(2_000, 8_500)
+        assert(verse_y(b, 0) == 56.0 + WORDS_TOP && verse_y(b, 2) < line)
+        b.sings_at(3_000, 36_500)
+        assert(verse_y(b, 0) < 56.0 && (verse_y(b, 9) - line).abs() < 0.01)
+    }
+}
+
+test "rolling back to the first words stops at the top, without a gap to roll through" {
+    provide { std.sys.Host } {
+        let b = Bench.open()
+        defer b.close()
+        b.state.core.drawer = .Lyrics
+        demo_timed(mut b.state, "fixtures")
+        b.state.core.play.status = .Playing
+        b.sings_at(1_000, 36_500)
+        b.send(.Wheel { x: 1_100.0, y: 400.0, dy: -9_999.0 })
+        b.state.stop_words_at_top(b.look)
+        b.redraw()
+        assert((verse_y(b, 0) - 56.0 - WORDS_TOP).abs() < 0.01)
+        b.send(.Wheel { x: 1_100.0, y: 400.0, dy: 30.0 })
+        assert((verse_y(b, 0) - 26.0 - WORDS_TOP).abs() < 0.01)
+    }
+}
+
 test "a click on a verse sings from there" {
     provide { std.sys.Host } {
         let b = Bench.open()
@@ -734,7 +780,7 @@ test "a click on a verse sings from there" {
         b.state.stirs += 1
         on(mut b.state, .Nothing, mut ui.Cmds.new<Msg>())
         settle_scene(mut b.scene, b.state, b.look)
-        b.click(1000.0, 56.0 + 676.0 * 0.3 + 54.0 + 27.0)
+        b.click(1000.0, 56.0 + WORDS_TOP + 54.0 + 27.0)
         assert(b.state.core.play.pos_ms == 4_000)
     }
 }

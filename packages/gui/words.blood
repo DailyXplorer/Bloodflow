@@ -1,5 +1,7 @@
 namespace gui
 
+pub const WORDS_TOP: f32 = 8.0
+priv const SUNG_AT: f32 = 0.3
 priv const VERSE_LINE: f32 = 32.0
 priv const GUESS_MOST_MS: u64 = 1_500
 priv const WAIT_MOST_MS: u64 = 1_200
@@ -107,6 +109,10 @@ priv fn State.guess_height(s: State, text: str) -> f32 {
     std.f32.max(rows, 1.0) * s.verse_line() + s.verse_gap()
 }
 
+pub fn State.words_h(s: State) -> f32 { s.main_h() - if s.staged() { STAGE_TOP } else { 56.0 } }
+
+pub fn State.sung_most(s: State) -> f32 { std.f32.max(s.words_h() * SUNG_AT, WORDS_TOP) }
+
 pub fn State.words_w(s: State) -> f32 { if s.staged() { s.stage_side_w() - 44.0 } else { s.right_w() - 44.0 } }
 
 pub fn State.roll_words(mut s: State, by: f32) {
@@ -116,8 +122,13 @@ pub fn State.roll_words(mut s: State, by: f32) {
         let h = s.guess_height(s.core.lyrics.lines[i].text)
         if i < here { above += h } else { below += h }
     }
-    s.words.off = std.f32.clamp(s.words.off + by, 0.0 - above, below)
+    s.words.off = std.f32.clamp(s.words.off + by, 0.0 - above - s.words_h(), below)
     s.words.rolled_ns = std.num.max(s.now_ns, 1)
+}
+
+pub fn State.stop_words_at_top(mut s: State, look: Covers) {
+    s.words.off += look.words_past.get()
+    look.words_past.set(0.0)
 }
 
 pub fn State.words_moving(s: State) -> bool {
