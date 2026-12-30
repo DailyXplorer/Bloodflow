@@ -229,7 +229,7 @@ priv fn State.place_now(s: State) -> u64 {
     drawn.push(songs * 64 + s.core.lib.shelves.len())
     drawn.push(s.core.lib.found.len() * 2 + flag(s.core.finding))
     drawn.push(s.slips)
-    drawn.push(flag(s.staged()) + flag(s.stage_list) * 2 + flag(s.panel() == .Hidden) * 4 + flag(s.core.palette is .None) * 8 + flag(s.menu is .None) * 16)
+    drawn.push(flag(s.staged()) + flag(s.stage_list) * 2 + flag(s.panel() == .Hidden) * 4 + flag(s.core.palette is .None) * 8 + flag(s.menu is .None) * 16 + flag(s.words.rolled_ns != 0) * 32)
     stamp(drawn)
 }
 

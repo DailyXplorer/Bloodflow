@@ -21,7 +21,6 @@ pub struct Flow {
     pub spot: str = ""
     pub age: f32 = 0.0
     pub left: f32 = -1.0
-    pub reel: str = ""
     pub beat: [f32; 5] = CALM_WAVE
     pub wave: [f32; 5] = CALM_WAVE
 }

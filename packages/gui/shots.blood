@@ -197,8 +197,8 @@ priv fn tile_shot(mut s: State, age: f32) {
 
 priv fn racks_shot(mut s: State) {
     s.off = s.main_most()
-    s.slip("1", 0.0, 1.0, 9.0)
-    s.slip("2", 0.0, 2.7, 9.0)
+    s.slip("1", Slide {}, 1.0, 9.0)
+    s.slip("2", Slide {}, 2.7, 9.0)
 }
 
 priv fn racks_scene(mut s: State, name: str) -> bool {

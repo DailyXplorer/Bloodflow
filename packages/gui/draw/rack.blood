@@ -1,13 +1,14 @@
 namespace gui
 
-priv fn draw_rack_head(mut v: ui.View<Msg>, look: Covers, key: str, shelf: core.Shelf, r: Reel, off: f32) {
+priv fn draw_rack_head(mut v: ui.View<Msg>, look: Covers, shelf: core.Shelf, rail: Rail) {
+    let (r, off) = (rail.reel, rail.seen.to)
     v.row("title", ui.Box { h: px(RACK_HEAD), gap: 8.0, align: .End, pad: pad(0.0, 0.0, 0.0, 14.0) }) { v =>
         word(mut v, "t", shelf.title, type_of(20.0, TITLES, TEXT))
         v.describe_heading()
         v.col("n", ui.Box { pad: pad(0.0, 0.0, 0.0, 2.0) }) { v => line(mut v, "n", shelf.note, .Fill, type_of(14.0, REGULAR, FAINT)) }
         if r.most() <= 0.0 { return }
-        turner(mut v, look, "back", "left", "Back", off > 0.01, .Turn { key: key.clone(), to: r.back_from(off) })
-        turner(mut v, look, "on", "right", "More", off < r.most() - 0.01, .Turn { key: key.clone(), to: r.on_from(off) })
+        turner(mut v, look, "back", "left", "Back", off > 0.01, rail.turn(r.back_from(off)))
+        turner(mut v, look, "on", "right", "More", off < r.most() - 0.01, rail.turn(r.on_from(off)))
     }
 }
 
@@ -16,62 +17,62 @@ fn turner(mut v: ui.View<Msg>, look: Covers, key: str, name: str, label: str, ab
     icon(mut v, look, key, name, label, g, if able { msg } else { .Nothing })
 }
 
-priv struct Rail { key: str, step: f32, seen: f32, most: f32 }
+priv struct Rail { key: str, reel: Reel, seen: Slide }
 
-priv fn State.rail(s: State, look: Covers, i: u64) -> Rail {
+priv fn State.rail(s: State, i: u64, at: f32) -> Rail {
     let shelf = s.shelf(i)
-    let r = s.reel(shelf.shape, shelf.items.len())
-    let key = s.rack_key(i)
-    Rail { step: r.step(), seen: s.slide_of(look, key, r), most: r.most(), key }
+    let (key, reel) = (s.rack_key(i), s.reel(shelf.shape, shelf.items.len()))
+    let seen = Slide { to: std.f32.clamp(at, 0.0, reel.most()), hand: s.slide(key).hand }
+    Rail { key, reel, seen }
 }
 
+priv fn Rail.turn(r: Rail, to: f32) -> Msg { .Turn { key: r.key.clone(), hand: r.seen.hand, to } }
+
 priv fn Rail.roll(r: Rail, dx: f32, dy: f32) -> Msg {
-    if dx.abs() > dy.abs() { .Slip { key: r.key.clone(), seen: r.seen, by: dx / r.step, most: r.most } } else { .Scroll(dy) }
+    if dx.abs() > dy.abs() { .Slip { key: r.key.clone(), seen: r.seen, by: dx / r.reel.step(), most: r.reel.most() } } else { .Scroll(dy) }
 }
 
 priv const FINE: f32 = 20.0
 
-fn glide_reels(mut v: ui.View<Msg>, look: Covers, s: State) {
+fn glide_reels(mut v: ui.View<Msg>, s: State) -> Vec<f32> {
+    let reels: Vec<f32> = []
     for i in 0..s.racks() {
         let key = s.rack_key(i)
-        let turned = s.flow.reel == key
-        let at = v.spring("reel/$key", s.slid_to(key) * FINE, if turned { motion.REFLOW } else { AIM })
-        if turned { look.reel_at.set(at / FINE) }
+        let x = s.slide(key)
+        reels.push(v.spring("reel/$key/${x.hand}", x.to * FINE, GLIDE) / FINE)
     }
+    reels
 }
 
-fn draw_rack(mut v: ui.View<Msg>, look: Covers, s: State, i: u64) {
-    let shelf = s.shelf(i)
-    let r = s.reel(shelf.shape, shelf.items.len())
-    let rail = s.rail(look, i)
-    let key = rail.key.clone()
-    let off = rail.seen
-    draw_rack_head(mut v, look, key, shelf, r, off)
+fn draw_rack(mut v: ui.View<Msg>, look: Covers, s: State, i: u64, at: f32) {
+    let rail = s.rail(i, at)
+    let (r, off) = (rail.reel, rail.seen.to)
+    draw_rack_head(mut v, look, s.shelf(i), rail)
     let first = std.f32.floor(off).to_u64()
     let end = std.num.min(std.f32.ceil(off).to_u64() + r.across, r.cols())
     let hidden = (off - first.to_f32()) * r.step()
     let shown = (end - first).to_f32() * r.step() - r.gap - hidden
     v.stack("window", ui.Box { w: px(s.inner_w()), h: px(r.deep.to_f32() * r.cell_h), style: v.style(ui.Style { clip_children: true }) }) { v =>
         v.row("cells", ui.Box { w: px(shown), h: .Fill, gap: r.gap, justify: .End }) { v =>
-            for col in first..end { draw_column(mut v, look, s, i, r, col) }
+            for col in first..end { draw_column(mut v, look, s, i, rail, col) }
         }
     }
     v.on_input { move e => if e.kind is .Wheel { dx, dy, .. } { .Send(rail.roll(dx, dy)) } else { .Pass } }
 }
 
-priv fn draw_column(mut v: ui.View<Msg>, look: Covers, s: State, i: u64, r: Reel, col: u64) {
+priv fn draw_column(mut v: ui.View<Msg>, look: Covers, s: State, i: u64, rail: Rail, col: u64) {
+    let r = rail.reel
     v.col_ix(col, ui.Box { w: px(r.cell_w), h: .Fill, gap: 0.0 }) { v =>
         for row in 0..r.deep {
-            if r.item(col, row) is .Some(at) { draw_cell(mut v, look, s, i, r, (row, at)) }
+            if r.item(col, row) is .Some(at) { draw_cell(mut v, look, s, i, rail, (row, at)) }
         }
     }
 }
 
-priv fn draw_cell(mut v: ui.View<Msg>, look: Covers, s: State, i: u64, r: Reel, place: (u64, u64)) {
-    let (row, at) = place
+priv fn draw_cell(mut v: ui.View<Msg>, look: Covers, s: State, i: u64, rail: Rail, place: (u64, u64)) {
+    let (r, (row, at)) = (rail.reel, place)
     let x = s.shelf_thing(i, at)
     let spot = "rack/$i/${x.key}"
-    let rail = s.rail(look, i)
     match r.shape {
         .Cards => draw_card(mut v, look, s, row, x, r.cell_w, spot)
         .Songs => draw_song_cell(mut v, look, s, row, x, r.cell_w, spot, rail)

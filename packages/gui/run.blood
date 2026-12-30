@@ -228,10 +228,12 @@ priv fn window_loop(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.Win
                 sh.fd(l.wake.read, .Pump)
             },
             { _id, s, mut v => draw(mut v, look, s) },
-            { mut s, move m, mut c => l.turn(mut s, move m, mut c, launch.save) },
+            { mut s, move m, mut c =>
+                s.see_words(look)
+                l.turn(mut s, move m, mut c, launch.save)
+            },
         )
         if !more { break }
-        s.see_words(look)
         s.waves = s.shows_waves(look)
         if r.is_open(ui.app.MAIN) { sync_window(mut r, l, mut look, s, mut dressed) }
     }
