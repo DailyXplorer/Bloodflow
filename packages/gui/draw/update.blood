@@ -25,7 +25,7 @@ priv fn draw_update_words(mut v: ui.View<Msg>, look: Covers, s: State) {
 priv fn draw_update_pill(mut v: ui.View<Msg>, look: Covers, s: State) {
     v.stack("pill", ui.Box { h: .Fill, style: v.style(update_style(s)) }) { v =>
         if s.update is .Fetching(percent) {
-            let w = (s.side_w() - 20.0) * std.num.min(percent, 100).to_f32() / 100.0
+            let w = (s.side_full() - 20.0) * std.num.min(percent, 100).to_f32() / 100.0
             v.rect("done", ui.Box { w: px(w), h: .Fill, style: v.style(ui.Style { bg: .Some(ink_a(ACCENT, 0.45)) }) })
         }
         if !s.update_waits() {
@@ -41,19 +41,9 @@ priv fn draw_update_ask(mut v: ui.View<Msg>) {
     draw_press(mut v, "restart", "Restart", strong(), .Update)
 }
 
-priv fn draw_update_folded(mut v: ui.View<Msg>, look: Covers, s: State) {
-    if s.update_waits() { return spinner(mut v, "me", 40.0, DIM) }
-    let g = Glyph { box: 40.0, size: 20.0, rgb: if s.update_calls() || s.restarting { ACCENT_ICON } else { DIM } }
-    icon(mut v, look, "me", "update", update_tip(s), g, .Update)
-}
-
-fn draw_update(mut v: ui.View<Msg>, look: Covers, s: State, open: f32) {
+fn draw_update(mut v: ui.View<Msg>, look: Covers, s: State) {
     if s.update == .Off { return }
-    if open <= 0.0 {
-        v.row("update", ui.Box { h: px(UPDATE_H), align: .Center, justify: .Center }) { v => draw_update_folded(mut v, look, s) }
-        return
-    }
-    v.row("update", ui.Box { h: px(UPDATE_H), gap: 8.0, pad: pad(10.0, UPDATE_ABOVE, 10.0, UPDATE_BELOW), style: v.style(ui.Style { opacity: open }) }) { v =>
+    v.row("update", ui.Box { h: px(UPDATE_H), gap: 8.0, pad: pad(10.0, UPDATE_ABOVE, 10.0, UPDATE_BELOW) }) { v =>
         if s.restarting { draw_update_ask(mut v) } else { draw_update_pill(mut v, look, s) }
     }
 }

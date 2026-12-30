@@ -20,7 +20,9 @@ pub fn tell_core(mut s: State, move msg: core.Msg) {
 
 priv fn apply_core(mut s: State, move msg: core.Msg) {
     if !is_quiet_tick(s.core, msg) { s.stirs += 1 }
+    let shut = s.core.side_compact
     core.on(mut s.core, move msg)
+    s.turn_side(shut)
     forward_asks(mut s)
 }
 
@@ -58,6 +60,7 @@ priv fn reset_page(mut s: State) {
 }
 
 priv fn uncover(mut s: State) {
+    s.peek = false
     if s.staged() { s.core.drawer = s.under }
     if s.right_alone() { s.core.drawer = .Hidden }
 }
@@ -244,6 +247,7 @@ priv fn resize(mut s: State, w: f32, h: f32, scale: f32) {
     s.w = w
     s.h = h
     s.scale = scale
+    s.settle_peek()
     s.off = roll(s.off, 0.0, s.main_most())
     s.side_off = roll(s.side_off, 0.0, s.side_most())
 }
@@ -262,7 +266,8 @@ priv fn on_vein(mut s: State, move msg: Msg) {
 priv fn escape(mut s: State, mut cmds: ui.Cmds<Msg>) {
     cmds.focus(ui.Id.none())
     if s.core.palette is .Some(_) { return tell_core(mut s, .CloseOverlay) }
-    if s.staged() { set_stage(mut s) }
+    if s.staged() { return set_stage(mut s) }
+    s.peek = false
 }
 
 priv fn pick(mut s: State, at: u64) {
@@ -333,6 +338,7 @@ priv fn on_stage(mut s: State, move msg: Msg) {
     match move msg {
         .Stage => set_stage(mut s)
         .StageList(on) => set_stage_list(mut s, on)
+        .HideSide => s.peek = false
         .Turn { key, to } => s.turn(key, to)
         _ => {}
     }

@@ -29,12 +29,6 @@ fn standing(s: State) -> Standing {
     }
 }
 
-fn account_tip(s: State) -> str {
-    if s.core.account == .Out { return "Guest. Sign in" }
-    if s.leaving { return "Click again to sign out" }
-    standing(s).title
-}
-
 priv fn draw_guest_face(mut v: ui.View<Msg>, look: Covers, key: str, rgb: u32) {
     v.stack(key, ui.Box { w: px(FACE), h: px(FACE), style: v.style(ui.Style { corners: .Circle, bg: .Some(white(FILL)) }) }) { v =>
         v.decorative()
@@ -88,23 +82,10 @@ priv fn draw_foot(mut v: ui.View<Msg>, s: State) {
     if s.core.account == .Out { draw_press(mut v, "enter", "Sign in", strong(), .Account) } else { draw_wait(mut v) }
 }
 
-priv fn draw_folded(mut v: ui.View<Msg>, look: Covers, s: State) {
-    if s.core.account == .Waiting { return draw_face(mut v, look, s) }
-    if s.leaving { return icon(mut v, look, "me", "exit", "Sign out", Glyph { box: FACE, size: 20.0, rgb: TROUBLE }, .Account) }
-    v.stack("me", ui.Box { w: px(FACE), h: px(FACE) }) { v =>
-        unseen(mut v, "b", account_tip(s), ui.Style { corners: .Circle, bg: .Some(ui.Color.clear()) }, .Account)
-        draw_face(mut v, look, s)
-    }
-}
-
-fn draw_account(mut v: ui.View<Msg>, look: Covers, s: State, open: f32) {
+fn draw_account(mut v: ui.View<Msg>, look: Covers, s: State) {
     if s.core.account == .Off { return }
-    if open <= 0.0 {
-        v.row("account", ui.Box { h: px(s.account_h()), align: .Center, justify: .Center }) { v => draw_folded(mut v, look, s) }
-        return
-    }
     let card = ui.Style { radius: CARD_ROUND, bg: .Some(ink(RAISED)), clip_children: true }
-    v.col("account", ui.Box { h: px(s.account_h()), pad: pad(10.0, 8.0, 10.0, 10.0), style: v.style(ui.Style { opacity: open }) }) { v =>
+    v.col("account", ui.Box { h: px(s.account_h()), pad: pad(10.0, 8.0, 10.0, 10.0) }) { v =>
         v.col("card", ui.Box { h: .Fill, gap: 10.0, pad: ui.Insets.xy(10.0, 10.0), style: v.style(card) }) { v =>
             draw_who(mut v, look, s)
             if s.account_asks() { v.row("foot", ui.Box { h: px(36.0), gap: 8.0, align: .Center }) { v => draw_foot(mut v, s) } }

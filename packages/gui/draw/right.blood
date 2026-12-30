@@ -8,8 +8,8 @@ fn draw_right(mut v: ui.View<Msg>, look: Covers, s: State) {
     }
 }
 
-priv fn draw_right_head(mut v: ui.View<Msg>, look: Covers, title: str, d: core.Drawer) {
-    v.row("head", ui.Box { h: px(56.0), align: .Center, pad: pad(20.0, 0.0, 12.0, 0.0) }) { v =>
+priv fn draw_right_head(mut v: ui.View<Msg>, look: Covers, s: State, title: str, d: core.Drawer) {
+    v.row("head", ui.Box { h: px(56.0), align: .Center, pad: pad(lead_from(s.w - s.right_w()), 0.0, 12.0, 0.0) }) { v =>
         line(mut v, "t", title, .Fill, type_of(17.0, TITLES, TEXT))
         icon(mut v, look, "x", "close", "Close the panel", Glyph { box: 32.0, size: 15.0 }, .Core(.ToggleDrawer(d)))
     }
@@ -59,7 +59,7 @@ priv fn draw_queue_now(mut v: ui.View<Msg>, look: Covers, s: State) {
 
 fn draw_queue(mut v: ui.View<Msg>, look: Covers, s: State) {
     let next = s.core.queue.upcoming(500)
-    draw_right_head(mut v, look, "Queue", .Queue)
+    draw_right_head(mut v, look, s, "Queue", .Queue)
     draw_queue_now(mut v, look, s)
     v.row("next", ui.Box { h: px(QUEUE_TOP - 136.0), align: .End, pad: pad(20.0, 0.0, 20.0, 12.0) }) { v =>
         line(mut v, "t", if next.is_empty() { "Nothing after this" } else { "Up next" }, .Fill, type_of(15.0, TITLES, TEXT))
@@ -79,7 +79,7 @@ fn draw_queue_rows(mut v: ui.View<Msg>, look: Covers, s: State, next: Vec<u32>) 
 }
 
 fn draw_lyrics(mut v: ui.View<Msg>, look: Covers, s: State) {
-    draw_right_head(mut v, look, "Lyrics", .Lyrics)
+    draw_right_head(mut v, look, s, "Lyrics", .Lyrics)
     if s.core.lyrics_loading { return draw_quiet(mut v, "") }
     if s.core.play.track is .None { return draw_quiet(mut v, "Play a song to see its words") }
     if s.core.lyrics.text.is_empty() { return draw_quiet(mut v, "No words for this song") }

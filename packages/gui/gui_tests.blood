@@ -90,8 +90,6 @@ test "a long library rolls to its last list, signed in or not, wherever the poin
         b.state.leaving = true
         assert(b.rolls_library())
         b.state.leaving = false
-        b.state.core.side_compact = true
-        assert(b.rolls_library())
     }
 }
 
@@ -321,7 +319,7 @@ test "narrow windows keep one thing readable at a time" {
     assert(s.main_w() >= 480.0)
     s.w = 640.0
     assert(s.right_alone())
-    assert(s.right_w() == 640.0 - SIDE_SMALL)
+    assert(s.right_w() == 640.0)
     on(mut s, .Go(.Liked), mut ui.Cmds.new<Msg>())
     assert(s.core.drawer == .Hidden)
 }
@@ -333,6 +331,16 @@ priv fn foot_id() -> ui.Id { account_id().child("card").child("foot") }
 priv fn Bench.redraw(mut b: Bench) {
     b.state.stirs += 1
     settle_scene(mut b.scene, b.state, b.look)
+}
+
+priv fn top_id() -> ui.Id { ui.key("window").child("all").child("up").child("main").child("top") }
+
+priv fn fold_id() -> ui.Id { top_id().child("fold") }
+
+priv fn Bench.redraw_wide(mut b: Bench, w: f32) {
+    b.state.w = w
+    b.send(.Resize { width: w, height: b.state.h })
+    b.redraw()
 }
 
 priv fn Bench.shows(b: Bench, id: ui.Id) -> bool { b.scene.rect_of(id) is .Some(_) }
@@ -413,10 +421,9 @@ test "the account section names the member and nothing else" {
     hear(mut s, .PlanFound(.Premium))
     hear(mut s, .LikesLoaded { tracks: [core.Track { id: "a" }], start: true, done: true })
     assert(standing(s).title == "Sample Listener" && standing(s).note == "@samplelistener")
-    assert(account_tip(s) == "Sample Listener" && !s.account_asks())
+    assert(!s.account_asks())
     s.leaving = true
     assert(s.account_asks())
-    assert(account_tip(s) == "Click again to sign out")
     hear(mut s, .AccountChanged(.Out))
     assert(standing(s).title == "Guest" && !s.leaving)
 }
@@ -428,9 +435,6 @@ test "the library list ends where the account section starts" {
     assert(bare - s.side_view() == ACCOUNT_H)
     s.update = .Current
     assert(bare - s.side_view() == ACCOUNT_H + UPDATE_H)
-    s.core.side_compact = true
-    assert(bare - s.side_view() == ACCOUNT_SMALL + UPDATE_H)
-    s.core.side_compact = false
     s.core.account = .In
     assert(bare - s.side_view() == ACCOUNT_CALM + UPDATE_H)
 }
@@ -506,35 +510,68 @@ test "what the update helper says is understood, also when it is cut short" {
     assert(read_fetch("99\n100\nready 1.2.0\n") == .Some(UpdateNews { state: .Ready, version: "1.2.0" }))
 }
 
-test "a folded sidebar still signs in and says who is there" {
+test "a closed sidebar leaves nothing behind and opens again with the mouse" {
     provide { std.sys.Host } {
         let b = Bench.open()
         defer b.close()
-        b.state.core.side_compact = true
         b.knows(.Out)
-        b.press(account_id().child("me"))
-        assert(b.state.errands == [Errand.SignIn])
-        b.knows(.In)
-        b.press(account_id().child("me"))
-        assert(b.state.leaving && b.state.errands.is_empty())
-        assert(b.shows(ui.key("window").child("tip")))
-        b.press(account_id().child("me"))
-        assert(b.state.errands == [Errand.SignOut])
+        assert(b.shows(side_id()) && b.shows(account_id()))
+        on(mut b.state, .Core(.ToggleSidebar), mut ui.Cmds.new<Msg>())
+        rest(mut b.state)
+        b.redraw()
+        assert(b.state.side_shut() && b.state.side_w() == 0.0)
+        assert(!b.shows(side_id()) && !b.shows(account_id()))
+        assert(b.state.main_w() == b.state.w)
+        b.press(fold_id())
+        rest(mut b.state)
+        b.redraw()
+        assert(!b.state.side_shut() && b.shows(side_id()) && b.state.side_w() == 272.0)
     }
 }
 
-test "a folded sidebar can be opened again with the mouse" {
+test "the buttons of the page stay clear of the window buttons and of the search field at every width" {
     provide { std.sys.Host } {
         let b = Bench.open()
         defer b.close()
-        hear(mut b.state, .ToggleSidebar)
-        settle_scene(mut b.scene, b.state, b.look)
-        assert(b.state.side_small())
+        for w in [560.0f32, 700.0, 899.0, 900.0, 1280.0] {
+            for shut in [true, false] {
+                b.state.w = w
+                b.state.core.side_compact = shut
+                b.redraw_wide(w)
+                let (Some(fold), Some(on), Some(field), Some(cmd)) = (b.scene.rect_of(fold_id()), b.scene.rect_of(top_id().child("on")), b.scene.rect_of(top_id().child("ask")), b.scene.rect_of(top_id().child("cmd"))) else { return assert(false) }
+                assert(fold.x >= lead_from(0.0))
+                assert(on.x + on.w <= field.x && field.x + field.w <= cmd.x && cmd.x + cmd.w <= w)
+                assert(field.w >= 180.0)
+            }
+        }
+    }
+}
+
+test "in a narrow window the sidebar comes over the page and leaves with the next step" {
+    provide { std.sys.Host } {
+        let b = Bench.open()
+        defer b.close()
+        b.redraw_wide(700.0)
+        let peek = ui.key("window").child("peek")
+        assert(b.state.side_over() && !b.shows(peek))
+        b.press(fold_id())
         rest(mut b.state)
-        b.state.stirs += 1
-        settle_scene(mut b.scene, b.state, b.look)
-        b.click(114.0, 28.0)
-        assert(!b.state.side_small())
+        b.redraw()
+        assert(b.state.peek && !b.state.core.side_compact && b.shows(peek))
+        assert(b.state.main_w() == 700.0 && b.state.side_w() == 272.0)
+        b.click(600.0, 400.0)
+        rest(mut b.state)
+        b.redraw()
+        assert(!b.state.peek && !b.shows(peek) && b.state.core.play.status != .Loading)
+        b.press(fold_id())
+        rest(mut b.state)
+        b.redraw()
+        b.press(peek.child("slot").child("side").child("nav").child("liked"))
+        assert(!b.state.peek && b.state.core.page == .Liked)
+        hear(mut b.state, .ToggleSidebar)
+        assert(b.state.peek)
+        on(mut b.state, .Resized { w: 1280.0, h: 820.0, scale: 1.0 }, mut ui.Cmds.new<Msg>())
+        assert(!b.state.peek && !b.state.side_shut())
     }
 }
 
@@ -626,36 +663,46 @@ test "a slow card does not take over from a song that was started after it" {
     }
 }
 
-test "the sidebar edge can be dragged, keeps its width and folds when pushed far" {
+test "the sidebar edge can be dragged, keeps its width and closes when pushed far" {
     provide { std.sys.Host } {
         let b = Bench.open()
         defer b.close()
         b.send(.Move { x: 272.0, y: 500.0 })
         b.send(.Down { x: 272.0, y: 500.0 })
         b.send(.Move { x: 340.0, y: 500.0 })
-        assert(b.state.side_w() == 340.0)
-        assert(b.state.flow.surge > 0.5)
+        assert(b.state.side_w() == 340.0 && b.state.side_full() == 340.0)
         b.send(.Up { x: 340.0, y: 500.0 })
         rest(mut b.state)
         assert(!b.state.flow.busy())
         assert(b.state.core.side_w == 340 && b.state.side_w() == 340.0)
-        b.state.drop_side(100.0)
-        assert(b.state.side_w() == SIDE_SMALL)
-        assert(b.state.core.side_w == 340)
+        b.send(.Down { x: 340.0, y: 500.0 })
+        b.send(.Move { x: 0.0, y: 500.0 })
+        assert(b.state.side_w() == 0.0 && b.state.flow.grip)
+        b.send(.Move { x: 90.0, y: 500.0 })
+        assert(b.state.side_w() == 90.0 && b.state.side_full() == 208.0)
+        b.send(.Up { x: 90.0, y: 500.0 })
+        rest(mut b.state)
+        assert(b.state.side_w() == 0.0 && b.state.core.side_w == 340)
     }
 }
 
-test "folding the sidebar slides instead of jumping" {
+test "closing the sidebar slides it out whole, without jumping or swinging back" {
     provide { std.sys.Host } {
         let s = demo_state("fixtures")
         let cmds = ui.Cmds.new<Msg>()
         on(mut s, .Core(.ToggleSidebar), mut cmds)
         assert(s.side_w() == 272.0)
-        for _ in 0u64..8 { s.step_flow(0.016) }
-        assert(s.side_w() < 272.0 && s.side_w() > SIDE_SMALL)
-        assert(s.flow.surge > 0.3)
+        let was = s.side_w()
+        for _ in 0u64..60 {
+            s.step_flow(0.016)
+            assert(s.side_w() <= was && s.side_full() == 272.0)
+            was = s.side_w()
+        }
+        assert(s.side_w() == 0.0 && !s.flow.busy())
+        on(mut s, .Core(.ToggleSidebar), mut cmds)
+        assert(s.side_w() == 0.0 && s.flow.slides())
         rest(mut s)
-        assert(s.side_w() == SIDE_SMALL && !s.flow.busy())
+        assert(s.side_w() == 272.0 && !s.flow.busy())
     }
 }
 
@@ -666,26 +713,6 @@ test "one click on the vein seeks there" {
         b.click(960.0, 734.0)
         assert(b.state.held is .None)
         assert(b.state.core.play.pos_ms == b.state.core.play.dur_ms * 3 / 4)
-    }
-}
-
-test "a folded sidebar names what the pointer is on" {
-    provide { std.sys.Host } {
-        let b = Bench.open()
-        defer b.close()
-        b.state.core.side_compact = true
-        b.state.stirs += 1
-        settle_scene(mut b.scene, b.state, b.look)
-        let tip = ui.key("window").child("tip")
-        assert(b.scene.rect_of(tip) is .None)
-        for y in [strip_h() + BRAND_H + 62.0, b.state.side_top() + SIDE_ROW * 0.5] {
-            b.send(.Move { x: 38.0, y })
-            settle_scene(mut b.scene, b.state, b.look)
-            assert(b.scene.rect_of(tip) is .Some(_))
-        }
-        b.send(.Move { x: 600.0, y: 330.0 })
-        settle_scene(mut b.scene, b.state, b.look)
-        assert(b.scene.rect_of(tip) is .None)
     }
 }
 

@@ -9,17 +9,12 @@ fn draw_drop(mut v: ui.View<Msg>, look: Covers, key: str, size: f32) {
     }
 }
 
-priv fn draw_brand(mut v: ui.View<Msg>, look: Covers, open: f32) {
+priv fn draw_brand(mut v: ui.View<Msg>, look: Covers) {
     v.spacer("strip", .Fill, px(strip_h()))
     v.row("brand", ui.Box { h: px(BRAND_H), gap: 9.0, align: .Center, pad: pad(21.0, 0.0, 12.0, 8.0) }) { v =>
         draw_drop(mut v, look, "drop", 32.0)
-        words(mut v, "name", open) { v => line(mut v, "n", "Bloodflow", .Fill, type_of(20.0, TITLES, TEXT)) }
+        line(mut v, "name", "Bloodflow", .Fill, type_of(20.0, TITLES, TEXT))
     }
-}
-
-priv fn words(mut v: ui.View<Msg>, key: str, open: f32, body: (mut ui.View<Msg>) -> ()) {
-    if open <= 0.0 { return }
-    v.col(key, ui.Box { gap: 0.0, style: v.style(ui.Style { opacity: open }) }) { v => body(mut v) }
 }
 
 struct Way { key: str, name: str, label: str, on: bool, to: core.Page }
@@ -29,15 +24,13 @@ priv fn choice(on: bool) -> ui.Style {
     ui.Style { radius: ROUND, bg: .Some(ui.Color.clear()), hover_bg: .Some(white(HOVER)), pressed_bg: .Some(white(PRESS)) }
 }
 
-priv fn draw_nav(mut v: ui.View<Msg>, look: Covers, way: Way, open: f32) {
+priv fn draw_nav(mut v: ui.View<Msg>, look: Covers, way: Way) {
     let mark = if way.on { ACCENT_ICON } else { DIM }
     v.row(way.key, ui.Box { h: px(40.0), gap: 12.0, align: .Center, pad: pad(17.0, 0.0, 8.0, 0.0), style: v.style(choice(way.on)) }) { v =>
         v.on_click(.Go(way.to))
         v.describe(0, way.label)
         sign(mut v, look, "i", way.name, 22.0, 20.0, mark)
-        words(mut v, "w", open) { v =>
-            line(mut v, "t", way.label, .Fill, if way.on { type_of(15.0, HALF, TEXT) } else { type_of(15.0, MEDIUM, DIM) })
-        }
+        line(mut v, "t", way.label, .Fill, if way.on { type_of(15.0, HALF, TEXT) } else { type_of(15.0, MEDIUM, DIM) })
     }
 }
 
@@ -49,50 +42,65 @@ fn ways(s: State) -> Vec<Way> {
     ]
 }
 
-priv fn draw_shelf_head(mut v: ui.View<Msg>, open: f32) {
+priv fn draw_shelf_head(mut v: ui.View<Msg>) {
     v.row("title", ui.Box { h: px(SHELF_H), align: .Center, pad: pad(21.0, 0.0, 12.0, 0.0) }) { v =>
-        words(mut v, "w", open) { v => line(mut v, "t", "Your library", .Fill, type_of(13.0, HALF, FAINT)) }
+        line(mut v, "t", "Your library", .Fill, type_of(13.0, HALF, FAINT))
     }
 }
 
-fn draw_side(mut v: ui.View<Msg>, look: Covers, s: State) {
-    let open = s.side_open()
+priv fn draw_side_rows(mut v: ui.View<Msg>, look: Covers, s: State) {
     let things = s.library_things()
     let first = std.num.min((s.side_off / SIDE_ROW).to_u64(), things.len())
     let end = std.num.min(first + (s.side_view() / SIDE_ROW).to_u64() + 2, things.len())
-    v.col("side", ui.Box { w: px(s.side_w()), h: .Fill, style: v.style(ui.Style { bg: .Some(ink(SIDE)), clip_children: true }) }) { v =>
-        draw_brand(mut v, look, open)
+    let at = ui.ListAt { first, end, anchor: first, top: first.to_f32() * SIDE_ROW - s.side_off, sticky: .None, count: things.len() }
+    v.list("lists", ui.Box { h: .Fill }, at) { v =>
+        for i in first..end { draw_side_row(mut v, look, s, i, things[i]) }
+    }
+}
+
+priv fn draw_side_whole(mut v: ui.View<Msg>, look: Covers, s: State) {
+    v.col("side", ui.Box { w: px(s.side_full()), h: .Fill }) { v =>
+        draw_brand(mut v, look)
         v.col("nav", ui.Box { h: px(NAV_H), gap: 2.0, pad: ui.Insets.xy(10.0, 0.0) }) { v =>
-            for way in ways(s) { draw_nav(mut v, look, way, open) }
+            for way in ways(s) { draw_nav(mut v, look, way) }
         }
-        draw_shelf_head(mut v, open)
-        let at = ui.ListAt { first, end, anchor: first, top: first.to_f32() * SIDE_ROW - s.side_off, sticky: .None, count: things.len() }
-        v.list("lists", ui.Box { h: .Fill }, at) { v =>
-            for i in first..end { draw_side_row(mut v, look, s, i, things[i], open) }
-        }
-        draw_update(mut v, look, s, open)
-        draw_account(mut v, look, s, open)
+        draw_shelf_head(mut v)
+        draw_side_rows(mut v, look, s)
+        draw_update(mut v, look, s)
+        draw_account(mut v, look, s)
     }
     rolls(mut v) { dy => .SideScroll(dy) }
 }
 
-priv fn draw_side_row(mut v: ui.View<Msg>, look: Covers, s: State, i: u64, x: Thing, open: f32) {
+fn draw_side(mut v: ui.View<Msg>, look: Covers, s: State) {
+    if s.side_w() <= 0.0 { return }
+    let all = stamp([s.stirs, look.rev, bits(s.w), bits(s.h), bits(s.scale), bits(s.side_w()), bits(s.side_full()), bits(s.side_off)])
+    if v.begin_memo("side", all) is .Some(g) {
+        let st = ui.Style { bg: .Some(ink(SIDE)), clip_children: true }
+        v.row("slot", ui.Box { w: px(s.side_w()), h: .Fill, justify: .End, style: v.style(st) }) { v => draw_side_whole(mut v, look, s) }
+        v.end_memo(move g)
+    }
+}
+
+fn draw_peek(mut v: ui.View<Msg>, look: Covers, s: State) {
+    if !s.side_over() || s.side_w() <= 0.0 { return }
+    let shade = ink_a(BACK, 0.6 * s.side_w() / s.side_full())
+    v.stack("peek", ui.Box { h: px(s.main_h()), style: v.style(ui.Style { overlay: true }) }) { v =>
+        v.col("behind", ui.Box { h: .Fill, style: v.style(ui.Style { bg: .Some(shade) }) }) { v => unseen(mut v, "b", "Close the sidebar", bare(), .HideSide) }
+        draw_side(mut v, look, s)
+    }
+}
+
+priv fn draw_side_row(mut v: ui.View<Msg>, look: Covers, s: State, i: u64, x: Thing) {
     let here = s.page_key() == x.key
     v.row_ix(i, ui.Box { h: px(SIDE_ROW), pad: ui.Insets.xy(10.0, 1.0) }) { v =>
         v.row("in", ui.Box { h: .Fill, gap: 12.0, align: .Center, pad: pad(6.0, 0.0, 8.0, 0.0), style: v.style(choice(here)) }) { v =>
             v.on_click(x.open.clone())
             v.describe(0, x.title)
-            v.stack("art", ui.Box { w: px(44.0), h: px(44.0) }) { v =>
-                cover(mut v, look, "c", x.cover, x.title, 44.0, SMALL_ROUND)
-                if x.lit && open <= 0.0 { draw_lit(mut v) }
-            }
-            words(mut v, "w", open) { v => draw_side_words(mut v, look, x, here, x.lit && s.sounding()) }
+            cover(mut v, look, "art", x.cover, x.title, 44.0, SMALL_ROUND)
+            draw_side_words(mut v, look, x, here, x.lit && s.sounding())
         }
     }
-}
-
-priv fn draw_lit(mut v: ui.View<Msg>) {
-    v.rect("lit", ui.Box { h: .Fill, style: v.style(ui.Style { radius: SMALL_ROUND, border_w: 2.0, border: .Some(ink(ACCENT_ICON)) }) })
 }
 
 priv fn draw_side_words(mut v: ui.View<Msg>, look: Covers, x: Thing, here: bool, live: bool) {
@@ -105,35 +113,29 @@ priv fn draw_side_words(mut v: ui.View<Msg>, look: Covers, x: Thing, here: bool,
     }
 }
 
-fn side_id() -> ui.Id { ui.key("window").child("all").child("up").child("side") }
+fn side_id() -> ui.Id { ui.key("window").child("all").child("up").child("slot").child("side") }
 
-priv fn find_foot_tip(mut v: ui.View<Msg>, s: State) -> Option<(str, f32)> {
-    let y = s.main_h() - s.account_h()
-    if v.hover_within(side_id().child("account").child("me")) { return .Some((account_tip(s), y + s.account_h() * 0.5)) }
-    if v.hover_within(update_id().child("me")) { return .Some((update_tip(s), y - UPDATE_H * 0.5)) }
-    .None
+priv fn grip_msg(e: ui.DragEvent) -> Option<Msg> {
+    match e.kind {
+        .End => .Some(.LetSide(e.x))
+        .Cancel => .Some(.LetSide(e.x))
+        _ => .Some(.GripSide(e.x))
+    }
 }
 
-priv fn find_tip(mut v: ui.View<Msg>, s: State) -> Option<(str, f32)> {
-    let top = strip_h() + BRAND_H
-    let list = ways(s)
-    for i in 0..list.len() {
-        if v.hover_within(side_id().child("nav").child(list[i].key)) { return .Some((list[i].label.clone(), top + i.to_f32() * 42.0 + 20.0)) }
-    }
-    if find_foot_tip(mut v, s) is .Some(tip) { return .Some(tip) }
-    let things = s.library_things()
-    let first = (s.side_off / SIDE_ROW).to_u64()
-    for i in first..std.num.min(first + 24, things.len()) {
-        if v.hover_within(side_id().child("lists").index(i)) { return .Some((things[i].title.clone(), s.side_top() + (i.to_f32() + 0.5) * SIDE_ROW - s.side_off)) }
-    }
-    .None
-}
-
-fn draw_side_tip(mut v: ui.View<Msg>, s: State) {
-    if s.side_open() > 0.0 || s.flow.side_x > 0.0 { return }
-    let .Some((label, y)) = find_tip(mut v, s) else { return }
-    let w = std.f32.min(v.measure_text(label, ui.Font.sized(13.0, MEDIUM)) + 28.0, 300.0)
-    float(mut v, "tip", s.side_w() + 6.0, y - 17.0, w, 34.0) { v =>
-        v.row("r", ui.Box { h: .Fill, align: .Center, pad: ui.Insets.xy(13.0, 0.0) }) { v => line(mut v, "t", label, .Fill, type_of(13.0, MEDIUM, TEXT)) }
+fn draw_grip(mut v: ui.View<Msg>, look: Covers, s: State) {
+    if s.side_over() || (s.side_w() <= 0.0 && !s.flow.grip) { return look.over_edge.set(false) }
+    let over = v.hover_within(ui.key("window").child("grip").child("g")) || s.flow.grip
+    look.over_edge.set(over)
+    v.row("grip", ui.Box { h: px(s.main_h()), pad: pad(std.f32.max(s.side_w() - 5.0, 0.0), TOP_H, 0.0, 0.0) }) { v =>
+        v.stack("g", ui.Box { w: px(10.0), h: .Fill }) { v =>
+            unseen(mut v, "b", "Sidebar width", bare(), .Nothing)
+            v.on_drag { e => grip_msg(e) }
+            if !over { return }
+            v.col("l", ui.Box { h: .Fill, align: .Center }) { v =>
+                v.decorative()
+                v.rect("r", ui.Box { w: px(2.0), h: .Fill, style: v.style(ui.Style { bg: .Some(ink(ACCENT)) }) })
+            }
+        }
     }
 }

@@ -33,6 +33,7 @@ pub enum Msg {
     OpenChannels,
     Pick(u64),
     Escape,
+    HideSide,
     Stage,
     StageList(bool),
     Enqueue(u32),
@@ -67,6 +68,7 @@ pub struct State {
     pub ahead: Vec<Visit> = []
     pub off: f32 = 0.0
     pub side_off: f32 = 0.0
+    pub peek: bool = false
     pub right_off: f32 = 0.0
     pub held: Option<f32> = .None
     pub from: str = ""

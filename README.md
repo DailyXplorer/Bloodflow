@@ -150,7 +150,7 @@ In the desktop app, `⌘` on a Mac is `Ctrl` on Linux:
 | `a` | Add selected track to queue |
 | `1` / `3` | Home / Liked |
 | `P` / `Q` / `L` | Now Playing / Queue / Lyrics drawer |
-| `b` | Compact sidebar |
+| `b` | Open or close the sidebar |
 | `q` | Quit |
 
 ## Contributing

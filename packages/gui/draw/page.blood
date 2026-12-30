@@ -41,7 +41,7 @@ fn draw_main(mut v: ui.View<Msg>, look: Covers, s: State) {
 
 priv fn State.sheet_stamp(s: State, look: Covers) -> u64 {
     let waves = if look.main_waves.get() { s.flow.wave_stamp() } else { 0 }
-    stamp([s.stirs, look.rev, bits(s.off), bits(s.w), bits(s.h), bits(s.scale), bits(s.side_w()), s.flow.stamp(), s.slips, waves])
+    stamp([s.stirs, look.rev, bits(s.off), bits(s.w), bits(s.h), bits(s.scale), bits(s.side_room()), s.flow.stamp(), s.slips, waves])
 }
 
 priv fn draw_blocks(mut v: ui.View<Msg>, look: Covers, s: State) {
