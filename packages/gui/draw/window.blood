@@ -10,6 +10,7 @@ priv fn drawn_side(mut v: ui.View<Msg>, s: State) -> f32 {
 pub fn draw(mut v: ui.View<Msg>, look: Covers, s: State) {
     let _ = v.width()
     look.drawn()
+    follow_words(mut v, look, s)
     let _ = v.spring("aim", (s.shifts % 2).to_f32(), AIM)
     let sp = s.spread(drawn_side(mut v, s))
     let risen = v.spring("stage", if s.staged() { 1.0 } else { 0.0 }, motion.SETTLE)
@@ -47,7 +48,7 @@ priv fn draw_upper(mut v: ui.View<Msg>, look: Covers, s: State, sp: Spread) {
     if !s.right_alone() { draw_main(mut v, look, s, sp) }
     let waves = if look.right_waves.get() { s.flow.wave_stamp() } else { 0 }
     v.row("edge", ui.Box { w: px(sp.right), h: .Fill, justify: .End, style: v.style(ui.Style { clip_children: true }) }) { v =>
-        if v.begin_memo("right", stamp([all, 2, bits(s.right_off), s.words.verse, bits(s.words.at), bits(s.words.off), waves])) is .Some(g) {
+        if v.begin_memo("right", stamp([all, 2, bits(s.right_off), s.words.verse, bits(look.words_at.get()), bits(look.words_off.get()), waves])) is .Some(g) {
             forget_waves(mut v, look.right_waves)
             draw_right(mut v, look, s)
             v.end_memo(move g)

@@ -10,8 +10,8 @@ priv const LETTER_RATIO: f32 = 0.564
 
 pub struct Words {
     pub verse: u64 = 0
-    pub at: f32 = 0.0
     pub off: f32 = 0.0
+    pub seen: f32 = 0.0
     pub rolled_ns: u64 = 0
     pub shown: str = ""
     pub pos_ms: u64 = 0
@@ -52,14 +52,19 @@ priv fn State.jumped(s: State) -> bool {
 priv fn State.hear_place(mut s: State) -> bool {
     let moved = s.core.play.pos_ms != s.words.pos_ms
     if !moved && s.core.play.status == s.words.status { return false }
-    if s.jumped() { s.words.rolled_ns = 0 }
+    if s.jumped() { s.let_words_go() }
     s.words.pos_ms = s.core.play.pos_ms
     s.words.status = s.core.play.status
     s.words.heard_ns = s.now_ns
     moved
 }
 
-priv fn State.words_goal(s: State) -> f32 { if s.words.verse == 0 { 0.0 } else { (s.words.verse - 1).to_f32() } }
+pub fn State.words_goal(s: State) -> f32 { if s.words.verse == 0 { 0.0 } else { (s.words.verse - 1).to_f32() } }
+
+priv fn State.let_words_go(mut s: State) {
+    s.words.rolled_ns = 0
+    s.words.off = 0.0
+}
 
 priv fn State.open_words(mut s: State) -> bool {
     let id = if s.sings() { s.core.lyrics.song_id.clone() } else { "" }
@@ -70,10 +75,7 @@ priv fn State.open_words(mut s: State) -> bool {
 
 priv fn State.find_verse(mut s: State, opened: bool) {
     s.words.verse = lines_begun(s.core.lyrics.lines, s.sung_ms())
-    if !opened { return }
-    s.words.at = s.words_goal()
-    s.words.off = 0.0
-    s.words.rolled_ns = 0
+    if opened { s.let_words_go() }
 }
 
 pub fn State.follow_song(mut s: State, mut cmds: ui.Cmds<Msg>) {
@@ -89,7 +91,7 @@ pub fn State.follow_song(mut s: State, mut cmds: ui.Cmds<Msg>) {
 }
 
 priv fn State.sing_on(mut s: State, mut cmds: ui.Cmds<Msg>) {
-    if s.now_ns > s.words.rolled_ns + HAND_NS { s.words.rolled_ns = 0 }
+    if s.now_ns > s.words.rolled_ns + HAND_NS { s.let_words_go() }
     s.await_verse(mut cmds)
 }
 
@@ -123,39 +125,26 @@ pub fn State.sung_most(s: State) -> f32 { std.f32.max(s.words_h() * SUNG_AT, WOR
 pub fn State.words_w(s: State) -> f32 { if s.staged() { s.stage_side_w() - 44.0 } else { s.right_w() - 44.0 } }
 
 pub fn State.roll_words(mut s: State, by: f32) {
-    let here = s.words.at.to_u64()
+    let here = s.words_goal().to_u64()
+    let from = if s.words.rolled_ns == 0 { s.words.seen } else { s.words.off }
     let (above, below): (f32, f32) = (0.0, 0.0)
     for i in 0..s.core.lyrics.lines.len() {
         let h = s.guess_height(s.core.lyrics.lines[i].text)
         if i < here { above += h } else { below += h }
     }
-    s.words.off = std.f32.clamp(s.words.off + by, 0.0 - above - s.words_h(), below)
+    s.words.off = std.f32.clamp(from + by, 0.0 - above - s.words_h(), below)
     s.words.rolled_ns = std.num.max(s.now_ns, 1)
 }
 
-pub fn State.stop_words_at_top(mut s: State, look: Covers) {
-    s.words.off += look.words_past.get()
+pub fn State.see_words(mut s: State, look: Covers) {
+    let past = look.words_past.get()
     look.words_past.set(0.0)
-}
-
-pub fn State.words_moving(s: State) -> bool {
-    s.sings() && (s.words.at != s.words_goal() || (s.words.rolled_ns == 0 && s.words.off != 0.0))
-}
-
-priv fn glide(from: f32, to: f32, pull: f32, near: f32) -> f32 {
-    let next = from + (to - from) * pull
-    if (to - next).abs() < near { to } else { next }
-}
-
-pub fn State.step_words(mut s: State, dt: f32) {
-    if !s.words_moving() { return }
-    let pull = 1.0 - std.f32.exp(0.0 - dt * 8.5)
-    s.words.at = glide(s.words.at, s.words_goal(), pull, 0.002)
-    if s.words.rolled_ns == 0 { s.words.off = glide(s.words.off, 0.0, pull, 0.3) }
+    s.words.seen = look.words_off.get() + past
+    if s.words.rolled_ns != 0 { s.words.off += past }
 }
 
 pub fn State.sing_from(mut s: State, i: u64) {
     if i >= s.core.lyrics.lines.len() { return }
-    s.words.rolled_ns = 0
+    s.let_words_go()
     tell_core(mut s, .SeekTo(s.core.lyrics.lines[i].at_ms))
 }

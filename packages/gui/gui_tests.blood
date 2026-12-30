@@ -814,14 +814,12 @@ test "the words follow the song between the ticks of the player" {
         let cmds = ui.Cmds.new<Msg>()
         tick(mut s, 1_000, 11_000, mut cmds)
         assert(s.words.verse == 3)
-        assert(s.words.at == 2.0)
+        assert(s.words_goal() == 2.0)
         assert(s.words.due_ns == 2_004_000_000)
         s.now_ns = 2_004_000_000
         on(mut s, .Verse, mut cmds)
         assert(s.words.verse == 4)
-        assert(s.words.at == 2.0 && s.flow.due_ns > 0)
-        for _ in 0u64..100 { s.step_flow(0.016) }
-        assert(s.words.at == 3.0 && !s.words_moving())
+        assert(s.words_goal() == 3.0 && s.flow.due_ns == 0)
     }
 }
 
@@ -849,13 +847,11 @@ test "rolling the words by hand rests for a while and then comes back to the son
         let cmds = ui.Cmds.new<Msg>()
         tick(mut s, 1_000, 11_000, mut cmds)
         on(mut s, .RightScroll(120.0), mut cmds)
-        assert(s.words.off == 120.0 && !s.words_moving())
+        assert(s.words.off == 120.0)
         tick(mut s, 3_000, 13_000, mut cmds)
         assert(s.words.off == 120.0 && s.words.rolled_ns != 0)
         tick(mut s, 5_500, 15_500, mut cmds)
-        assert(s.words_moving())
-        for _ in 0u64..200 { s.step_flow(0.016) }
-        assert(s.words.off == 0.0)
+        assert(s.words.off == 0.0 && s.words.rolled_ns == 0)
         on(mut s, .RightScroll(-99_999.0), mut cmds)
         assert(s.words.off > -2_000.0)
     }
@@ -869,8 +865,54 @@ priv fn verse_y(b: Bench, i: u64) -> f32 {
 
 priv fn Bench.sings_at(mut b: Bench, now_ms: u64, pos_ms: u64) {
     tick(mut b.state, now_ms, pos_ms, mut ui.Cmds.new<Msg>())
-    for _ in 0u64..200 { b.state.step_flow(0.016) }
     b.redraw()
+    b.still()
+}
+
+test "the next words roll up with the screen, and another song opens at its place at once" {
+    provide { std.sys.Host } {
+        let b = Bench.open()
+        defer b.close()
+        b.state.core.drawer = .Lyrics
+        demo_timed(mut b.state, "fixtures")
+        b.state.core.play.status = .Playing
+        b.sings_at(1_000, 36_500)
+        let was = verse_y(b, 9)
+        tick(mut b.state, 5_000, 40_500, mut ui.Cmds.new<Msg>())
+        b.redraw()
+        assert(b.state.words.verse == 11 && verse_y(b, 9) == was)
+        let ys = b.moves { b => verse_y(b, 9) }
+        assert(goes_one_way(ys) && b.state.flow.due_ns == 0)
+        assert((verse_y(b, 10) - was).abs() < 0.01)
+        b.state.core.lyrics.song_id = "another"
+        tick(mut b.state, 6_000, 0, mut ui.Cmds.new<Msg>())
+        b.redraw()
+        assert(verse_y(b, 0) == 56.0 + WORDS_TOP)
+        assert(b.moves({ b => verse_y(b, 0) }).len() == 1)
+    }
+}
+
+test "words rolled by hand glide back, and a hand can catch them on the way" {
+    provide { std.sys.Host } {
+        let b = Bench.open()
+        defer b.close()
+        b.state.core.drawer = .Lyrics
+        demo_timed(mut b.state, "fixtures")
+        b.state.core.play.status = .Playing
+        b.sings_at(1_000, 36_500)
+        let rest = verse_y(b, 9)
+        b.send(.Wheel { x: 1_100.0, y: 400.0, dy: 90.0 })
+        b.still()
+        assert((verse_y(b, 9) - rest + 90.0).abs() < 0.01)
+        tick(mut b.state, 5_600, 36_600, mut ui.Cmds.new<Msg>())
+        b.redraw()
+        for _ in 0u64..6 { b.frame() }
+        let way = verse_y(b, 9)
+        assert(way > rest - 89.0 && way < rest - 1.0)
+        b.state.see_words(b.look)
+        b.send(.Wheel { x: 1_100.0, y: 400.0, dy: 5.0 })
+        assert((verse_y(b, 9) - way + 5.0).abs() < 0.01)
+    }
 }
 
 test "the words start at the top and only roll once the song has reached the reading line" {
@@ -899,7 +941,7 @@ test "rolling back to the first words stops at the top, without a gap to roll th
         b.state.core.play.status = .Playing
         b.sings_at(1_000, 36_500)
         b.send(.Wheel { x: 1_100.0, y: 400.0, dy: -9_999.0 })
-        b.state.stop_words_at_top(b.look)
+        b.state.see_words(b.look)
         b.redraw()
         assert((verse_y(b, 0) - 56.0 - WORDS_TOP).abs() < 0.01)
         b.send(.Wheel { x: 1_100.0, y: 400.0, dy: 30.0 })
@@ -918,12 +960,12 @@ test "a jump in a paused song brings back words that were rolled by hand" {
         hear(mut b.state, .TogglePlay)
         b.state.carry_on(mut ui.Cmds.new<Msg>())
         b.send(.Wheel { x: 1_100.0, y: 400.0, dy: 90.0 })
-        for _ in 0u64..200 { b.state.step_flow(0.016) }
+        b.still()
         assert(b.state.core.play.status == .Paused && b.state.words.off == 90.0)
         hear(mut b.state, .SeekTo(0))
         b.state.carry_on(mut ui.Cmds.new<Msg>())
-        for _ in 0u64..200 { b.state.step_flow(0.016) }
         b.redraw()
+        b.still()
         assert(b.state.words.off == 0.0 && verse_y(b, 0) == 56.0 + WORDS_TOP)
     }
 }
@@ -1064,7 +1106,7 @@ test "words with times still follow the song and roll by hand in the big view" {
         b.send(.Wheel { x: 1000.0, y: 400.0, dy: 60.0 })
         assert(b.state.words.off == 60.0)
         tick(mut b.state, 5_500, 15_500, mut cmds)
-        assert(b.state.words.verse > 3 && b.state.words_moving())
+        assert(b.state.words.verse > 3 && b.state.words.off == 0.0)
     }
 }
 

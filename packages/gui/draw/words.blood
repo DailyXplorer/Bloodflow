@@ -1,6 +1,15 @@
 namespace gui
 
 priv const DAWN: f32 = 48.0
+priv const ROLL: f32 = 100.0
+
+fn follow_words(mut v: ui.View<Msg>, look: Covers, s: State) {
+    if !s.sings() { return }
+    let led = s.words.rolled_ns == 0
+    let off = v.spring("roll/${s.words.shown}", s.words.off / ROLL, if led { motion.REFLOW } else { AIM })
+    look.words_at.set(v.spring("verse/${s.words.shown}", s.words_goal(), motion.REFLOW))
+    look.words_off.set(if led { off * ROLL } else { s.words.off })
+}
 
 priv fn break_words(mut v: ui.View<Msg>, text: str, size: f32, w: f32) -> Vec<str> {
     let font = ui.Font.sized(size, BOLD)
@@ -35,19 +44,19 @@ priv fn verse_height(mut v: ui.View<Msg>, s: State, i: u64) -> f32 {
     break_words(mut v, verse_text(s, i), s.verse_size(), s.words_w()).len().to_f32() * s.verse_line() + s.verse_gap()
 }
 
-priv fn sung_line(mut v: ui.View<Msg>, s: State, i: u64) -> f32 {
+priv fn sung_line(mut v: ui.View<Msg>, look: Covers, s: State, i: u64) -> f32 {
     let (y, k) = (WORDS_TOP, 0u64)
     while k < i && y < s.sung_most() {
         y += verse_height(mut v, s, k)
         k += 1
     }
-    let sung = (s.words.at - i.to_f32()) * verse_height(mut v, s, i)
+    let sung = (look.words_at.get() - i.to_f32()) * verse_height(mut v, s, i)
     std.f32.min(y + sung, s.sung_most()) - sung
 }
 
 priv fn first_verse(mut v: ui.View<Msg>, look: Covers, s: State) -> (u64, f32) {
-    let i = std.num.min(s.words.at.to_u64(), s.core.lyrics.lines.len() - 1)
-    let y = sung_line(mut v, s, i) - s.words.off
+    let i = std.num.min(look.words_at.get().to_u64(), s.core.lyrics.lines.len() - 1)
+    let y = sung_line(mut v, look, s, i) - look.words_off.get()
     while i > 0 && y > 0.0 {
         i -= 1
         y -= verse_height(mut v, s, i)
@@ -72,8 +81,8 @@ priv fn find_verses(mut v: ui.View<Msg>, look: Covers, s: State) -> Span {
     Span { first, end, top }
 }
 
-priv fn State.lit(s: State, i: u64) -> f32 {
-    if s.words.verse == 0 { 0.0 } else { std.f32.clamp(1.0 - (i.to_f32() - s.words.at).abs(), 0.0, 1.0) }
+priv fn State.lit(s: State, look: Covers, i: u64) -> f32 {
+    if s.words.verse == 0 { 0.0 } else { std.f32.clamp(1.0 - (i.to_f32() - look.words_at.get()).abs(), 0.0, 1.0) }
 }
 
 priv fn rest_ink(s: State, over: bool) -> ui.Color {
@@ -83,12 +92,12 @@ priv fn rest_ink(s: State, over: bool) -> ui.Color {
 
 priv fn draw_verse_note(mut v: ui.View<Msg>, look: Covers, s: State, i: u64) {
     v.describe(0, "Music")
-    sign(mut v, look, "note", "note", s.verse_line(), s.verse_size(), if s.lit(i) > 0.5 { ON_ACCENT } else { FAINT })
+    sign(mut v, look, "note", "note", s.verse_line(), s.verse_size(), if s.lit(look, i) > 0.5 { ON_ACCENT } else { FAINT })
 }
 
 priv fn draw_sung(mut v: ui.View<Msg>, look: Covers, s: State, i: u64) {
     let rest = rest_ink(s, v.hover_within(v.scope_id().index(i)))
-    let st = ui.Style { color: .Some(mix(rest, ink(ON_ACCENT), s.lit(i))), font: ui.Font.sized(s.verse_size(), BOLD) }
+    let st = ui.Style { color: .Some(mix(rest, ink(ON_ACCENT), s.lit(look, i))), font: ui.Font.sized(s.verse_size(), BOLD) }
     let text = verse_text(s, i)
     let rows = break_words(mut v, text, s.verse_size(), s.words_w())
     v.col_ix(i, ui.Box { h: px(rows.len().to_f32() * s.verse_line() + s.verse_gap()), gap: 0.0, pad: ui.Insets.xy(0.0, s.verse_gap() * 0.5) }) { v =>

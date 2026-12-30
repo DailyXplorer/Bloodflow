@@ -224,7 +224,7 @@ pub fn State.show_row(mut s: State, i: u64) {
 
 priv fn State.place_now(s: State) -> u64 {
     let songs = s.core.lib.mix.tracks.len() + s.core.lib.search_ids.len() + s.core.lib.liked.len() + s.core.lib.own.len()
-    let drawn: Vec<u64> = [bits(s.off), bits(s.side_off), bits(s.right_off), bits(s.w), bits(s.h), bits(s.side_w()), bits(s.words.at), bits(s.words.off)]
+    let drawn: Vec<u64> = [bits(s.off), bits(s.side_off), bits(s.right_off), bits(s.w), bits(s.h), bits(s.side_w()), s.words.verse, bits(s.words.off)]
     drawn.push(s.back.len() * 64 + s.ahead.len())
     drawn.push(songs * 64 + s.core.lib.shelves.len())
     drawn.push(s.core.lib.found.len() * 2 + flag(s.core.finding))
