@@ -199,16 +199,25 @@ test "the palette opens, narrows, moves and picks by keys alone" {
     }
 }
 
+priv fn bar_id() -> ui.Id { ui.key("window").child("low").child("bar") }
+
+priv fn Bench.vein_at(b: Bench, part: f32) -> (f32, f32) {
+    let .Some(r) = b.scene.rect_of(bar_id().child("vein")) else { return (0.0, 0.0) }
+    (r.x + r.w * part, r.y + r.h * 0.5)
+}
+
 test "pulling along the vein seeks only when it is let go" {
     provide { std.sys.Host } {
         let b = Bench.open()
         defer b.close()
-        b.send(.Move { x: 320.0, y: 734.0 })
-        b.send(.Down { x: 320.0, y: 734.0 })
-        b.send(.Move { x: 640.0, y: 734.0 })
+        let (x, y) = b.vein_at(0.25)
+        let (half, _) = b.vein_at(0.5)
+        b.send(.Move { x, y })
+        b.send(.Down { x, y })
+        b.send(.Move { x: half, y })
         assert(b.state.done() == 0.5)
         assert(b.state.core.play.pos_ms == 0)
-        b.send(.Up { x: 640.0, y: 734.0 })
+        b.send(.Up { x: half, y })
         assert(b.state.held is .None)
         assert(b.state.core.play.pos_ms == b.state.core.play.dur_ms / 2)
     }
@@ -710,7 +719,8 @@ test "one click on the vein seeks there" {
     provide { std.sys.Host } {
         let b = Bench.open()
         defer b.close()
-        b.click(960.0, 734.0)
+        let (x, y) = b.vein_at(0.75)
+        b.click(x, y)
         assert(b.state.held is .None)
         assert(b.state.core.play.pos_ms == b.state.core.play.dur_ms * 3 / 4)
     }
@@ -1033,7 +1043,7 @@ priv fn covers(r: ui.Rect, x: f32, y: f32) -> bool { x >= r.x && x < r.x + r.w &
 priv fn Bench.play_button_is_right(b: Bench, id: ui.Id, x: f32, y: f32) -> bool {
     let .Some(r) = b.scene.rect_of(id) else { return true }
     let .Some(window) = b.scene.rect_of(rack_at(2).child("window")) else { return true }
-    let on_page = covers(window, x, y) && y > TOP_H && y < 726.0
+    let on_page = covers(window, x, y) && y > TOP_H && y < b.state.main_h() - 6.0
     (on_page && covers(r, x, y)) == (b.scene.rect_of(id.child("art").child("p")) is .Some(_))
 }
 
@@ -1088,19 +1098,17 @@ test "the photo in the bar opens the big view and closes it again" {
     provide { std.sys.Host } {
         let b = Bench.open()
         defer b.close()
-        let photo = ui.key("window").child("low").child("bar").child("parts").child("now").child("photo")
-        let .Some(r) = b.scene.rect_of(photo) else { assert(false); return }
-        let (x, y) = (r.x + 20.0, r.y + 20.0)
+        let photo = bar_id().child("parts").child("now").child("photo")
         b.state.core.drawer = .Queue
-        b.click(x, y)
+        b.press(photo)
         assert(b.state.staged())
         assert(b.state.core.asks.is_empty() && b.state.errands.contains(.Core(.FetchLyrics { song_id: b.state.core.now_id() })))
-        b.click(x, y)
+        b.press(photo)
         assert(b.state.core.drawer == .Queue)
-        b.click(x, y)
+        b.press(photo)
         b.send(.Key { key: .Escape })
         assert(b.state.core.drawer == .Queue)
-        b.click(x, y)
+        b.press(photo)
         let key: u8 = 'q'
         b.send(.Key { key: .Char { ch: key.to_u32() } })
         assert(b.state.staged() && b.state.shows_list())
@@ -1498,7 +1506,7 @@ test "a song is put into a playlist that is picked by keys, from its row, the ba
         b.send(.Key { key: .Enter })
         assert(b.state.core.palette is .None && b.state.core.toast == "Adding to Focus")
         assert(b.state.errands.contains(.Core(.EditList { list: "playlist:2", track: b.state.core.lib.tracks[b.state.rows()[1].to_u64()].clone(), add: true })))
-        b.press(ui.key("window").child("low").child("bar").child("parts").child("now").child("deeds").child("list"))
+        b.press(bar_id().child("parts").child("now").child("deeds").child("list"))
         assert(b.state.core.palette is .Some(p) && p.song == b.state.core.play.track)
         b.send(.Key { key: .Escape })
         b.chord('k')
@@ -1588,4 +1596,61 @@ test "a mix starts from one song and leaves the list it came from" {
     hear(mut s, .SearchLoaded { query: "", tracks: [core.Track { id: "a" }, core.Track { id: "b" }] })
     on(mut s, .Mix(1), mut ui.Cmds.new<Msg>())
     assert(s.from.is_empty() && s.core.play.track == .Some(1u32) && s.core.queue.items == [1u32])
+}
+
+priv fn Bench.edge(b: Bench, id: ui.Id) -> (f32, f32) {
+    let .Some(r) = b.scene.rect_of(id) else { return (-1.0, -1.0) }
+    (r.x, r.x + r.w)
+}
+
+test "the player bar stands beside the sidebar, which goes down to the end with the account" {
+    provide { std.sys.Host } {
+        let b = Bench.open()
+        defer b.close()
+        b.state.update = .Current
+        b.knows(.In)
+        let .Some(side) = b.scene.rect_of(side_id()) else { assert(false); return }
+        let .Some(account) = b.scene.rect_of(account_id()) else { assert(false); return }
+        assert(side.y == 0.0 && side.h == b.state.h && account.y + account.h == b.state.h)
+        assert(b.edge(bar_id()) == (272.0, 1280.0))
+        hear(mut b.state, .ToggleSidebar)
+        b.state.flow.side_x = 0.0
+        b.state.step_flow(0.016)
+        b.redraw()
+        assert(b.edge(bar_id()) == (0.0, 1280.0))
+    }
+}
+
+test "nothing in the player bar runs into its neighbour, at any width of the window and the sidebar" {
+    provide { std.sys.Host } {
+        let b = Bench.open()
+        defer b.close()
+        for w in [560.0f32, 700.0, 860.0, 900.0, 960.0, 1100.0, 1280.0, 1900.0] {
+            for side in [208u32, 272, 400] {
+                b.state.core.side_w = side
+                b.redraw_wide(w)
+                let parts = bar_id().child("parts")
+                let (_, now) = b.edge(parts.child("now").child("deeds"))
+                let (play, keys) = b.edge(parts.child("mid").child("transport"))
+                let (_, more) = b.edge(parts.child("more").child("line"))
+                let ids = [parts.child("more").child("words"), parts.child("more").child("time")]
+                assert(now > 0.0 && now <= play && more <= w)
+                for id in ids { if b.shows(id) { assert(b.edge(id).0 >= keys) } }
+                let (words, words_end) = b.edge(parts.child("now").child("w"))
+                assert(words_end - words >= 40.0)
+            }
+        }
+    }
+}
+
+test "the big view takes the whole window and the bar with it" {
+    provide { std.sys.Host } {
+        let b = Bench.open()
+        defer b.close()
+        on(mut b.state, .Stage, mut ui.Cmds.new<Msg>())
+        b.redraw()
+        let now: u64 = 1
+        for _ in 0u64..10 { b.calm(mut now) }
+        assert(b.state.staged() && b.edge(bar_id()) == (0.0, 1280.0))
+    }
 }

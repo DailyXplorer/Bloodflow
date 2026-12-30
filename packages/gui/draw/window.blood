@@ -10,7 +10,7 @@ pub fn draw(mut v: ui.View<Msg>, look: Covers, s: State) {
     v.stack("window", ui.Box { h: .Fill, style: v.style(ui.Style { bg: .Some(ink(BACK)) }) }) { v =>
         if risen < 1.0 { draw_room(mut v, look, s) }
         if risen > 0.0 { draw_stage(mut v, look, s, risen) }
-        v.col("low", ui.Box { h: .Fill, justify: .End }) { v => draw_bar(mut v, look, s) }
+        draw_low(mut v, look, s, std.f32.round(s.side_room() * (1.0 - risen)))
         draw_above_all(mut v, look, s)
         bind_keys(mut v, s)
     }
@@ -22,8 +22,13 @@ priv fn draw_above_all(mut v: ui.View<Msg>, look: Covers, s: State) {
     draw_toast(mut v, s)
 }
 
+priv fn draw_low(mut v: ui.View<Msg>, look: Covers, s: State, left: f32) {
+    v.col("low", ui.Box { h: .Fill, justify: .End, pad: pad(left, 0.0, 0.0, 0.0) }) { v => draw_bar(mut v, look, s, bar_room(s.w - left)) }
+}
+
 priv fn draw_room(mut v: ui.View<Msg>, look: Covers, s: State) {
-    v.col("all", ui.Box { h: .Fill }) { v =>
+    v.row("all", ui.Box { h: .Fill }) { v =>
+        if !s.side_over() { draw_side(mut v, look, s) }
         v.row("up", fill_v(s.main_h())) { v => draw_upper(mut v, look, s) }
     }
     draw_peek(mut v, look, s)
@@ -32,7 +37,6 @@ priv fn draw_room(mut v: ui.View<Msg>, look: Covers, s: State) {
 
 priv fn draw_upper(mut v: ui.View<Msg>, look: Covers, s: State) {
     let all = stamp([s.stirs, look.rev, bits(s.w), bits(s.h), bits(s.scale), bits(s.side_room())])
-    if !s.side_over() { draw_side(mut v, look, s) }
     if !s.right_alone() { draw_main(mut v, look, s) }
     let waves = if look.right_waves.get() { s.flow.wave_stamp() } else { 0 }
     if v.begin_memo("right", stamp([all, 2, bits(s.right_off), s.words.verse, bits(s.words.at), bits(s.words.off), waves])) is .Some(g) {

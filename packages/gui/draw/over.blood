@@ -129,7 +129,8 @@ fn draw_palette(mut v: ui.View<Msg>, look: Covers, s: State, p: core.Palette) {
 fn draw_toast(mut v: ui.View<Msg>, s: State) {
     if s.core.toast.is_empty() { return }
     let w = std.f32.min(v.measure_text(s.core.toast, ui.Font.sized(14.0, MEDIUM)) + 44.0, 640.0)
-    float(mut v, "toast", (s.w - w) * 0.5, s.h - BAR_H - 62.0, w, 44.0) { v =>
+    let left = if s.staged() { 0.0 } else { s.side_room() }
+    float(mut v, "toast", std.f32.max((s.w + left - w) * 0.5, 0.0), s.h - BAR_H - 62.0, w, 44.0) { v =>
         v.row("r", ui.Box { h: .Fill, align: .Center, pad: ui.Insets.xy(20.0, 0.0) }) { v =>
             line(mut v, "t", s.core.toast, .Fill, type_of(14.0, MEDIUM, TEXT))
         }

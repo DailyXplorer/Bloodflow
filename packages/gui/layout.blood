@@ -2,7 +2,7 @@ namespace gui
 
 pub const RIGHT_WIDE: f32 = 372.0
 pub const PAGE_LEAST: f32 = 480.0
-pub const BAR_H: f32 = 88.0
+pub const BAR_H: f32 = 72.0
 pub const TOP_H: f32 = 56.0
 pub const PAGE_TOP: f32 = 80.0
 pub const ROW: f32 = 56.0
@@ -95,7 +95,7 @@ pub fn State.account_asks(s: State) -> bool { s.core.account != .In || s.leaving
 
 pub fn State.update_h(s: State) -> f32 { if s.update == .Off { 0.0 } else { UPDATE_H } }
 
-pub fn State.side_view(s: State) -> f32 { std.f32.max(s.main_h() - s.side_top() - s.update_h() - s.account_h(), 0.0) }
+pub fn State.side_view(s: State) -> f32 { std.f32.max(s.h - s.side_top() - s.update_h() - s.account_h(), 0.0) }
 
 pub fn State.staged(s: State) -> bool { s.core.drawer == .Now }
 
