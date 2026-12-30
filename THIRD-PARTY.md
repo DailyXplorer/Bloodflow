@@ -7,8 +7,13 @@ Bloodflow's own code is under the [MIT license](LICENSE). It started from [Blood
 | [Blood](https://github.com/anomalyco/blood) runtime and packages | MIT, with its own notices | `assets/licenses` |
 | [FFmpeg](https://ffmpeg.org) 9.1, in the Mac and Linux downloads | LGPL 2.1 or later | `FFmpeg-LGPL.txt` in the app, or in `/usr/share/doc/bloodflow` |
 | [wgpu-native](https://github.com/gfx-rs/wgpu-native), in the Linux download only | MIT or Apache 2.0 | `linux/wgpu-native-LICENSE.txt` |
-| [Geist](https://github.com/vercel/geist-font) font | SIL Open Font License 1.1 | `assets/fonts/Geist-OFL.txt` |
-| [Grenze Gotisch](https://github.com/Omnibus-Type/Grenze-Gotisch) font | SIL Open Font License 1.1 | `assets/fonts/GrenzeGotisch-OFL.txt` |
+| [Hubot Sans](https://github.com/github/hubot-sans) font, modified | SIL Open Font License 1.1 | `assets/fonts/HubotSans-OFL.txt` |
+| [Libre Franklin](https://github.com/googlefonts/Libre-Franklin) font, modified | SIL Open Font License 1.1 | `assets/fonts/LibreFranklin-OFL.txt` |
+| [Phosphor](https://github.com/phosphor-icons/core) icons | MIT | `assets/licenses/Phosphor-LICENSE.txt` |
+
+## Fonts
+
+The files in `assets/fonts` are modified versions, made with `scripts/fonts.py` and still under the SIL Open Font License 1.1. They carry their own names, Bloodflow Text, Bloodflow Title and Bloodflow Digits, because that license reserves the name of Hubot Sans. Bloodflow Text has the letters of Hubot Sans and the figures of Libre Franklin.
 
 ## FFmpeg
 

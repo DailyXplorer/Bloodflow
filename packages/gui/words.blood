@@ -4,7 +4,7 @@ priv const VERSE_LINE: f32 = 32.0
 priv const GUESS_MOST_MS: u64 = 1_500
 priv const WAIT_MOST_MS: u64 = 1_200
 priv const HAND_NS: u64 = 4_000_000_000
-priv const LETTER_RATIO: f32 = 0.517
+priv const LETTER_RATIO: f32 = 0.564
 
 pub struct Words {
     pub verse: u64 = 0
@@ -96,7 +96,7 @@ priv fn State.await_verse(mut s: State, mut cmds: ui.Cmds<Msg>) {
     cmds.after(std.time.millis(wait.to_i64()), .Verse)
 }
 
-pub fn State.verse_size(s: State) -> f32 { if s.staged() { 32.0 } else { 24.0 } }
+pub fn State.verse_size(s: State) -> f32 { if s.staged() { 30.0 } else { 22.0 } }
 
 pub fn State.verse_line(s: State) -> f32 { std.f32.round(VERSE_LINE * s.verse_size() / 24.0) }
 

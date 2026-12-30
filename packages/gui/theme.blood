@@ -7,25 +7,42 @@ pub const HALF: u8 = 19
 pub const BOLD: u8 = 20
 pub const DIGITS: u8 = 21
 
-pub const BACK: u32 = 0x0a0708
-pub const SIDE: u32 = 0x070505
-pub const BAR: u32 = 0x0e0a0b
-pub const RAISED: u32 = 0x171213
-pub const TEXT: u32 = 0xf6f0f0
-pub const DIM: u32 = 0xb5aaac
-pub const FAINT: u32 = 0x8b7f81
-pub const BLOOD: u32 = 0xe0122f
-pub const BRIGHT: u32 = 0xff3550
-pub const DEFAULT_TINT: u32 = 0x4a0d18
+pub const BACK: u32 = 0x111112
+pub const SIDE: u32 = 0x1f1f22
+pub const BAR: u32 = 0x1f1f22
+pub const RAISED: u32 = 0x28292c
+pub const RIM: u32 = 0x494d53
+pub const TEXT: u32 = 0xdfe2e5
+pub const DIM: u32 = 0xb0b5bb
+pub const FAINT: u32 = 0x8c939b
+pub const OFF: u32 = 0x6f747c
+pub const ACCENT: u32 = 0x0171e3
+pub const ACCENT_ICON: u32 = 0x2694fe
+pub const ACCENT_TEXT: u32 = 0x3e9efb
+pub const ON_ACCENT: u32 = 0xffffff
+pub const CHOSEN: u32 = 0x173758
+pub const TROUBLE: u32 = 0xffb2b8
+pub const DEFAULT_TINT: u32 = 0x004cbc
+
+pub const HOVER: f32 = 0.09
+pub const PRESS: f32 = 0.15
+pub const FILL: f32 = 0.2
+pub const FILL_HOVER: f32 = 0.25
+pub const FILL_PRESS: f32 = 0.29
+pub const HAIRLINE: f32 = 0.14
+
+pub const CARD_ROUND: f32 = 12.0
+pub const ROUND: f32 = 8.0
+pub const SMALL_ROUND: f32 = 4.0
 
 pub fn font_table() -> Vec<(u8, u8, str)> {
     [
-        (TITLES, 3u8, "gothic-title"),
-        (REGULAR, 0u8, "geist-regular"),
-        (MEDIUM, 1u8, "geist-medium"),
-        (HALF, 2u8, "geist-half"),
-        (BOLD, 3u8, "geist-bold"),
-        (DIGITS, 0u8, "geist-regular"),
+        (TITLES, 2u8, "title"),
+        (REGULAR, 0u8, "text-regular"),
+        (MEDIUM, 1u8, "text-medium"),
+        (HALF, 2u8, "text-half"),
+        (BOLD, 3u8, "text-bold"),
+        (DIGITS, 0u8, "digits"),
     ]
 }
 
@@ -39,7 +56,6 @@ pub fn set_type(mut sh: ui.Window, dir: str) needs { ui.WindowHost } {
     for (face, weight, file) in font_table() {
         let _ = sh.font(face, "$dir/$file.ttf", weight)
     }
-    let _ = sh.font_features(DIGITS, "tnum")
 }
 
 pub fn ink(rgb: u32) -> ui.Color { ui.Color.from_rgb(rgb, 1.0) }
@@ -49,6 +65,8 @@ pub fn ink_a(rgb: u32, a: f32) -> ui.Color { ui.Color.from_rgb(rgb, a) }
 pub fn white(a: f32) -> ui.Color { ui.Color.from_rgb(0xffffff, a * a) }
 
 pub fn mix(a: ui.Color, b: ui.Color, t: f32) -> ui.Color { ui.Color.mix_srgb(a, b, t) }
+
+pub fn lifted(rgb: u32, t: f32) -> ui.Color { mix(ink(rgb), ink(0xffffff), t) }
 
 pub fn px(n: f32) -> ui.Sizing { .Fixed { pt: n } }
 

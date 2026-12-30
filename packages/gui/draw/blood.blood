@@ -1,8 +1,9 @@
 namespace gui
 
 priv const TAU: f32 = 6.2831853
-priv const DARK_BLOOD: u32 = 0x4a0410
-priv const WET: u32 = 0xff5a6e
+priv const DEEP: u32 = 0x02165e
+priv const WET: u32 = 0x78beff
+priv const SHINE: u32 = 0xdbecff
 
 priv fn at(x: f32, y: f32) -> ui.canvas.Pt { ui.canvas.Pt.new(x, y) }
 
@@ -60,7 +61,7 @@ priv fn Pour.w(p: Pour) -> f32 { p.head.w }
 
 priv fn Pour.h(p: Pour) -> f32 { p.head.h }
 
-priv fn Pour.shade(p: Pour, y: f32) -> ui.Color { mix(ink(BLOOD), ink(DARK_BLOOD), std.f32.clamp(y / p.h(), 0.0, 1.0)) }
+priv fn Pour.shade(p: Pour, y: f32) -> ui.Color { mix(ink(ACCENT), ink(DEEP), std.f32.clamp(y / p.h(), 0.0, 1.0)) }
 
 priv fn fill_body(mut c: ui.canvas.Ctx, p: Pour) {
     let side = p.w() / p.parts.to_f32()
@@ -92,7 +93,7 @@ priv fn hang_drips(mut c: ui.canvas.Ctx, p: Pour) {
         let knee = std.f32.max(tip - wide * 0.5, top)
         fill_strip(mut c, Strip { x, wide, top, low: knee }, p.shade(top), p.shade(tip))
         fill_strip(mut c, Strip { x, wide, top: knee, low: tip }, p.shade(tip), p.shade(tip))
-        c.line(at(x - wide * 0.22, tip - wide * 1.1), at(x - wide * 0.22, tip - wide * 0.1), round_line(wide * 0.16, ink_a(0xffb3bd, 0.8)))
+        c.line(at(x - wide * 0.22, tip - wide * 1.1), at(x - wide * 0.22, tip - wide * 0.1), round_line(wide * 0.16, ink_a(SHINE, 0.8)))
     }
 }
 
@@ -123,9 +124,9 @@ priv fn throw_drops(mut c: ui.canvas.Ctx, p: Pour, age: f32, from: ui.canvas.Pt)
 }
 
 priv fn draw_bead(mut c: ui.canvas.Ctx, p: ui.canvas.Pt, dx: f32, dy: f32, r: f32, alpha: f32) {
-    c.line(at(p.x - dx, p.y - dy), p, round_line(r * 0.7, ink_a(BRIGHT, alpha)))
-    c.line(at(p.x - dx * 0.5, p.y - dy * 0.5), p, round_line(r * 1.4, ink_a(BRIGHT, alpha)))
-    c.line(at(p.x, p.y - 0.3), at(p.x, p.y + 0.3), round_line(r * 2.0, ink_a(BRIGHT, alpha)))
+    c.line(at(p.x - dx, p.y - dy), p, round_line(r * 0.7, ink_a(ACCENT_ICON, alpha)))
+    c.line(at(p.x - dx * 0.5, p.y - dy * 0.5), p, round_line(r * 1.4, ink_a(ACCENT_ICON, alpha)))
+    c.line(at(p.x, p.y - 0.3), at(p.x, p.y + 0.3), round_line(r * 2.0, ink_a(ACCENT_ICON, alpha)))
 }
 
 priv fn run_gloss(mut c: ui.canvas.Ctx, p: Pour, time: f32) {
@@ -180,14 +181,14 @@ priv fn Vein.reach(e: Vein, y: f32) -> f32 {
 }
 
 priv fn fill_vein(mut c: ui.canvas.Ctx, e: Vein) {
-    let root = ink_a(DARK_BLOOD, 0.96)
-    let lip = ink_a(BLOOD, 0.96)
+    let root = ink_a(DEEP, 0.96)
+    let lip = ink_a(ACCENT, 0.96)
     for i in 0u64..60 {
         let (a, b) = (e.h * i.to_f32() / 60.0, e.h * (i + 1).to_f32() / 60.0)
         let (ra, rb) = (e.reach(a), e.reach(b))
         c.tri(at(0.0, a), at(ra, a), at(rb, b), root, lip, lip, ui.engine.TRI_SHARP_AB | ui.engine.TRI_SHARP_CA)
         c.tri(at(0.0, a), at(rb, b), at(0.0, b), root, lip, root, ui.engine.TRI_SHARP_AB | ui.engine.TRI_SHARP_BC | ui.engine.TRI_SHARP_CA)
-        c.line(at(ra, a), at(rb, b), round_line(2.6, ink(BRIGHT)))
+        c.line(at(ra, a), at(rb, b), round_line(2.6, ink(ACCENT_ICON)))
         if ra > 12.0 { c.line(at(ra - 6.0, a), at(rb - 6.0, b), round_line(1.6, ink_a(WET, 0.5))) }
     }
 }
@@ -234,7 +235,7 @@ fn draw_grip(mut v: ui.View<Msg>, look: Covers, s: State) {
             if !over { return }
             v.col("l", ui.Box { h: .Fill, align: .Center }) { v =>
                 v.decorative()
-                v.rect("r", ui.Box { w: px(2.0), h: .Fill, style: v.style(ui.Style { bg: .Some(ink(BLOOD)) }) })
+                v.rect("r", ui.Box { w: px(2.0), h: .Fill, style: v.style(ui.Style { bg: .Some(ink(ACCENT)) }) })
             }
         }
     }

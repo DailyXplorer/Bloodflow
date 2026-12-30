@@ -7,18 +7,18 @@ priv fn draw_ask_tail(mut v: ui.View<Msg>, look: Covers, s: State) {
         icon(mut v, look, "x", "close", "Clear", Glyph { box: 28.0, size: 14.0, rgb: FAINT }, .ClearAsk)
         return
     }
-    word(mut v, "k", chord("L"), type_of(13.0, MEDIUM, 0xa3989a))
+    word(mut v, "k", chord("L"), type_of(13.0, MEDIUM, FAINT))
     v.spacer("e", px(8.0), px(1.0))
 }
 
 priv fn draw_ask(mut v: ui.View<Msg>, look: Covers, s: State) {
     let here = s.core.page == .Search
-    let rim: f32 = if here { 0.26 } else if hot(mut v, "ask") { 0.16 } else { 0.05 }
-    let st = ui.Style { corners: .Capsule, bg: .Some(ink_a(0x000000, 0.42)), border_w: 1.0, border: .Some(white(rim)) }
-    v.stack("ask", ui.Box { w: px(s.ask_w()), h: px(38.0) }) { v =>
-        v.row("field", ui.Box { h: .Fill, gap: 4.0, align: .Center, pad: pad(14.0, 0.0, 6.0, 0.0), style: v.style(st) }) { v =>
-            if s.core.searching { spinner(mut v, "i", 20.0, BLOOD) } else { sign(mut v, look, "i", "search", 20.0, 18.0, DIM) }
-            v.field("q", "Search", s.ask, ui.FieldSpec { h: px(34.0), style: v.style(field_style(15.5, 34.0, MEDIUM)) }) { move t => .Ask(t) }
+    let rim = if here { ACCENT_ICON } else if hot(mut v, "ask") { OFF } else { RIM }
+    let st = ui.Style { radius: ROUND, bg: .Some(ink(BAR)), border_w: 1.0, border: .Some(ink(rim)) }
+    v.stack("ask", ui.Box { w: px(s.ask_w()), h: px(36.0) }) { v =>
+        v.row("field", ui.Box { h: .Fill, gap: 4.0, align: .Center, pad: pad(12.0, 0.0, 6.0, 0.0), style: v.style(st) }) { v =>
+            if s.core.searching { spinner(mut v, "i", 20.0, ACCENT_ICON) } else { sign(mut v, look, "i", "search", 20.0, 18.0, DIM) }
+            v.field("q", "Search", s.ask, ui.FieldSpec { h: px(32.0), style: v.style(field_style(14.0, 32.0, REGULAR)) }) { move t => .Ask(t) }
             v.on_key(.Enter, ui.Mods {}, .AskNow)
             v.on_key(.Escape, ui.Mods {}, .Escape)
             draw_ask_tail(mut v, look, s)
@@ -39,8 +39,8 @@ fn draw_top(mut v: ui.View<Msg>, look: Covers, s: State, light: ui.Color) {
     let bg = mix(ink(BACK), light, 0.30).with_alpha(solid)
     v.row("top", ui.Box { h: px(TOP_H), gap: 4.0, align: .Center, pad: ui.Insets.xy(20.0, 0.0), style: v.style(ui.Style { bg: .Some(bg) }) }) { v =>
         draw_fold(mut v, look, s)
-        icon(mut v, look, "back", "left", "Back", Glyph { box: 32.0, size: 18.0, rgb: if s.back.is_empty() { 0x6a5f61 } else { TEXT } }, .Back)
-        icon(mut v, look, "on", "right", "Forward", Glyph { box: 32.0, size: 18.0, rgb: if s.ahead.is_empty() { 0x6a5f61 } else { TEXT } }, .Ahead)
+        icon(mut v, look, "back", "left", "Back", Glyph { box: 32.0, size: 16.0, rgb: if s.back.is_empty() { OFF } else { TEXT } }, .Back)
+        icon(mut v, look, "on", "right", "Forward", Glyph { box: 32.0, size: 16.0, rgb: if s.ahead.is_empty() { OFF } else { TEXT } }, .Ahead)
         v.spacer("s", px((s.main_w() - s.ask_w()) * 0.5 - s.top_left_w()), px(1.0))
         draw_ask(mut v, look, s)
         v.space()

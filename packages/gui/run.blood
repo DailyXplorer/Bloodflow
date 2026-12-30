@@ -189,7 +189,6 @@ priv fn release_stale(mut w: ui.Window, mut look: Covers, scale: f32) -> bool ne
 
 priv fn paint_window(mut w: ui.Window, l: Lines, mut look: Covers, scale: f32, dressed: bool) -> bool needs { ui.WindowHost } {
     let changed = release_stale(mut w, mut look, scale)
-    if !dressed && w.font_features(DIGITS, "tnum") { changed = true }
     if l.hang_pictures(mut w, mut look) { changed = true }
     if upload_signs(mut w, mut look) { changed = true }
     changed

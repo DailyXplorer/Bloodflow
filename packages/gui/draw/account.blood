@@ -50,16 +50,16 @@ fn account_tip(s: State) -> str {
 }
 
 priv fn draw_guest_face(mut v: ui.View<Msg>, look: Covers, key: str, rgb: u32) {
-    v.stack(key, ui.Box { w: px(FACE), h: px(FACE), style: v.style(ui.Style { corners: .Circle, bg: .Some(white(0.14)) }) }) { v =>
+    v.stack(key, ui.Box { w: px(FACE), h: px(FACE), style: v.style(ui.Style { corners: .Circle, bg: .Some(white(FILL)) }) }) { v =>
         v.decorative()
         sign(mut v, look, "i", "person", FACE, 21.0, rgb)
     }
 }
 
 priv fn draw_face(mut v: ui.View<Msg>, look: Covers, s: State) {
-    if s.core.account == .Waiting { return spinner(mut v, "face", FACE, BLOOD) }
+    if s.core.account == .Waiting { return spinner(mut v, "face", FACE, ACCENT_ICON) }
     let who = s.core.profile
-    if s.core.account == .Out || who.name.is_empty() { return draw_guest_face(mut v, look, "face", if s.core.account == .In { BRIGHT } else { DIM }) }
+    if s.core.account == .Out || who.name.is_empty() { return draw_guest_face(mut v, look, "face", if s.core.account == .In { ACCENT_ICON } else { DIM }) }
     portrait(mut v, look, "face", who.photo_url, who.name, FACE)
 }
 
@@ -68,7 +68,7 @@ priv fn draw_who(mut v: ui.View<Msg>, look: Covers, s: State) {
     v.row("who", ui.Box { h: px(FACE), gap: 10.0, align: .Center }) { v =>
         draw_face(mut v, look, s)
         v.col("w", ui.Box { gap: 0.0 }) { v =>
-            line(mut v, "n", now.title, .Fill, type_of(15.5, HALF, TEXT))
+            line(mut v, "n", now.title, .Fill, type_of(14.0, HALF, TEXT))
             line(mut v, "b", now.note, .Fill, type_of(13.0, REGULAR, DIM))
         }
         if s.core.can_switch() && !s.leaving { icon(mut v, look, "switch", "person", "Switch profile", Glyph { box: 32.0, size: 17.0 }, .OpenChannels) }
@@ -76,21 +76,21 @@ priv fn draw_who(mut v: ui.View<Msg>, look: Covers, s: State) {
     }
 }
 
-fn strong() -> ui.Style { ui.Style { corners: .Capsule, bg: .Some(ink(BLOOD)), hover_bg: .Some(ink(0xc80f29)), pressed_bg: .Some(ink(0xa80c22)) } }
+fn strong() -> ui.Style { ui.Style { radius: ROUND, bg: .Some(ink(ACCENT)), hover_bg: .Some(lifted(ACCENT, 0.08)), pressed_bg: .Some(mix(ink(ACCENT), ink(BACK), 0.25)) } }
 
-fn quiet() -> ui.Style { ui.Style { corners: .Capsule, bg: .Some(white(0.14)), hover_bg: .Some(white(0.2)), pressed_bg: .Some(white(0.25)) } }
+fn quiet() -> ui.Style { ui.Style { radius: ROUND, bg: .Some(white(FILL)), hover_bg: .Some(white(FILL_HOVER)), pressed_bg: .Some(white(FILL_PRESS)) } }
 
 fn draw_press(mut v: ui.View<Msg>, key: str, label: str, st: ui.Style, move msg: Msg) {
     v.row(key, ui.Box { h: .Fill, align: .Center, justify: .Center, style: v.style(st) }) { v =>
         v.on_click(msg)
         v.describe(0, label)
-        word(mut v, "t", label, type_of(14.0, HALF, 0xffffff))
+        word(mut v, "t", label, type_of(14.0, MEDIUM, ON_ACCENT))
     }
 }
 
 priv fn draw_wait(mut v: ui.View<Msg>) {
-    v.row("wait", ui.Box { h: .Fill, align: .Center, justify: .Center, style: v.style(ui.Style { corners: .Capsule, bg: .Some(white(0.06)) }) }) { v =>
-        word(mut v, "t", "Waiting…", type_of(14.0, HALF, DIM))
+    v.row("wait", ui.Box { h: .Fill, align: .Center, justify: .Center, style: v.style(ui.Style { radius: ROUND, bg: .Some(white(HOVER)) }) }) { v =>
+        word(mut v, "t", "Waiting…", type_of(14.0, MEDIUM, DIM))
     }
 }
 
@@ -103,7 +103,7 @@ priv fn draw_fact(mut v: ui.View<Msg>, key: str, name: str, value: str, rgb: u32
 
 priv fn draw_facts(mut v: ui.View<Msg>, s: State) {
     draw_fact(mut v, "likes", "Liked songs", likes_label(s), TEXT)
-    draw_fact(mut v, "plan", "Plan", plan_label(s.core.plan), if s.core.plan == .Premium { BRIGHT } else { TEXT })
+    draw_fact(mut v, "plan", "Plan", plan_label(s.core.plan), if s.core.plan == .Premium { ACCENT_TEXT } else { TEXT })
 }
 
 priv fn draw_foot(mut v: ui.View<Msg>, s: State) {
@@ -120,7 +120,7 @@ priv fn draw_foot(mut v: ui.View<Msg>, s: State) {
 
 priv fn draw_folded(mut v: ui.View<Msg>, look: Covers, s: State) {
     if s.core.account == .Waiting { return draw_face(mut v, look, s) }
-    if s.leaving { return icon(mut v, look, "me", "exit", "Sign out", Glyph { box: FACE, size: 21.0, rgb: BRIGHT }, .Account) }
+    if s.leaving { return icon(mut v, look, "me", "exit", "Sign out", Glyph { box: FACE, size: 20.0, rgb: TROUBLE }, .Account) }
     v.stack("me", ui.Box { w: px(FACE), h: px(FACE) }) { v =>
         unseen(mut v, "b", account_tip(s), ui.Style { corners: .Circle, bg: .Some(ui.Color.clear()) }, .Account)
         draw_face(mut v, look, s)
@@ -133,7 +133,7 @@ fn draw_account(mut v: ui.View<Msg>, look: Covers, s: State, open: f32) {
         v.row("account", ui.Box { h: px(s.account_h()), align: .Center, justify: .Center }) { v => draw_folded(mut v, look, s) }
         return
     }
-    let card = ui.Style { radius: 12.0, bg: .Some(white(0.09)), clip_children: true }
+    let card = ui.Style { radius: CARD_ROUND, bg: .Some(ink(RAISED)), clip_children: true }
     v.col("account", ui.Box { h: px(s.account_h()), pad: pad(10.0, 8.0, 10.0, 10.0), style: v.style(ui.Style { opacity: open }) }) { v =>
         v.col("card", ui.Box { h: .Fill, gap: 10.0, pad: ui.Insets.xy(10.0, 10.0), style: v.style(card) }) { v =>
             draw_who(mut v, look, s)

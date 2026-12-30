@@ -34,12 +34,12 @@ fn unseen(mut v: ui.View<Msg>, key: str, label: str, st: ui.Style, move msg: Msg
 }
 
 priv fn round_glow() -> ui.Style {
-    ui.Style { corners: .Circle, bg: .Some(ui.Color.clear()), hover_bg: .Some(white(0.09)), pressed_bg: .Some(white(0.16)) }
+    ui.Style { radius: ROUND, bg: .Some(ui.Color.clear()), hover_bg: .Some(white(HOVER)), pressed_bg: .Some(white(PRESS)) }
 }
 
 priv fn lit_ink(rgb: u32, over: bool) -> u32 {
     if !over { return rgb }
-    if rgb == BLOOD { BRIGHT } else { TEXT }
+    if rgb == ACCENT_ICON { ACCENT_TEXT } else { TEXT }
 }
 
 @derive(Copy)
@@ -55,18 +55,14 @@ fn icon(mut v: ui.View<Msg>, look: Covers, key: str, name: str, label: str, g: G
 }
 
 fn switch(mut v: ui.View<Msg>, look: Covers, key: str, name: str, label: str, on: bool, move msg: Msg) {
-    v.stack(key, ui.Box { w: px(36.0), h: px(36.0) }) { v =>
-        icon(mut v, look, "b", name, label, Glyph { box: 36.0, size: 21.0, rgb: if on { BLOOD } else { DIM } }, msg)
-        if !on { return }
-        v.col("dot", ui.Box { h: .Fill, align: .Center, justify: .End }) { v =>
-            v.decorative()
-            v.rect("d", ui.Box { w: px(4.0), h: px(4.0), style: v.style(ui.Style { corners: .Circle, bg: .Some(ink(BLOOD)) }) })
-        }
+    let st = ui.Style { radius: ROUND, bg: .Some(if on { ink(CHOSEN) } else { ui.Color.clear() }) }
+    v.stack(key, ui.Box { w: px(36.0), h: px(36.0), style: v.style(st) }) { v =>
+        icon(mut v, look, "b", name, label, Glyph { box: 36.0, size: 20.0, rgb: if on { ACCENT_ICON } else { DIM } }, msg)
     }
 }
 
 fn heart(mut v: ui.View<Msg>, look: Covers, key: str, on: bool, box: f32, size: f32, move msg: Msg) {
-    let g = Glyph { box, size, rgb: if on { BLOOD } else { DIM } }
+    let g = Glyph { box, size, rgb: if on { ACCENT_ICON } else { DIM } }
     icon(mut v, look, key, if on { "heart" } else { "hollow" }, if on { "Unlike" } else { "Like" }, g, msg)
 }
 
@@ -79,20 +75,20 @@ fn State.button(s: State, spot: str, mine: bool) -> Button {
 }
 
 fn round_play(mut v: ui.View<Msg>, look: Covers, key: str, size: f32, b: Button, move msg: Msg) {
-    let st = v.style(ui.Style { corners: .Circle, bg: .Some(ink(BLOOD)), shadow_blur: size * 0.4, shadow_dy: 4.0, shadow_alpha: 0.4 })
-    let over = ui.Style { corners: .Circle, bg: .Some(ui.Color.clear()), hover_bg: .Some(white(0.14)), pressed_bg: .Some(ink_a(0x000000, 0.2)) }
+    let st = v.style(ui.Style { corners: .Circle, bg: .Some(ink(ACCENT)), shadow_blur: 12.0, shadow_dy: 3.0, shadow_alpha: 0.3 })
+    let over = ui.Style { corners: .Circle, bg: .Some(ui.Color.clear()), hover_bg: .Some(white(FILL_HOVER)), pressed_bg: .Some(ink_a(0x000000, 0.2)) }
     v.stack(key, ui.Box { w: px(size), h: px(size), style: st }) { v =>
         unseen(mut v, "b", if b == .Play { "Play" } else { "Pause" }, over, msg)
-        if b == .Wait { return spinner(mut v, "w", size, 0xffffff) }
-        sign(mut v, look, "i", if b == .Pause { "pause" } else { "play" }, size, size * 0.46, 0xffffff)
+        if b == .Wait { return spinner(mut v, "w", size, ON_ACCENT) }
+        sign(mut v, look, "i", if b == .Pause { "pause" } else { "play" }, size, size * 0.46, ON_ACCENT)
     }
 }
 
 fn pill(mut v: ui.View<Msg>, key: str, label: str, move msg: Msg) {
-    let st = v.style(ui.Style { corners: .Capsule, bg: .Some(white(0.09)), hover_bg: .Some(white(0.15)), pressed_bg: .Some(white(0.2)) })
-    v.row(key, ui.Box { w: .Hug, h: px(36.0), align: .Center, pad: ui.Insets.xy(18.0, 0.0), style: st }) { v =>
+    let st = v.style(ui.Style { radius: ROUND, bg: .Some(white(FILL)), hover_bg: .Some(white(FILL_HOVER)), pressed_bg: .Some(white(FILL_PRESS)) })
+    v.row(key, ui.Box { w: .Hug, h: px(36.0), align: .Center, pad: ui.Insets.xy(16.0, 0.0), style: st }) { v =>
         v.on_click(msg)
-        word(mut v, "t", label, type_of(14.5, HALF, TEXT))
+        word(mut v, "t", label, type_of(14.0, MEDIUM, TEXT))
     }
 }
 
@@ -109,40 +105,37 @@ priv fn name_seed(name: str) -> u64 {
     n
 }
 
-fn first_letter(name: str) -> str {
-    if name.is_empty() { return "♪" }
-    std.text.upper(name[0..name.next_grapheme(0)])
-}
+fn first_letter(name: str) -> str { std.text.upper(name[0..name.next_grapheme(0)]) }
 
-priv fn draw_letter(mut v: ui.View<Msg>, name: str, size: f32) {
-    let n = name_seed(name)
-    let deep = [0x5c0a18u32, 0x7a0d1f, 0x3d0a14, 0x8a1226, 0x4a1020, 0x2c0c12][n % 6]
-    let lit = [0xc1122fu32, 0xe0383f, 0x8a1230, 0xd9502f, 0xa3123f, 0x7a1a24][n / 6 % 6]
+priv fn draw_letter(mut v: ui.View<Msg>, look: Covers, name: str, size: f32) {
+    let hues = [(0x0171e3u32, 0x02165eu32), (0x6b1efd, 0x3e0697), (0x0c9293, 0x0b4a52), (0xd123a1, 0x8e1073), (0x138546, 0x0b603d), (0xd66100, 0xa13f04)]
+    let (lit, deep) = hues[name_seed(name) % hues.len()]
     v.rect("g", ui.Box { h: .Fill, style: v.style(ui.Style { gradient: .Some(ui.Gradient { from: ink(lit), to: ink(deep), vertical: true }) }) })
     v.col("c", ui.Box { h: .Fill, align: .Center, justify: .Center }) { v =>
-        v.text("l", first_letter(name), v.style(ui.Style { color: .Some(white(0.92)), font: ui.Font.aligned(size * 0.5, TITLES, .Center) }))
+        if name.is_empty() { return sign(mut v, look, "n", "note", size, size * 0.5, ON_ACCENT) }
+        v.text("l", first_letter(name), v.style(ui.Style { color: .Some(ink(ON_ACCENT)), font: ui.Font.aligned(size * 0.46, TITLES, .Center) }))
     }
 }
 
 fn cover(mut v: ui.View<Msg>, look: Covers, key: str, url: str, name: str, size: f32, radius: f32) {
     if url == LIKED {
-        let glow = ui.Style { radius, gradient: .Some(ui.Gradient { from: ink(BRIGHT), to: ink(0x4a0612), vertical: true }) }
-        return panel_sign(mut v, look, key, "heart", size, glow, 0xffffff)
+        let glow = ui.Style { radius, gradient: .Some(ui.Gradient { from: ink(ACCENT_ICON), to: ink(0x004cbc), vertical: true }) }
+        return panel_sign(mut v, look, key, "heart", size, glow, ON_ACCENT)
     }
     draw_picture(mut v, look, key, url, name, size, radius)
 }
 
 priv fn draw_picture(mut v: ui.View<Msg>, look: Covers, key: str, url: str, name: str, size: f32, radius: f32) {
     let id = look.get(url, grade_for(size))
-    let st = v.style(ui.Style { radius, clip_children: true, bg: .Some(ink(0x1d1617)) })
+    let st = v.style(ui.Style { radius, clip_children: true, bg: .Some(ink(RAISED)) })
     v.stack(key, ui.Box { w: px(size), h: px(size), style: st }) { v =>
         v.decorative()
         if !id.is_none() {
             v.image("i", ui.Size { w: size, h: size }, id)
         } else if url.is_empty() {
-            draw_letter(mut v, name, size)
+            draw_letter(mut v, look, name, size)
         } else {
-            sign(mut v, look, "n", "note", size, size * 0.34, 0x3a3032)
+            sign(mut v, look, "n", "note", size, size * 0.34, OFF)
         }
     }
 }
@@ -151,7 +144,7 @@ fn portrait(mut v: ui.View<Msg>, look: Covers, key: str, url: str, name: str, si
     let id = look.get(url, grade_for(size))
     v.stack(key, ui.Box { w: px(size), h: px(size), style: v.style(ui.Style { radius: size * 0.5, clip_children: true }) }) { v =>
         v.decorative()
-        if id.is_none() { return draw_letter(mut v, name, size) }
+        if id.is_none() { return draw_letter(mut v, look, name, size) }
         v.image("i", ui.Size { w: size, h: size }, id)
     }
 }
@@ -167,8 +160,8 @@ fn float(mut v: ui.View<Msg>, key: str, x: f32, y: f32, w: f32, h: f32, body: (m
     let st = v.style(ui.Style { overlay: true, blocks_input: false })
     v.col(key, ui.Box { w: px(x + w), h: px(y + h), pad: pad(x, y, 0.0, 0.0), style: st }) { v =>
         let panel = v.style(ui.Style {
-            radius: 14.0, squircle: true, bg: .Some(ink(RAISED)), border_w: 1.0, border: .Some(white(0.09))
-            shadow_blur: 48.0, shadow_dy: 18.0, shadow_alpha: 0.6, clip_children: true
+            radius: CARD_ROUND, squircle: true, bg: .Some(ink(RAISED)), border_w: 1.0, border: .Some(white(HAIRLINE))
+            shadow_blur: 24.0, shadow_dy: 8.0, shadow_alpha: 0.45, clip_children: true
         })
         v.stack("panel", ui.Box { w: px(w), h: px(h), style: panel }) { v => body(mut v) }
     }
@@ -180,7 +173,7 @@ fn rolls(mut v: ui.View<Msg>, send: f32 -> Msg) {
 
 fn field_style(size: f32, h: f32, face: u8) -> ui.Style {
     ui.Style {
-        bg: .Some(ui.Color.clear()), border_w: 0.0, color: .Some(ink(TEXT)), caret_ink: .Some(ink(BRIGHT))
+        bg: .Some(ui.Color.clear()), border_w: 0.0, color: .Some(ink(TEXT)), caret_ink: .Some(ink(ACCENT_ICON))
         pad: ui.Insets.xy(6.0, std.f32.round((h - size * 1.25) * 0.5)), font: ui.Font.sized(size, face)
     }
 }

@@ -38,7 +38,7 @@ fn draw_stage(mut v: ui.View<Msg>, look: Covers, s: State, risen: f32) {
 priv fn draw_stage_head(mut v: ui.View<Msg>, look: Covers) {
     v.row("head", ui.Box { h: px(STAGE_TOP), gap: 6.0, align: .Center, pad: pad(if on_mac() { 88.0 } else { 20.0 }, 0.0, 20.0, 0.0) }) { v =>
         icon(mut v, look, "x", "down", "Close the big view", Glyph { box: 36.0, size: 20.0, rgb: TEXT }, .Stage)
-        line(mut v, "t", "Now playing", .Fill, type_of(15.5, HALF, TEXT))
+        line(mut v, "t", "Now playing", .Fill, type_of(15.0, TITLES, TEXT))
     }
 }
 
@@ -52,14 +52,14 @@ priv fn draw_stage_parts(mut v: ui.View<Msg>, look: Covers, s: State, sh: Shades
 
 priv fn draw_stage_song(mut v: ui.View<Msg>, look: Covers, s: State, t: core.Track) {
     let art = s.stage_art()
-    let st = ui.Style { radius: 12.0, bg: .Some(ink(0x120d0e)), shadow_blur: 60.0, shadow_dy: 20.0, shadow_alpha: 0.55 }
-    v.stack("art", ui.Box { w: px(art), h: px(art), style: v.style(st) }) { v => cover(mut v, look, "c", t.cover_url, t.album, art, 12.0) }
+    let st = ui.Style { radius: CARD_ROUND, bg: .Some(ink(BACK)), shadow_blur: 48.0, shadow_dy: 16.0, shadow_alpha: 0.45 }
+    v.stack("art", ui.Box { w: px(art), h: px(art), style: v.style(st) }) { v => cover(mut v, look, "c", t.cover_url, t.album, art, CARD_ROUND) }
     v.row("words", ui.Box { w: px(std.f32.max(art, 300.0)), h: px(92.0), gap: 10.0, align: .Center, pad: pad(0.0, 14.0, 0.0, 0.0) }) { v =>
         v.col("w", ui.Box { gap: 0.0 }) { v =>
-            line(mut v, "t", t.title, .Fill, type_of(28.0, BOLD, 0xffffff))
-            line(mut v, "b", t.artist, .Fill, type_of(17.0, REGULAR, 0xd6cccd))
+            line(mut v, "t", t.title, .Fill, type_of(26.0, TITLES, TEXT))
+            line(mut v, "b", t.artist, .Fill, type_of(16.0, REGULAR, DIM))
         }
-        heart(mut v, look, "like", s.liked_now(), 44.0, 28.0, .Core(.ToggleLikeNow))
+        heart(mut v, look, "like", s.liked_now(), 44.0, 26.0, .Core(.ToggleLikeNow))
     }
     v.row("more", ui.Box { w: px(std.f32.max(art, 300.0)), h: px(36.0), align: .Center }) { v => draw_badge(mut v, look, s) }
 }
@@ -68,7 +68,7 @@ priv fn draw_stage_side(mut v: ui.View<Msg>, look: Covers, s: State, sh: Shades)
     v.col("side", ui.Box { w: px(s.stage_side_w()), h: .Fill, style: v.style(ui.Style { clip_children: true }) }) { v =>
         if !s.shows_words() { return draw_stage_list(mut v, look, s) }
         if s.core.lyrics_loading { return draw_quiet(mut v, "") }
-        if s.sings() { return draw_song_words(mut v, s, mix(sh.top, sh.low, STAGE_TOP / s.main_h()), sh.low) }
+        if s.sings() { return draw_song_words(mut v, look, s, mix(sh.top, sh.low, STAGE_TOP / s.main_h()), sh.low) }
         v.stack("plain", ui.Box { h: .Fill }) { v =>
             draw_verses(mut v, s)
             draw_dusk(mut v, "dusk", 96.0, true, sh.low)
@@ -79,7 +79,7 @@ priv fn draw_stage_side(mut v: ui.View<Msg>, look: Covers, s: State, sh: Shades)
 priv fn draw_stage_list(mut v: ui.View<Msg>, look: Covers, s: State) {
     let next = s.core.queue.upcoming(500)
     v.row("next", ui.Box { h: px(48.0), align: .Center, pad: ui.Insets.xy(20.0, 0.0) }) { v =>
-        line(mut v, "t", if next.is_empty() { "Nothing after this" } else { "Up next" }, .Fill, type_of(20.0, HALF, TEXT))
+        line(mut v, "t", if next.is_empty() { "Nothing after this" } else { "Up next" }, .Fill, type_of(20.0, TITLES, TEXT))
     }
     draw_queue_rows(mut v, look, s, next)
 }

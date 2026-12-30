@@ -6,18 +6,18 @@ fn update_id() -> ui.Id { side_id().child("update") }
 
 priv fn update_style(s: State) -> ui.Style {
     if s.update_calls() { return strong() }
-    if s.update_waits() { return ui.Style { corners: .Capsule, bg: .Some(white(0.06)), clip_children: true } }
+    if s.update_waits() { return ui.Style { radius: ROUND, bg: .Some(white(HOVER)), clip_children: true } }
     if s.update == .Manual { return quiet() }
-    ui.Style { corners: .Capsule, bg: .Some(ui.Color.clear()), hover_bg: .Some(white(0.06)), pressed_bg: .Some(white(0.1)) }
+    ui.Style { radius: ROUND, bg: .Some(ui.Color.clear()), hover_bg: .Some(white(HOVER)), pressed_bg: .Some(white(PRESS)) }
 }
 
-priv fn update_ink(s: State) -> u32 { if s.update_calls() || s.update == .Manual { 0xffffff } else { DIM } }
+priv fn update_ink(s: State) -> u32 { if s.update_calls() || s.update == .Manual { ON_ACCENT } else { DIM } }
 
 priv fn draw_update_words(mut v: ui.View<Msg>, look: Covers, s: State) {
     let rgb = update_ink(s)
     v.row("words", ui.Box { h: .Fill, gap: 8.0, align: .Center, pad: ui.Insets.xy(12.0, 0.0) }) { v =>
         if s.update == .Checking { spinner(mut v, "i", 18.0, DIM) } else { sign(mut v, look, "i", "update", 18.0, 16.0, rgb) }
-        line(mut v, "t", update_label(s), .Fill, type_of(13.5, HALF, rgb))
+        line(mut v, "t", update_label(s), .Fill, type_of(13.0, MEDIUM, rgb))
     }
 }
 
@@ -25,7 +25,7 @@ priv fn draw_update_pill(mut v: ui.View<Msg>, look: Covers, s: State) {
     v.stack("pill", ui.Box { h: .Fill, style: v.style(update_style(s)) }) { v =>
         if s.update is .Fetching(percent) {
             let w = (s.side_w() - 20.0) * std.num.min(percent, 100).to_f32() / 100.0
-            v.rect("done", ui.Box { w: px(w), h: .Fill, style: v.style(ui.Style { bg: .Some(ink_a(BLOOD, 0.45)) }) })
+            v.rect("done", ui.Box { w: px(w), h: .Fill, style: v.style(ui.Style { bg: .Some(ink_a(ACCENT, 0.45)) }) })
         }
         if !s.update_waits() {
             v.on_click(.Update)
@@ -42,7 +42,7 @@ priv fn draw_update_ask(mut v: ui.View<Msg>) {
 
 priv fn draw_update_folded(mut v: ui.View<Msg>, look: Covers, s: State) {
     if s.update_waits() { return spinner(mut v, "me", 40.0, DIM) }
-    let g = Glyph { box: 40.0, size: 20.0, rgb: if s.update_calls() || s.restarting { BLOOD } else { DIM } }
+    let g = Glyph { box: 40.0, size: 20.0, rgb: if s.update_calls() || s.restarting { ACCENT_ICON } else { DIM } }
     icon(mut v, look, "me", "update", update_tip(s), g, .Update)
 }
 
