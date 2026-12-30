@@ -29,24 +29,10 @@ fn standing(s: State) -> Standing {
     }
 }
 
-fn plan_label(plan: core.Plan) -> str {
-    match plan {
-        .Unknown => "—"
-        .Free => "Free"
-        .Premium => "Premium"
-    }
-}
-
-fn likes_label(s: State) -> str {
-    let n = s.core.lib.liked.len()
-    if s.core.lib.likes == .Failed || (s.core.lib.likes == .Loading && n == 0) { "—" } else { "$n" }
-}
-
 fn account_tip(s: State) -> str {
     if s.core.account == .Out { return "Guest. Sign in" }
     if s.leaving { return "Click again to sign out" }
-    let title = standing(s).title
-    if s.core.account == .In && s.core.plan != .Unknown { "$title, ${plan_label(s.core.plan)}" } else { title }
+    standing(s).title
 }
 
 priv fn draw_guest_face(mut v: ui.View<Msg>, look: Covers, key: str, rgb: u32) {
@@ -94,28 +80,12 @@ priv fn draw_wait(mut v: ui.View<Msg>) {
     }
 }
 
-priv fn draw_fact(mut v: ui.View<Msg>, key: str, name: str, value: str, rgb: u32) {
-    v.col(key, ui.Box { gap: 0.0 }) { v =>
-        line(mut v, "v", value, .Fill, type_of(14.0, HALF, rgb))
-        line(mut v, "n", name, .Fill, type_of(12.0, REGULAR, DIM))
-    }
-}
-
-priv fn draw_facts(mut v: ui.View<Msg>, s: State) {
-    draw_fact(mut v, "likes", "Liked songs", likes_label(s), TEXT)
-    draw_fact(mut v, "plan", "Plan", plan_label(s.core.plan), if s.core.plan == .Premium { ACCENT_TEXT } else { TEXT })
-}
-
 priv fn draw_foot(mut v: ui.View<Msg>, s: State) {
     if s.leaving {
         draw_press(mut v, "stay", "Stay", quiet(), .AccountKept)
         return draw_press(mut v, "leave", "Sign out", strong(), .Account)
     }
-    match s.core.account {
-        .In => draw_facts(mut v, s)
-        .Out => draw_press(mut v, "enter", "Sign in", strong(), .Account)
-        _ => draw_wait(mut v)
-    }
+    if s.core.account == .Out { draw_press(mut v, "enter", "Sign in", strong(), .Account) } else { draw_wait(mut v) }
 }
 
 priv fn draw_folded(mut v: ui.View<Msg>, look: Covers, s: State) {
@@ -137,7 +107,7 @@ fn draw_account(mut v: ui.View<Msg>, look: Covers, s: State, open: f32) {
     v.col("account", ui.Box { h: px(s.account_h()), pad: pad(10.0, 8.0, 10.0, 10.0), style: v.style(ui.Style { opacity: open }) }) { v =>
         v.col("card", ui.Box { h: .Fill, gap: 10.0, pad: ui.Insets.xy(10.0, 10.0), style: v.style(card) }) { v =>
             draw_who(mut v, look, s)
-            v.row("foot", ui.Box { h: px(36.0), gap: 8.0, align: .Center }) { v => draw_foot(mut v, s) }
+            if s.account_asks() { v.row("foot", ui.Box { h: px(36.0), gap: 8.0, align: .Center }) { v => draw_foot(mut v, s) } }
         }
     }
 }

@@ -164,7 +164,7 @@ priv fn door_news(door: Door, account: core.Account) -> str {
 
 priv fn pass_door(mut s: State, msg: core.Msg) {
     let .AccountChanged(account) = msg else { return }
-    s.leaving = false
+    s.settle_leaving()
     let news = door_news(s.door, account)
     s.door = .Idle
     if !news.is_empty() { s.core.toast = news }
@@ -375,6 +375,11 @@ priv fn sign_out(mut s: State, mut cmds: ui.Cmds<Msg>) {
     knock(mut s, .Leaving, .SignOut)
 }
 
+priv fn State.settle_leaving(mut s: State) {
+    s.leaving = false
+    s.side_off = roll(s.side_off, 0.0, s.side_most())
+}
+
 priv fn press_account(mut s: State, mut cmds: ui.Cmds<Msg>) {
     if s.core.account == .In {
         sign_out(mut s, mut cmds)
@@ -386,7 +391,7 @@ priv fn press_account(mut s: State, mut cmds: ui.Cmds<Msg>) {
 priv fn on_account(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
     match move msg {
         .Account => press_account(mut s, mut cmds)
-        .AccountKept => s.leaving = false
+        .AccountKept => s.settle_leaving()
         .Update => press_update(mut s, mut cmds)
         .UpdateKept => s.restarting = false
         other => on_place(mut s, move other)

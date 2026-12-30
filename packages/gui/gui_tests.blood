@@ -373,16 +373,17 @@ test "a member with several channels switches from the account section" {
     }
 }
 
-test "the account section names the member, the likes and the plan" {
+test "the account section names the member and nothing else" {
     let s = State {}
     hear(mut s, .AccountChanged(.In))
-    assert(standing(s).title == "Signed in" && plan_label(s.core.plan) == "—" && likes_label(s) == "—")
+    assert(standing(s).title == "Signed in" && standing(s).note == "Deezer")
     hear(mut s, .ProfileFound(core.Profile { name: "Sample Listener", handle: "@samplelistener" }))
     hear(mut s, .PlanFound(.Premium))
     hear(mut s, .LikesLoaded { tracks: [core.Track { id: "a" }], start: true, done: true })
     assert(standing(s).title == "Sample Listener" && standing(s).note == "@samplelistener")
-    assert(account_tip(s) == "Sample Listener, Premium" && likes_label(s) == "1")
+    assert(account_tip(s) == "Sample Listener" && !s.account_asks())
     s.leaving = true
+    assert(s.account_asks())
     assert(account_tip(s) == "Click again to sign out")
     hear(mut s, .AccountChanged(.Out))
     assert(standing(s).title == "Guest" && !s.leaving)
@@ -397,6 +398,18 @@ test "the library list ends where the account section starts" {
     assert(bare - s.side_view() == ACCOUNT_H + UPDATE_H)
     s.core.side_compact = true
     assert(bare - s.side_view() == ACCOUNT_SMALL + UPDATE_H)
+    s.core.side_compact = false
+    s.core.account = .In
+    assert(bare - s.side_view() == ACCOUNT_CALM + UPDATE_H)
+}
+
+test "the library list never hangs past its end once the sign-out question is gone" {
+    let s = State { h: 480.0, leaving: true }
+    s.core.account = .In
+    for i in 0u64..12 { s.core.lib.playlists.push(core.Playlist { name: "List $i" }) }
+    s.side_off = s.side_most()
+    on(mut s, .AccountKept, mut ui.Cmds.new<Msg>())
+    assert(!s.leaving && s.side_off == s.side_most())
 }
 
 priv fn update_pill() -> ui.Id { update_id().child("pill") }
