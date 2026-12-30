@@ -1,6 +1,6 @@
 namespace gui
 
-fn State.ask_w(s: State) -> f32 { std.f32.min(s.main_w() - s.top_left_w() - 66.0, 540.0) }
+priv fn Spread.ask_w(sp: Spread) -> f32 { std.f32.min(sp.main - sp.top_left_w() - 66.0, 540.0) }
 
 priv fn draw_ask_tail(mut v: ui.View<Msg>, look: Covers, s: State) {
     if !s.ask.is_empty() {
@@ -11,11 +11,11 @@ priv fn draw_ask_tail(mut v: ui.View<Msg>, look: Covers, s: State) {
     v.spacer("e", px(8.0), px(1.0))
 }
 
-priv fn draw_ask(mut v: ui.View<Msg>, look: Covers, s: State) {
+priv fn draw_ask(mut v: ui.View<Msg>, look: Covers, s: State, w: f32) {
     let here = s.core.page == .Search
     let rim = if here { ACCENT_ICON } else if hot(mut v, "ask") { OFF } else { RIM }
     let st = ui.Style { radius: ROUND, bg: .Some(ink(BAR)), border_w: 1.0, border: .Some(ink(rim)) }
-    v.stack("ask", ui.Box { w: px(s.ask_w()), h: px(36.0) }) { v =>
+    v.stack("ask", ui.Box { w: px(w), h: px(36.0) }) { v =>
         v.row("field", ui.Box { h: .Fill, gap: 4.0, align: .Center, pad: pad(12.0, 0.0, 6.0, 0.0), style: v.style(st) }) { v =>
             if s.core.searching { spinner(mut v, "i", 20.0, ACCENT_ICON) } else { sign(mut v, look, "i", "search", 20.0, 18.0, DIM) }
             v.field("q", "Search", s.ask, ui.FieldSpec { h: px(32.0), style: v.style(field_style(14.0, 32.0, REGULAR)) }) { move t => .Ask(t) }
@@ -28,24 +28,22 @@ priv fn draw_ask(mut v: ui.View<Msg>, look: Covers, s: State) {
 
 fn lead_from(x: f32) -> f32 { std.f32.max((if on_mac() { 88.0 } else { 20.0 }) - x, 20.0) }
 
-priv fn State.top_lead(s: State) -> f32 { lead_from(s.side_room()) }
-
-priv fn State.top_left_w(s: State) -> f32 { s.top_lead() + 116.0 }
+priv fn Spread.top_left_w(sp: Spread) -> f32 { lead_from(sp.room) + 116.0 }
 
 priv fn draw_fold(mut v: ui.View<Msg>, look: Covers, s: State) {
     let label = if s.side_shut() { "Open the sidebar" } else { "Close the sidebar" }
     icon(mut v, look, "fold", "sidebar", label, Glyph { box: 36.0, size: 20.0, rgb: DIM }, .Core(.ToggleSidebar))
 }
 
-fn draw_top(mut v: ui.View<Msg>, look: Covers, s: State, light: ui.Color) {
+fn draw_top(mut v: ui.View<Msg>, look: Covers, s: State, light: ui.Color, sp: Spread) {
     let solid = std.f32.clamp((s.off - 20.0) / 120.0 * 0.96, 0.0, 1.0)
     let bg = mix(ink(BACK), light, 0.30).with_alpha(solid)
-    v.row("top", ui.Box { h: px(TOP_H), gap: 4.0, align: .Center, pad: pad(s.top_lead(), 0.0, 20.0, 0.0), style: v.style(ui.Style { bg: .Some(bg) }) }) { v =>
+    v.row("top", ui.Box { h: px(TOP_H), gap: 4.0, align: .Center, pad: pad(lead_from(sp.room), 0.0, 20.0, 0.0), style: v.style(ui.Style { bg: .Some(bg) }) }) { v =>
         draw_fold(mut v, look, s)
         icon(mut v, look, "back", "left", "Back", Glyph { box: 32.0, size: 16.0, rgb: if s.back.is_empty() { OFF } else { TEXT } }, .Back)
         icon(mut v, look, "on", "right", "Forward", Glyph { box: 32.0, size: 16.0, rgb: if s.ahead.is_empty() { OFF } else { TEXT } }, .Ahead)
-        v.spacer("s", px(std.f32.max((s.main_w() - s.ask_w()) * 0.5 - s.top_left_w(), 0.0)), px(1.0))
-        draw_ask(mut v, look, s)
+        v.spacer("s", px(std.f32.max((sp.main - sp.ask_w()) * 0.5 - sp.top_left_w(), 0.0)), px(1.0))
+        draw_ask(mut v, look, s, sp.ask_w())
         v.space()
         icon(mut v, look, "cmd", "command", "Commands", Glyph { box: 34.0, size: 18.0 }, .OpenPalette)
     }

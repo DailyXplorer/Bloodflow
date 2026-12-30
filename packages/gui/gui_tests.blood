@@ -4,6 +4,7 @@ priv linear struct Bench {
     look: Covers
     scene: ui.Scene<Msg>
     state: State
+    now: u64 = 1
 }
 
 priv fn Bench.open() -> Bench needs { std.sys.Fs } {
@@ -354,6 +355,14 @@ priv fn Bench.redraw_wide(mut b: Bench, w: f32) {
     b.redraw()
 }
 
+priv fn Bench.frame(mut b: Bench) {
+    b.now += 16_000_000
+    b.pass(.Tick { now_ns: b.now })
+    let _ = show(mut b.scene, b.state, b.look)
+}
+
+priv fn Bench.still(mut b: Bench) { for _ in 0u64..60 { b.frame() } }
+
 priv fn Bench.shows(b: Bench, id: ui.Id) -> bool { b.scene.rect_of(id) is .Some(_) }
 
 priv fn Bench.press(mut b: Bench, id: ui.Id) {
@@ -530,14 +539,14 @@ test "a closed sidebar leaves nothing behind and opens again with the mouse" {
         b.knows(.Out)
         assert(b.shows(side_id()) && b.shows(account_id()))
         on(mut b.state, .Core(.ToggleSidebar), mut ui.Cmds.new<Msg>())
-        rest(mut b.state)
         b.redraw()
+        b.still()
         assert(b.state.side_shut() && b.state.side_w() == 0.0)
         assert(!b.shows(side_id()) && !b.shows(account_id()))
         assert(b.state.main_w() == b.state.w)
         b.press(fold_id())
-        rest(mut b.state)
         b.redraw()
+        b.still()
         assert(!b.state.side_shut() && b.shows(side_id()) && b.state.side_w() == 272.0)
     }
 }
@@ -565,20 +574,21 @@ test "in a narrow window the sidebar comes over the page and leaves with the nex
         let b = Bench.open()
         defer b.close()
         b.redraw_wide(700.0)
+        b.still()
         let peek = ui.key("window").child("peek")
         assert(b.state.side_over() && !b.shows(peek))
         b.press(fold_id())
-        rest(mut b.state)
         b.redraw()
+        b.still()
         assert(b.state.peek && !b.state.core.side_compact && b.shows(peek))
         assert(b.state.main_w() == 700.0 && b.state.side_w() == 272.0)
         b.click(600.0, 400.0)
-        rest(mut b.state)
         b.redraw()
+        b.still()
         assert(!b.state.peek && !b.shows(peek) && b.state.core.play.status != .Loading)
         b.press(fold_id())
-        rest(mut b.state)
         b.redraw()
+        b.still()
         b.press(peek.child("slot").child("side").child("nav").child("liked"))
         assert(!b.state.peek && b.state.core.page == .Liked)
         hear(mut b.state, .ToggleSidebar)
@@ -683,39 +693,71 @@ test "the sidebar edge can be dragged, keeps its width and closes when pushed fa
         b.send(.Move { x: 272.0, y: 500.0 })
         b.send(.Down { x: 272.0, y: 500.0 })
         b.send(.Move { x: 340.0, y: 500.0 })
-        assert(b.state.side_w() == 340.0 && b.state.side_full() == 340.0)
+        assert(b.state.side_w() == 340.0 && b.state.side_full() == 340.0 && b.edge(slot_id()) == (0.0, 340.0))
         b.send(.Up { x: 340.0, y: 500.0 })
-        rest(mut b.state)
-        assert(!b.state.flow.busy())
-        assert(b.state.core.side_w == 340 && b.state.side_w() == 340.0)
+        assert(b.state.flow.grip is .None && b.state.core.side_w == 340 && b.state.side_w() == 340.0)
+        b.still()
         b.send(.Down { x: 340.0, y: 500.0 })
         b.send(.Move { x: 0.0, y: 500.0 })
-        assert(b.state.side_w() == 0.0 && b.state.flow.grip)
+        assert(b.state.side_w() == 0.0 && b.state.flow.grip is .Some(_))
         b.send(.Move { x: 90.0, y: 500.0 })
-        assert(b.state.side_w() == 90.0 && b.state.side_full() == 208.0)
+        assert(b.state.side_w() == 90.0 && b.state.side_full() == 208.0 && b.edge(slot_id()) == (0.0, 90.0))
         b.send(.Up { x: 90.0, y: 500.0 })
-        rest(mut b.state)
-        assert(b.state.side_w() == 0.0 && b.state.core.side_w == 340)
+        assert(b.state.side_w() == 0.0 && b.state.side_full() == 208.0 && b.state.core.side_w == 340)
+        b.still()
+        assert(!b.shows(slot_id()))
+        b.press(fold_id())
+        assert(b.state.side_w() == 340.0 && b.state.side_full() == 340.0)
     }
 }
 
-test "closing the sidebar slides it out whole, without jumping or swinging back" {
+priv fn slot_id() -> ui.Id { ui.key("window").child("all").child("slot") }
+
+priv fn sheet_id() -> ui.Id { ui.key("window").child("all").child("up").child("main").child("hold").child("sheet") }
+
+priv fn Bench.wide(b: Bench, id: ui.Id) -> f32 { if b.scene.rect_of(id) is .Some(r) { r.w } else { 0.0 } }
+
+priv fn Bench.fills_window(b: Bench) -> bool {
+    let up = ui.key("window").child("all").child("up")
+    let (slot, main, right) = (b.wide(slot_id()), b.edge(up.child("main")), b.edge(up.child("edge")))
+    main.0 == slot && main.1 == right.0 && right.1 == b.state.w && b.edge(bar_id()) == (slot, b.state.w)
+}
+
+priv fn Bench.holds_side(b: Bench) -> bool {
+    let w = b.wide(slot_id())
+    w == 0.0 || b.edge(side_id()) == (w - 272.0, w)
+}
+
+priv fn Bench.slides(mut b: Bench, sheet: f32, to: f32) {
+    let was = b.wide(slot_id())
+    let steps: u64 = 0
+    for _ in 0u64..60 {
+        b.frame()
+        let now = b.wide(slot_id())
+        assert((to - now).abs() <= (to - was).abs())
+        assert(b.fills_window() && b.holds_side())
+        assert(b.wide(sheet_id()) == sheet && b.state.flow.due_ns == 0)
+        if now != was { steps += 1 }
+        was = now
+    }
+    assert(steps > 8 && was == to)
+}
+
+test "the sidebar slides whole with the screen, and the page is laid out once for where it stops" {
     provide { std.sys.Host } {
-        let s = demo_state("fixtures")
-        let cmds = ui.Cmds.new<Msg>()
-        on(mut s, .Core(.ToggleSidebar), mut cmds)
-        assert(s.side_w() == 272.0)
-        let was = s.side_w()
-        for _ in 0u64..60 {
-            s.step_flow(0.016)
-            assert(s.side_w() <= was && s.side_full() == 272.0)
-            was = s.side_w()
+        let b = Bench.open()
+        defer b.close()
+        for (w, drawer, narrow, broad) in [(1280.0f32, core.Drawer.Hidden, 1008.0f32, 1280.0f32), (1100.0, core.Drawer.Queue, PAGE_LEAST, 728.0)] {
+            b.state.core.drawer = drawer
+            b.redraw_wide(w)
+            b.still()
+            hear(mut b.state, .ToggleSidebar)
+            b.redraw()
+            b.slides(broad, 0.0)
+            hear(mut b.state, .ToggleSidebar)
+            b.redraw()
+            b.slides(narrow, 272.0)
         }
-        assert(s.side_w() == 0.0 && !s.flow.busy())
-        on(mut s, .Core(.ToggleSidebar), mut cmds)
-        assert(s.side_w() == 0.0 && s.flow.slides())
-        rest(mut s)
-        assert(s.side_w() == 272.0 && !s.flow.busy())
     }
 }
 
@@ -799,7 +841,7 @@ test "rolling the words by hand rests for a while and then comes back to the son
 }
 
 priv fn verse_y(b: Bench, i: u64) -> f32 {
-    let list = ui.key("window").child("all").child("up").child("right").child("sung").child("verses")
+    let list = ui.key("window").child("all").child("up").child("edge").child("right").child("sung").child("verses")
     let .Some(r) = b.scene.rect_of(list.index(i)) else { return -1.0 }
     r.y
 }
@@ -974,7 +1016,7 @@ test "words without times roll under the wheel and start at the top for every so
         defer b.close()
         b.scene.prefer(.Instant)
         b.state.core.drawer = .Lyrics
-        let side = ui.key("window").child("all").child("up").child("right").child("sung")
+        let side = ui.key("window").child("all").child("up").child("edge").child("right").child("sung")
         b.reads(side)
         on(mut b.state, .Core(.Next), mut ui.Cmds.new<Msg>())
         b.reads(side)
@@ -1060,7 +1102,7 @@ priv fn Bench.pass(mut b: Bench, input: ui.Input) { pass(mut b.scene, mut b.stat
 priv fn Bench.calm(mut b: Bench, mut now: u64) { calm(mut b.scene, mut b.state, b.look, mut now) }
 
 priv fn rack_at(rack: u64) -> ui.Id {
-    ui.key("window").child("all").child("up").child("main").child("sheet").child("page").child("rack").index(rack)
+    ui.key("window").child("all").child("up").child("main").child("hold").child("sheet").child("page").child("rack").index(rack)
 }
 
 priv fn card_at(rack: u64, i: u64) -> ui.Id { rack_at(rack).child("window").child("cells").index(i).index(0) }
@@ -1319,7 +1361,7 @@ priv fn found_feed(title: str, mark: str, count: u64) -> core.Feed {
 priv fn both_feeds() -> Vec<core.Feed> { [found_feed("Artists and albums", "artist:", 12), found_feed("Playlists", "PL", 12)] }
 
 priv fn on_page(name: str) -> ui.Id {
-    ui.key("window").child("all").child("up").child("main").child("sheet").child("page").child(name)
+    ui.key("window").child("all").child("up").child("main").child("hold").child("sheet").child("page").child(name)
 }
 
 test "a search shows its first shelf over four whole songs, moves none of them, and ends with the next shelf" {
@@ -1432,7 +1474,7 @@ priv fn row_deed(i: u64, name: str) -> ui.Id { song_row(i).child("deeds").child(
 
 priv fn menu_row(i: u64) -> ui.Id { ui.key("window").child("menu").child("panel").child("in").index(i) }
 
-priv fn queue_id() -> ui.Id { ui.key("window").child("all").child("up").child("right").child("rows") }
+priv fn queue_id() -> ui.Id { ui.key("window").child("all").child("up").child("edge").child("right").child("rows") }
 
 priv fn Bench.point(mut b: Bench, id: ui.Id) {
     let (x, y) = b.middle(id)
@@ -1646,9 +1688,8 @@ test "the player bar stands beside the sidebar, which goes down to the end with 
         assert(side.y == 0.0 && side.h == b.state.h && account.y + account.h == b.state.h)
         assert(b.edge(bar_id()) == (272.0, 1280.0))
         hear(mut b.state, .ToggleSidebar)
-        b.state.flow.side_x = 0.0
-        b.state.step_flow(0.016)
         b.redraw()
+        b.still()
         assert(b.edge(bar_id()) == (0.0, 1280.0))
     }
 }

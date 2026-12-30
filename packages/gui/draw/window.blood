@@ -2,47 +2,56 @@ namespace gui
 
 priv const AIM: motion.Token = motion.Token { enter: motion.Spring { duration: 0.02, bounce: 0.0 }, exit: motion.Spring { duration: 0.02, bounce: 0.0 } }
 
+priv fn drawn_side(mut v: ui.View<Msg>, s: State) -> f32 {
+    let at = v.spring("side", s.side_w(), if s.flow.grip is .Some(_) { AIM } else { motion.GLIDE })
+    std.f32.max(std.f32.round((s.flow.grip ?? at) * s.scale) / s.scale, 0.0)
+}
+
 pub fn draw(mut v: ui.View<Msg>, look: Covers, s: State) {
     let _ = v.width()
     look.drawn()
     let _ = v.spring("aim", (s.shifts % 2).to_f32(), AIM)
+    let sp = s.spread(drawn_side(mut v, s))
     let risen = v.spring("stage", if s.staged() { 1.0 } else { 0.0 }, motion.SETTLE)
     v.stack("window", ui.Box { h: .Fill, style: v.style(ui.Style { bg: .Some(ink(BACK)) }) }) { v =>
-        if risen < 1.0 { draw_room(mut v, look, s) }
+        if risen < 1.0 { draw_room(mut v, look, s, sp) }
         if risen > 0.0 { draw_stage(mut v, look, s, risen) }
-        draw_low(mut v, look, s, std.f32.round(s.side_room() * (1.0 - risen)))
-        draw_above_all(mut v, look, s)
+        draw_low(mut v, look, s, std.f32.round(sp.room * (1.0 - risen)))
+        draw_above_all(mut v, look, s, if s.staged() { 0.0 } else { sp.room })
         bind_keys(mut v, s)
     }
 }
 
-priv fn draw_above_all(mut v: ui.View<Msg>, look: Covers, s: State) {
+priv fn draw_above_all(mut v: ui.View<Msg>, look: Covers, s: State, room: f32) {
     if s.menu is .Some(m) { draw_menu(mut v, look, s, m) }
     if s.core.palette is .Some(p) { draw_palette(mut v, look, s, p) }
-    draw_toast(mut v, s)
+    draw_toast(mut v, s, room)
 }
 
 priv fn draw_low(mut v: ui.View<Msg>, look: Covers, s: State, left: f32) {
-    v.col("low", ui.Box { h: .Fill, justify: .End, pad: pad(left, 0.0, 0.0, 0.0) }) { v => draw_bar(mut v, look, s, bar_room(s.w - left)) }
+    let rest = s.w - if s.staged() { 0.0 } else { s.side_room() }
+    v.col("low", ui.Box { h: .Fill, justify: .End, pad: pad(left, 0.0, 0.0, 0.0) }) { v => draw_bar(mut v, look, s, bar_room(s.w - left, rest)) }
 }
 
-priv fn draw_room(mut v: ui.View<Msg>, look: Covers, s: State) {
+priv fn draw_room(mut v: ui.View<Msg>, look: Covers, s: State, sp: Spread) {
     v.row("all", ui.Box { h: .Fill }) { v =>
-        if !s.side_over() { draw_side(mut v, look, s) }
-        v.row("up", fill_v(s.main_h())) { v => draw_upper(mut v, look, s) }
+        if !s.side_over() { draw_side(mut v, look, s, sp.side) }
+        v.row("up", fill_v(s.main_h())) { v => draw_upper(mut v, look, s, sp) }
     }
-    draw_peek(mut v, look, s)
-    draw_grip(mut v, look, s)
+    draw_peek(mut v, look, s, sp.side)
+    draw_grip(mut v, look, s, sp.side)
 }
 
-priv fn draw_upper(mut v: ui.View<Msg>, look: Covers, s: State) {
+priv fn draw_upper(mut v: ui.View<Msg>, look: Covers, s: State, sp: Spread) {
     let all = stamp([s.stirs, look.rev, bits(s.w), bits(s.h), bits(s.scale), bits(s.side_room())])
-    if !s.right_alone() { draw_main(mut v, look, s) }
+    if !s.right_alone() { draw_main(mut v, look, s, sp) }
     let waves = if look.right_waves.get() { s.flow.wave_stamp() } else { 0 }
-    if v.begin_memo("right", stamp([all, 2, bits(s.right_off), s.words.verse, bits(s.words.at), bits(s.words.off), waves])) is .Some(g) {
-        forget_waves(mut v, look.right_waves)
-        draw_right(mut v, look, s)
-        v.end_memo(move g)
+    v.row("edge", ui.Box { w: px(sp.right), h: .Fill, justify: .End, style: v.style(ui.Style { clip_children: true }) }) { v =>
+        if v.begin_memo("right", stamp([all, 2, bits(s.right_off), s.words.verse, bits(s.words.at), bits(s.words.off), waves])) is .Some(g) {
+            forget_waves(mut v, look.right_waves)
+            draw_right(mut v, look, s)
+            v.end_memo(move g)
+        }
     }
 }
 

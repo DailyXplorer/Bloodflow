@@ -72,22 +72,24 @@ priv fn draw_side_whole(mut v: ui.View<Msg>, look: Covers, s: State) {
     rolls(mut v) { dy => .SideScroll(dy) }
 }
 
-fn draw_side(mut v: ui.View<Msg>, look: Covers, s: State) {
-    if s.side_w() <= 0.0 { return }
-    let all = stamp([s.stirs, look.rev, bits(s.w), bits(s.h), bits(s.scale), bits(s.side_w()), bits(s.side_full()), bits(s.side_off)])
-    if v.begin_memo("side", all) is .Some(g) {
-        let st = ui.Style { bg: .Some(ink(SIDE)), clip_children: true }
-        v.row("slot", ui.Box { w: px(s.side_w()), h: .Fill, justify: .End, style: v.style(st) }) { v => draw_side_whole(mut v, look, s) }
-        v.end_memo(move g)
+fn draw_side(mut v: ui.View<Msg>, look: Covers, s: State, w: f32) {
+    if w <= 0.0 { return }
+    let all = stamp([s.stirs, look.rev, bits(s.w), bits(s.h), bits(s.scale), bits(s.side_full()), bits(s.side_off)])
+    let st = ui.Style { bg: .Some(ink(SIDE)), clip_children: true }
+    v.row("slot", ui.Box { w: px(w), h: .Fill, justify: .End, style: v.style(st) }) { v =>
+        if v.begin_memo("side", all) is .Some(g) {
+            draw_side_whole(mut v, look, s)
+            v.end_memo(move g)
+        }
     }
 }
 
-fn draw_peek(mut v: ui.View<Msg>, look: Covers, s: State) {
-    if !s.side_over() || s.side_w() <= 0.0 { return }
-    let shade = ink_a(BACK, 0.6 * s.side_w() / s.side_full())
+fn draw_peek(mut v: ui.View<Msg>, look: Covers, s: State, w: f32) {
+    if !s.side_over() || w <= 0.0 { return }
+    let shade = ink_a(BACK, 0.6 * std.f32.min(w / s.side_full(), 1.0))
     v.stack("peek", ui.Box { h: .Fill, style: v.style(ui.Style { overlay: true }) }) { v =>
         v.col("behind", ui.Box { h: .Fill, style: v.style(ui.Style { bg: .Some(shade) }) }) { v => unseen(mut v, "b", "Close the sidebar", bare(), .HideSide) }
-        draw_side(mut v, look, s)
+        draw_side(mut v, look, s, w)
     }
 }
 
@@ -121,11 +123,12 @@ priv fn grip_msg(e: ui.DragEvent) -> Option<Msg> {
     }
 }
 
-fn draw_grip(mut v: ui.View<Msg>, look: Covers, s: State) {
-    if s.side_over() || (s.side_w() <= 0.0 && !s.flow.grip) { return look.over_edge.set(false) }
-    let over = v.hover_within(ui.key("window").child("grip").child("g")) || s.flow.grip
+fn draw_grip(mut v: ui.View<Msg>, look: Covers, s: State, w: f32) {
+    let held = s.flow.grip is .Some(_)
+    if s.side_over() || (w <= 0.0 && !held) { return look.over_edge.set(false) }
+    let over = v.hover_within(ui.key("window").child("grip").child("g")) || held
     look.over_edge.set(over)
-    v.row("grip", ui.Box { h: .Fill, pad: pad(std.f32.max(s.side_w() - 5.0, 0.0), TOP_H, 0.0, 0.0) }) { v =>
+    v.row("grip", ui.Box { h: .Fill, pad: pad(std.f32.max(w - 5.0, 0.0), TOP_H, 0.0, 0.0) }) { v =>
         v.stack("g", ui.Box { w: px(10.0), h: .Fill }) { v =>
             unseen(mut v, "b", "Sidebar width", bare(), .Nothing)
             v.on_drag { e => grip_msg(e) }

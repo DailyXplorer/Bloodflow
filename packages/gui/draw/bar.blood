@@ -50,17 +50,20 @@ priv const BAR_KEY: f32 = 34.0
 priv const BAR_PLAY: f32 = 38.0
 
 @derive(Copy)
-pub struct BarRoom { pub w: f32, pub left: f32, pub right: f32, pub slim: bool }
+pub struct BarRoom { pub w: f32, pub left: f32, pub right: f32, pub keys: u64, pub slim: bool }
 
-pub fn bar_room(w: f32) -> BarRoom {
-    if w < 720.0 { return BarRoom { w, left: std.f32.max(w - 240.0, 120.0), right: 94.0, slim: true } }
-    let side = std.f32.floor((w - 226.0) * 0.5)
-    BarRoom { w, left: side, right: side, slim: false }
+priv fn left_of_bar(w: f32, slim: bool) -> f32 { if slim { std.f32.max(w - 240.0, 120.0) } else { std.f32.floor((w - 226.0) * 0.5) } }
+
+priv fn keys_in(left: f32) -> u64 { if left >= 330.0 { 3 } else if left >= 260.0 { 2 } else { 1 } }
+
+pub fn bar_room(w: f32, rest: f32) -> BarRoom {
+    let tight = std.f32.min(w, rest)
+    let slim = tight < 720.0
+    let left = left_of_bar(w, slim)
+    BarRoom { w, left, right: if slim { 94.0 } else { left }, keys: keys_in(left_of_bar(tight, slim)), slim }
 }
 
-priv fn BarRoom.keys(b: BarRoom) -> u64 { if b.left >= 330.0 { 3 } else if b.left >= 260.0 { 2 } else { 1 } }
-
-priv fn BarRoom.words_w(b: BarRoom) -> f32 { std.f32.max(b.left - BAR_ART - BAR_GAP * 3.0 - b.keys().to_f32() * (BAR_KEY + 1.0) - 6.0, 40.0) }
+priv fn BarRoom.words_w(b: BarRoom) -> f32 { std.f32.max(b.left - BAR_ART - BAR_GAP * 3.0 - b.keys.to_f32() * (BAR_KEY + 1.0) - 6.0, 40.0) }
 
 fn draw_bar(mut v: ui.View<Msg>, look: Covers, s: State, b: BarRoom) {
     v.stack("bar", ui.Box { h: px(BAR_H + 6.0) }) { v =>
@@ -105,7 +108,7 @@ priv fn draw_playing(mut v: ui.View<Msg>, look: Covers, s: State, b: BarRoom) {
             line(mut v, "t", t.title, .Fill, title)
             line(mut v, "b", under, .Fill, note)
         }
-        draw_bar_deeds(mut v, look, s, b.keys())
+        draw_bar_deeds(mut v, look, s, b.keys)
     }
     if s.core.play.track is .Some(song) { summons(mut v, Menu { song, place: .Bar }) { _dx, _dy => .Nothing } }
 }

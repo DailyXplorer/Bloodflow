@@ -440,10 +440,9 @@ fn route(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
 pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
     if !is_scroll(msg) && !is_flow(msg) { s.stirs += 1 }
     let was = s.core.toast.clone()
-    let side = s.side_w()
     route(mut s, move msg, mut cmds)
     settle_toast(mut s, was, mut cmds)
-    s.start_slide(side)
+    s.settle_side()
     s.carry_on(mut cmds)
 }
 

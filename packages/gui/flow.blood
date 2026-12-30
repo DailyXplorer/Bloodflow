@@ -9,8 +9,6 @@ priv const EARLY_NS: u64 = 4_000_000
 priv const SIDE_LEAST: f32 = 208.0
 priv const SIDE_MOST: f32 = 400.0
 priv const SIDE_SNAP: f32 = 150.0
-priv const PULL: f32 = 300.0
-priv const DRAG: f32 = 34.0
 pub const CALM_WAVE: [f32; 5] = [0.33, 1.0, 0.67, 0.33, 0.5]
 priv const BAND_OF_BAR: [u64; 5] = [3, 0, 1, 4, 2]
 
@@ -18,10 +16,8 @@ pub struct Flow {
     pub due_ns: u64 = 0
     pub last_ns: u64 = 0
     pub time: f32 = 0.0
-    pub side_x: f32 = -1.0
-    pub side_v: f32 = 0.0
+    pub grip: Option<f32> = .None
     pub side_full: f32 = 0.0
-    pub grip: bool = false
     pub spot: str = ""
     pub age: f32 = 0.0
     pub left: f32 = -1.0
@@ -47,9 +43,9 @@ priv fn State.side_chosen(s: State) -> f32 { std.f32.clamp(s.core.side_w.to_f32(
 
 pub fn State.side_goal(s: State) -> f32 { if s.side_shut() { 0.0 } else { s.side_chosen() } }
 
-pub fn State.side_w(s: State) -> f32 { if s.flow.slides() { s.flow.side_x } else { s.side_goal() } }
+pub fn State.side_w(s: State) -> f32 { s.flow.grip ?? s.side_goal() }
 
-pub fn State.side_full(s: State) -> f32 { if s.flow.slides() { s.flow.side_full } else { s.side_chosen() } }
+pub fn State.side_full(s: State) -> f32 { if s.flow.side_full > 0.0 { s.flow.side_full } else { s.side_chosen() } }
 
 pub fn State.side_room(s: State) -> f32 { if s.side_over() { 0.0 } else { s.side_w() } }
 
@@ -73,13 +69,11 @@ pub fn Flow.pour(mut f: Flow, spot: str) {
     f.left = -1.0
 }
 
-pub fn Flow.slides(f: Flow) -> bool { f.side_x >= 0.0 }
-
-pub fn Flow.busy(f: Flow) -> bool { f.slides() || !f.spot.is_empty() || !f.reel.is_empty() }
+pub fn Flow.busy(f: Flow) -> bool { !f.spot.is_empty() || !f.reel.is_empty() }
 
 pub fn Flow.stamp(f: Flow) -> u64 {
     if !f.busy() { return 0 }
-    stamp([bits(f.time), bits(f.age), bits(f.left), bits(f.side_x), bits(f.gap)])
+    stamp([bits(f.time), bits(f.age), bits(f.left), bits(f.gap)])
 }
 
 pub fn Flow.wave_stamp(f: Flow) -> u64 { stamp([bits(x) for x in f.wave]) }
@@ -96,40 +90,18 @@ priv fn Flow.sway(mut f: Flow, dt: f32) {
 
 pub fn State.dances(s: State) -> bool { s.awake && s.waves && s.core.play.status == .Playing }
 
-pub fn State.start_slide(mut s: State, was: f32) {
-    if s.flow.slides() || (s.side_goal() - was).abs() < 40.0 { return }
-    s.flow.side_full = s.side_chosen()
-    s.flow.side_x = was
-    s.flow.side_v = 0.0
-}
+pub fn State.settle_side(mut s: State) { if s.flow.grip is .None && !s.side_shut() { s.flow.side_full = 0.0 } }
 
 pub fn State.grip_side(mut s: State, x: f32) {
     let to = std.f32.clamp(x, 0.0, SIDE_MOST)
-    s.flow.grip = true
-    s.flow.side_v = 0.0
-    s.flow.side_x = to
+    s.flow.grip = .Some(to)
     s.flow.side_full = std.f32.max(to, SIDE_LEAST)
 }
 
 pub fn State.drop_side(mut s: State, x: f32) {
-    s.flow.grip = false
+    s.flow.grip = .None
     s.core.side_compact = x < SIDE_SNAP
     if x >= SIDE_SNAP { s.core.side_w = std.f32.round(std.f32.clamp(x, SIDE_LEAST, SIDE_MOST)).to_u32() }
-}
-
-priv fn State.move_side(mut s: State, dt: f32) {
-    if !s.flow.slides() || s.flow.grip { return }
-    let goal = s.side_goal()
-    let v = s.flow.side_v + ((goal - s.flow.side_x) * PULL - s.flow.side_v * DRAG) * dt
-    s.flow.side_v = v
-    s.flow.side_x = std.f32.clamp(s.flow.side_x + v * dt, 0.0, SIDE_MOST)
-    s.rest_side(goal)
-}
-
-priv fn State.rest_side(mut s: State, goal: f32) {
-    if (s.flow.side_x - goal).abs() > 0.3 || s.flow.side_v.abs() > 5.0 { return }
-    s.flow.side_x = -1.0
-    s.flow.side_v = 0.0
 }
 
 priv fn State.move_spill(mut s: State, dt: f32) {
@@ -147,7 +119,6 @@ priv fn State.let_spill_go(mut s: State) {
 
 pub fn State.step_flow(mut s: State, dt: f32) {
     s.flow.time += dt
-    s.move_side(dt)
     s.move_spill(dt)
     s.flow.glide(dt)
     s.flow.sway(dt)

@@ -180,7 +180,7 @@ priv fn pour_shot(mut s: State, age: f32, left: f32) {
 }
 
 priv fn slide_shot(mut s: State, at: f32) {
-    s.flow.side_x = at
+    s.grip_side(at)
     s.flow.side_full = std.f32.max(at, 272.0)
 }
 
