@@ -1,4 +1,6 @@
-# Bloodflow
+<p align="center"><img src="linux/bloodflow.png" width="160" alt="Bloodflow's icon: a blue drop with a play sign"></p>
+
+<h1 align="center">Bloodflow</h1>
 
 > **This project started from someone else's work.** Bloodflow is a modified version of [Bloodym](https://github.com/gusquadri/bloodym), the YouTube Music player by Gustavo Quadri. DailyXplorer took it over to play Deezer instead. The original interface, core and most of the audio engine are Gustavo Quadri's.
 >
