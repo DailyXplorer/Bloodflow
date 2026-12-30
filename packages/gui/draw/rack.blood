@@ -37,10 +37,9 @@ priv const FINE: f32 = 20.0
 fn glide_reels(mut v: ui.View<Msg>, s: State) -> Vec<f32> {
     let reels: Vec<f32> = []
     for i in 0..s.racks() {
-        let (key, shelf) = (s.rack_key(i), s.shelf(i))
+        let key = s.rack_key(i)
         let x = s.slide(key)
-        let to = std.f32.min(x.to, s.reel(shelf.shape, shelf.items.len()).most())
-        reels.push(v.spring("reel/$key/${x.hand}", to * FINE, GLIDE) / FINE)
+        reels.push(v.spring("reel/$key/${x.hand}", x.to * FINE, GLIDE) / FINE)
     }
     reels
 }

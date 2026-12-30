@@ -1505,22 +1505,20 @@ test "an arrow released in the image of a wheel makes the shelf glide" {
     }
 }
 
-test "a shelf left at its end leaves it at once after the window grew" {
+test "a shelf left at its end is at its end at once when the window grows and shrinks again" {
     provide { std.sys.Host } {
         let b = Bench.open()
         defer b.close()
         b.state.turn("1", 99.0)
         b.redraw()
-        b.redraw_wide(1600.0)
         b.still()
-        let shelf = b.state.shelf(1)
-        let end = b.state.reel(shelf.shape, shelf.items.len()).most()
-        let x = b.edge(card_at(1, end.to_u64())).0
-        assert(end > 0.0 && x > 0.0)
-        b.state.turn("1", 0.0)
-        b.redraw()
-        for _ in 0u64..2 { b.frame() }
-        assert(b.edge(card_at(1, end.to_u64())).0 > x)
+        for w in [1_600.0f32, 1_280.0] {
+            b.redraw_wide(w)
+            let shelf = b.state.shelf(1)
+            let r = b.state.reel(shelf.shape, shelf.items.len())
+            assert((b.edge(card_at(1, r.cols() - 1)).1 - b.edge(rack_at(1).child("window")).1).abs() < 1.0)
+            assert(r.most() > 0.0 && b.moves({ b => b.edge(card_at(1, r.cols() - 1)).1 }).len() == 1)
+        }
     }
 }
 
