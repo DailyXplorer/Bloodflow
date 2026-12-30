@@ -6,7 +6,6 @@ priv const VERSE_LINE: f32 = 32.0
 priv const GUESS_MOST_MS: u64 = 1_500
 priv const WAIT_MOST_MS: u64 = 1_200
 priv const HAND_NS: u64 = 4_000_000_000
-priv const LETTER_RATIO: f32 = 0.564
 
 pub struct Words {
     pub verse: u64 = 0
@@ -118,11 +117,6 @@ pub fn State.verse_line(s: State) -> f32 { std.f32.round(VERSE_LINE * s.verse_si
 
 pub fn State.verse_gap(s: State) -> f32 { if s.staged() { 28.0 } else { 22.0 } }
 
-priv fn State.guess_height(s: State, text: str) -> f32 {
-    let rows = std.f32.ceil(text.len().to_f32() * s.verse_size() * LETTER_RATIO / s.words_w())
-    std.f32.max(rows, 1.0) * s.verse_line() + s.verse_gap()
-}
-
 pub fn State.words_h(s: State) -> f32 { s.main_h() - if s.staged() { STAGE_TOP } else { 56.0 } }
 
 pub fn State.sung_most(s: State) -> f32 { std.f32.max(s.words_h() * SUNG_AT, WORDS_TOP) }
@@ -130,14 +124,8 @@ pub fn State.sung_most(s: State) -> f32 { std.f32.max(s.words_h() * SUNG_AT, WOR
 pub fn State.words_w(s: State) -> f32 { if s.staged() { s.stage_side_w() - 44.0 } else { s.right_w() - 44.0 } }
 
 pub fn State.roll_words(mut s: State, by: f32) {
-    let here = s.words_goal().to_u64()
-    let (above, below): (f32, f32) = (0.0, 0.0)
-    for i in 0..s.core.lyrics.lines.len() {
-        let h = s.guess_height(s.core.lyrics.lines[i].text)
-        if i < here { above += h } else { below += h }
-    }
     if s.words.rolled_ns == 0 { s.words.hand += 1 }
-    s.place_words(std.f32.clamp(s.words.seen + by, 0.0 - above - s.words_h(), below))
+    s.place_words(s.words.seen + by)
     s.words.rolled_ns = std.num.max(s.now_ns, 1)
 }
 

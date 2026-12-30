@@ -49,7 +49,7 @@ pub enum Msg {
     Update,
     UpdateKept,
     Reload,
-    Turn { key: str, hand: u64, to: f32 },
+    Turn { key: str, to: f32 },
     Slip { key: str, seen: Slide, by: f32, most: f32 },
 }
 

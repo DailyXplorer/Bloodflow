@@ -55,7 +55,7 @@ priv fn draw_moods(mut v: ui.View<Msg>, look: Covers, s: State) {
         for i in first..end { draw_mood(mut v, s, i) }
         if whole { return }
         v.space()
-        turner(mut v, look, "back", "left", "Back", first > 0, .Turn { key: MOODS, hand: 0, to: 0.0 })
-        turner(mut v, look, "on", "right", "More", end < count, .Turn { key: MOODS, hand: 0, to: end.to_f32() })
+        turner(mut v, look, "back", "left", "Back", first > 0, .Turn { key: MOODS, to: 0.0 })
+        turner(mut v, look, "on", "right", "More", end < count, .Turn { key: MOODS, to: end.to_f32() })
     }
 }

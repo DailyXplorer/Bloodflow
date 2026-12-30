@@ -83,8 +83,8 @@ pub fn State.racks(s: State) -> u64 {
 
 pub fn State.rack_key(s: State, i: u64) -> str { if s.core.page == .Search { "$FOUND$i" } else { "$i" } }
 
-pub fn State.turn(mut s: State, key: str, hand: u64, to: f32) {
-    s.slid.insert(key.clone(), Slide { to, hand })
+pub fn State.turn(mut s: State, key: str, to: f32) {
+    s.slid.insert(key.clone(), Slide { to, hand: s.slide(key).hand })
     s.slips += 1
 }
 
