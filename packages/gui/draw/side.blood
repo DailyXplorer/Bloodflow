@@ -113,8 +113,6 @@ priv fn draw_side_words(mut v: ui.View<Msg>, look: Covers, x: Thing, here: bool,
     }
 }
 
-fn side_id() -> ui.Id { ui.key("window").child("all").child("slot").child("side") }
-
 priv fn grip_msg(e: ui.DragEvent) -> Option<Msg> {
     match e.kind {
         .End => .Some(.LetSide(e.x))

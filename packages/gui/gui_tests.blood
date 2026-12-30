@@ -333,6 +333,8 @@ test "narrow windows keep one thing readable at a time" {
     assert(s.core.drawer == .Hidden)
 }
 
+priv fn side_id() -> ui.Id { ui.key("window").child("all").child("slot").child("side") }
+
 priv fn account_id() -> ui.Id { side_id().child("account") }
 
 priv fn foot_id() -> ui.Id { account_id().child("card").child("foot") }
