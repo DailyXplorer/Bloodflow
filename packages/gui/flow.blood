@@ -3,6 +3,9 @@ namespace gui
 pub const POUR_S: f32 = 0.62
 pub const DRAIN_S: f32 = 0.95
 priv const HOLD_MOST_S: f32 = 15.0
+priv const FLOW_MS: u64 = 16
+priv const DANCE_MS: u64 = 66
+priv const EARLY_NS: u64 = 4_000_000
 priv const SIDE_LEAST: f32 = 208.0
 priv const SIDE_MOST: f32 = 400.0
 priv const SIDE_SNAP: f32 = 150.0
@@ -12,7 +15,7 @@ pub const CALM_WAVE: [f32; 5] = [0.33, 1.0, 0.67, 0.33, 0.5]
 priv const BAND_OF_BAR: [u64; 5] = [3, 0, 1, 4, 2]
 
 pub struct Flow {
-    pub ticking: bool = false
+    pub due_ns: u64 = 0
     pub last_ns: u64 = 0
     pub time: f32 = 0.0
     pub side_x: f32 = -1.0
@@ -155,20 +158,24 @@ pub fn State.step_flow(mut s: State, dt: f32) {
 pub fn State.next_frame(mut s: State) {
     let gone = if s.flow.last_ns > 0 && s.now_ns > s.flow.last_ns { (s.now_ns - s.flow.last_ns).to_f64() / 1_000_000_000.0 } else { 0.016 }
     s.flow.last_ns = s.now_ns
-    s.flow.ticking = false
+    if s.flow.due_ns <= s.now_ns + EARLY_NS { s.flow.due_ns = 0 }
     s.step_flow(std.f32.min(gone.to_f32(), 0.034))
 }
 
-priv fn State.frame_ms(s: State) -> i64 {
-    if s.flow.busy() || s.words_moving() { return 16 }
-    if s.dances() { 33 } else { 0 }
+priv fn State.frame_ms(s: State) -> u64 {
+    if s.flow.busy() || s.words_moving() { return FLOW_MS }
+    if s.dances() { DANCE_MS } else { 0 }
 }
 
 pub fn State.keep_flowing(mut s: State, mut cmds: ui.Cmds<Msg>) {
     if !s.dances() { s.flow.wave = CALM_WAVE }
     let wait = s.frame_ms()
-    if wait == 0 { s.flow.last_ns = 0 }
-    if wait == 0 || s.flow.ticking { return }
-    s.flow.ticking = true
-    cmds.after(std.time.millis(wait), .Frame)
+    if wait == 0 {
+        s.flow.last_ns = 0
+        return
+    }
+    let due = s.now_ns + wait * 1_000_000
+    if s.flow.due_ns > s.now_ns && s.flow.due_ns <= due { return }
+    s.flow.due_ns = due
+    cmds.after(std.time.millis(wait.to_i64()), .Frame)
 }
