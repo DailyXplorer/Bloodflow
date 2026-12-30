@@ -53,7 +53,7 @@ Architecture: $ARCH
 Maintainer: DailyXplorer <DailyXplorer@users.noreply.github.com>
 Section: sound
 Priority: optional
-Homepage: https://github.com/DailyXplorer/bloodflow
+Homepage: https://github.com/DailyXplorer/Boodflow
 Depends: ${libs#shlibs:Depends=}, libvulkan1, ca-certificates, $HELPERS
 Recommends: mesa-vulkan-drivers, gnome-keyring
 Description: Deezer without the browser

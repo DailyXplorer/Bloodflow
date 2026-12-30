@@ -7,10 +7,10 @@
 #include <unistd.h>
 
 #ifndef BLOODFLOW_FEED
-#define BLOODFLOW_FEED "https://api.github.com/repos/DailyXplorer/bloodflow/releases/latest"
+#define BLOODFLOW_FEED "https://api.github.com/repos/DailyXplorer/Boodflow/releases/latest"
 #endif
 
-static NSString *const kPage = @"https://github.com/DailyXplorer/bloodflow/releases/latest";
+static NSString *const kPage = @"https://github.com/DailyXplorer/Boodflow/releases/latest";
 static NSString *const kImage = @"Bloodflow.dmg";
 static NSString *const kApp = @"Bloodflow.app";
 static NSString *const kReopen = @"n=0; while /bin/kill -0 \"$0\" 2>/dev/null && [ $n -lt 300 ]; do n=$((n+1)); /bin/sleep 0.1; done; exec /usr/bin/open \"$1\"";

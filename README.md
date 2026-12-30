@@ -57,11 +57,11 @@ It plays straight to AudioToolbox on the Mac and PulseAudio or PipeWire on Linux
 
 ## Install
 
-**Mac** (Apple Silicon, macOS 15 or later): download `Bloodflow.dmg` from the [latest release](https://github.com/DailyXplorer/bloodflow/releases/latest), open it and drag Bloodflow to Applications.
+**Mac** (Apple Silicon, macOS 15 or later): download `Bloodflow.dmg` from the [latest release](https://github.com/DailyXplorer/Boodflow/releases/latest), open it and drag Bloodflow to Applications.
 
 These builds are not signed with an Apple developer certificate, so macOS stops the first start. Open **System Settings → Privacy & Security**, scroll down and choose **Open Anyway**. You need to do this once per version.
 
-**Linux** (Ubuntu 24.04 or later, Debian 13 or later): download the file for your processor from the [latest release](https://github.com/DailyXplorer/bloodflow/releases/latest), `Bloodflow-amd64.deb` for Intel and AMD with AVX2 or `Bloodflow-arm64.deb` for Armv8.2 with dot product, such as a Raspberry Pi 5. Then install it:
+**Linux** (Ubuntu 24.04 or later, Debian 13 or later): download the file for your processor from the [latest release](https://github.com/DailyXplorer/Boodflow/releases/latest), `Bloodflow-amd64.deb` for Intel and AMD with AVX2 or `Bloodflow-arm64.deb` for Armv8.2 with dot product, such as a Raspberry Pi 5. Then install it:
 
 ```sh
 sudo apt install ./Bloodflow-*.deb
