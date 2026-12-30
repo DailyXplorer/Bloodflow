@@ -1,5 +1,7 @@
 # Bloodflow
 
+> **This project started from someone else's work.** Bloodflow is a modified version of [Bloodym](https://github.com/gusquadri/bloodym), the YouTube Music player by Gustavo Quadri. DailyXplorer took it over to play Deezer instead. The original interface, core and most of the audio engine are Gustavo Quadri's.
+
 **Deezer without the browser.** A fast native player for Mac and Linux, with a desktop window, a terminal interface and its own audio engine.
 
 ![Bloodflow's home page](docs/images/home.png)
