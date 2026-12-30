@@ -46,6 +46,22 @@ static void check_the_bass_bar_jumps_on_every_beat(void) {
     }
 }
 
+static void check_a_slow_reader_meets_every_beat(void) {
+    float level[BFL_METER_BARS];
+    float was = 1.0f;
+    int32_t beats = 0;
+    bfl_meter_clear();
+    feed_song(SECONDS, 0);
+    g_meter.still_us -= 1500000;
+    for (int32_t i = 0; i < 36; i++) {
+        g_meter.still_us -= 66000;
+        bfl_meter_read(level);
+        beats += level[0] > 0.75f && was <= 0.75f;
+        was = level[0];
+    }
+    assert(beats == 4);
+}
+
 static void check_moments_wait_for_the_speakers(void) {
     float level[BFL_METER_BARS];
     bfl_meter_clear();
@@ -85,6 +101,7 @@ static void check_silence_and_old_sound_rest(void) {
 int main(void) {
     write_beats();
     check_the_bass_bar_jumps_on_every_beat();
+    check_a_slow_reader_meets_every_beat();
     check_moments_wait_for_the_speakers();
     check_a_pause_stops_the_clock();
     check_silence_and_old_sound_rest();

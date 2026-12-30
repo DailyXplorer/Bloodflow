@@ -31,6 +31,7 @@ typedef struct {
     uint64_t written;
     int64_t held_us;
     int64_t still_us;
+    int64_t read_us;
     int32_t held;
     int32_t rate;
     int32_t gathered;
@@ -132,20 +133,36 @@ void bfl_meter_clear(void) {
     pthread_mutex_unlock(&g_meter.mu);
 }
 
-static const Moment *find_moment(const Meter *m, int64_t now) {
+static const Moment *moment(const Meter *m, uint64_t back) {
+    return &m->moments[(m->written - back) % BFL_MOMENTS];
+}
+
+static uint64_t newest_due(const Meter *m, uint64_t kept, int64_t now) {
+    uint64_t back = 1;
+    while (back <= kept && moment(m, back)->due_us > now) back++;
+    return back;
+}
+
+static void keep_loudest(const Moment *x, float *out) {
+    for (int32_t i = 0; i < BFL_METER_BARS; i++) out[i] = fmaxf(out[i], x->level[i]);
+}
+
+static void gather_since_last_read(const Meter *m, int64_t now, float *out) {
     uint64_t kept = m->written < BFL_MOMENTS ? m->written : BFL_MOMENTS;
-    for (uint64_t back = 1; back <= kept; back++) {
-        const Moment *x = &m->moments[(m->written - back) % BFL_MOMENTS];
-        if (x->due_us <= now) return now - x->due_us <= BFL_STALE_US ? x : NULL;
+    uint64_t newest = newest_due(m, kept, now);
+    for (uint64_t back = newest; back <= kept; back++) {
+        int64_t due = moment(m, back)->due_us;
+        if (now - due > BFL_STALE_US || (back > newest && due <= m->read_us)) return;
+        keep_loudest(moment(m, back), out);
     }
-    return NULL;
 }
 
 void bfl_meter_read(float *out) {
     Meter *m = &g_meter;
     memset(out, 0, sizeof(float) * BFL_METER_BARS);
     pthread_mutex_lock(&m->mu);
-    const Moment *x = find_moment(m, song_us(m));
-    if (x) memcpy(out, x->level, sizeof(x->level));
+    int64_t now = song_us(m);
+    gather_since_last_read(m, now, out);
+    m->read_us = now;
     pthread_mutex_unlock(&m->mu);
 }
