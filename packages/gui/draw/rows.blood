@@ -1,5 +1,11 @@
 namespace gui
 
+priv const DEED: f32 = 34.0
+
+priv fn State.deed_count(s: State) -> u64 { if s.main_w() > 900.0 { 4 } else if s.main_w() >= 620.0 { 3 } else { 2 } }
+
+priv fn State.deeds_w(s: State) -> f32 { s.deed_count().to_f32() * (DEED + 2.0) - 2.0 }
+
 priv fn State.album_w(s: State) -> f32 { if s.main_w() > 760.0 { s.main_w() * 0.26 } else { 0.0 } }
 
 fn draw_titles(mut v: ui.View<Msg>, look: Covers, s: State) {
@@ -9,7 +15,7 @@ fn draw_titles(mut v: ui.View<Msg>, look: Covers, s: State) {
             v.text_box("n", "#", px(30.0), px(19.0), v.style(digits(13.0, FAINT, .Center)))
             line(mut v, "t", "Title", .Fill, st)
             if s.album_w() > 0.0 { line(mut v, "a", "Album", px(s.album_w()), st) }
-            v.spacer("s", px(if s.main_w() < 620.0 { 48.0 } else { 82.0 }), px(1.0))
+            v.spacer("s", px(s.deeds_w()), px(1.0))
             v.row("c", ui.Box { w: px(56.0), justify: .End }) { v => sign(mut v, look, "i", "clock", 18.0, 16.0, FAINT) }
         }
         v.rect("l", ui.Box { h: px(1.0), style: v.style(ui.Style { bg: .Some(white(HAIRLINE)) }) })
@@ -38,16 +44,30 @@ priv fn draw_name(mut v: ui.View<Msg>, look: Covers, s: State, t: core.Track, pl
     }
 }
 
-priv fn draw_enqueue(mut v: ui.View<Msg>, look: Covers, idx: u32, over: bool, w: f32) {
-    if !over || w == 0.0 { return v.spacer("add", px(w), px(1.0)) }
-    icon(mut v, look, "add", "enqueue", "Add to queue", Glyph { box: w, size: 19.0 }, .Enqueue(idx))
+priv fn draw_list_deed(mut v: ui.View<Msg>, look: Covers, s: State, idx: u32) {
+    let g = Glyph { box: DEED, size: 20.0 }
+    if s.page_list() is .Some(list) { return icon(mut v, look, "list", "remove", "Remove from this playlist", g, .Core(.Delist { list, song: idx })) }
+    icon(mut v, look, "list", "add", "Add to a playlist", g, .ListFor(idx))
+}
+
+priv fn draw_deeds_ahead(mut v: ui.View<Msg>, look: Covers, s: State, idx: u32) {
+    if s.deed_count() > 3 { draw_list_deed(mut v, look, s, idx) }
+    if s.deed_count() > 2 { icon(mut v, look, "add", "enqueue", "Add to queue", Glyph { box: DEED, size: 19.0 }, .Core(.PlayLater(idx))) }
+}
+
+priv fn draw_song_deeds(mut v: ui.View<Msg>, look: Covers, s: State, idx: u32, over: bool) {
+    let on = s.core.lib.is_liked(idx)
+    v.row("deeds", ui.Box { w: px(s.deeds_w()), h: px(DEED), gap: 2.0, align: .Center, justify: .End }) { v =>
+        if over { draw_deeds_ahead(mut v, look, s, idx) }
+        if on || over { heart(mut v, look, "h", on, DEED, 20.0, .Core(.ToggleLike(idx))) }
+        if !over { return v.spacer("m", px(DEED), px(1.0)) }
+        dots(mut v, look, s, "m", Glyph { box: DEED, size: 22.0 }, Menu { song: idx, place: .Row }) { _dx, dy => .Scroll(dy) }
+    }
 }
 
 priv fn draw_tail(mut v: ui.View<Msg>, look: Covers, s: State, idx: u32, t: core.Track, over: bool) {
     if s.album_w() > 0.0 { line(mut v, "al", t.album, px(s.album_w()), type_of(14.0, REGULAR, DIM)) }
-    draw_enqueue(mut v, look, idx, over, if s.main_w() < 620.0 { 0.0 } else { 34.0 })
-    let on = s.core.lib.is_liked(idx)
-    if on || over { heart(mut v, look, "h", on, 34.0, 20.0, .Core(.ToggleLike(idx))) } else { v.spacer("h", px(34.0), px(1.0)) }
+    draw_song_deeds(mut v, look, s, idx, over)
     let clock = if t.duration_ms > 0 { core.format_clock(t.duration_ms) } else { "" }
     v.text_box("l", clock, px(56.0), px(20.0), v.style(digits(13.0, FAINT, .Right)))
 }
@@ -55,7 +75,7 @@ priv fn draw_tail(mut v: ui.View<Msg>, look: Covers, s: State, idx: u32, t: core
 fn draw_song(mut v: ui.View<Msg>, look: Covers, s: State, rows: Vec<u32>, i: u64) {
     let idx = rows[i]
     let .Some(t) = s.track(idx) else { return }
-    let over = v.hover_within(v.id_at("song", i))
+    let over = v.hover_within(v.id_at("song", i)) || s.menu_on(.Row, idx)
     let playing = s.core.play.track == .Some(idx)
     let picked = s.picked && s.core.selected == i
     let play = if playing { Play.Toggle } else { Play.From { key: s.page_key(), tracks: rows.clone(), at: i } }
@@ -68,4 +88,5 @@ fn draw_song(mut v: ui.View<Msg>, look: Covers, s: State, rows: Vec<u32>, i: u64
             draw_tail(mut v, look, s, idx, t, over)
         }
     }
+    summons(mut v, Menu { song: idx, place: .Row }) { _dx, dy => .Scroll(dy) }
 }

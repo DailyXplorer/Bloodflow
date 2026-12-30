@@ -86,7 +86,8 @@ priv fn draw_playing(mut v: ui.View<Msg>, look: Covers, s: State, side: f32) {
         }
         let bad = s.core.play.status == .Failed
         let under = if bad { s.core.play.trouble.clone() } else { t.artist.clone() }
-        let most = std.f32.max(side - 150.0, 60.0)
+        let more = if side >= 400.0 { 74.0 } else if side >= 300.0 { 37.0 } else { 0.0 }
+        let most = std.f32.max(side - 150.0 - more, 60.0)
         let title = type_of(15.0, MEDIUM, TEXT)
         let note = type_of(13.0, REGULAR, if bad { TROUBLE } else { DIM })
         let need = std.f32.max(wide(mut v, t.title, title), wide(mut v, under, note))
@@ -95,7 +96,17 @@ priv fn draw_playing(mut v: ui.View<Msg>, look: Covers, s: State, side: f32) {
             line(mut v, "t", t.title, .Fill, title)
             line(mut v, "b", under, .Fill, note)
         }
+        draw_bar_deeds(mut v, look, s, side)
+    }
+    if s.core.play.track is .Some(song) { summons(mut v, Menu { song, place: .Bar }) { _dx, _dy => .Nothing } }
+}
+
+priv fn draw_bar_deeds(mut v: ui.View<Msg>, look: Covers, s: State, side: f32) {
+    let .Some(song) = s.core.play.track else { return }
+    v.row("deeds", ui.Box { w: .Hug, h: px(36.0), gap: 1.0, align: .Center }) { v =>
         heart(mut v, look, "like", s.liked_now(), 36.0, 21.0, .Core(.ToggleLikeNow))
+        if side >= 400.0 { icon(mut v, look, "list", "add", "Add to a playlist", Glyph { box: 36.0, size: 21.0 }, .ListFor(song)) }
+        if side >= 300.0 { dots(mut v, look, s, "m", Glyph { box: 36.0, size: 23.0 }, Menu { song, place: .Bar }) { _dx, _dy => .Nothing } }
     }
 }
 

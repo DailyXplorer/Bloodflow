@@ -60,12 +60,14 @@ priv fn reset_page(mut s: State) {
 }
 
 priv fn uncover(mut s: State) {
+    s.menu = .None
     s.peek = false
     if s.staged() { s.core.drawer = s.under }
     if s.right_alone() { s.core.drawer = .Hidden }
 }
 
 priv fn set_stage(mut s: State) {
+    s.menu = .None
     if s.staged() { return s.core.drawer = s.under }
     if s.core.play.track is .None { return }
     s.under = s.core.drawer
@@ -247,6 +249,7 @@ priv fn resize(mut s: State, w: f32, h: f32, scale: f32) {
     s.w = w
     s.h = h
     s.scale = scale
+    s.menu = .None
     s.settle_peek()
     s.off = roll(s.off, 0.0, s.main_most())
     s.side_off = roll(s.side_off, 0.0, s.side_most())
@@ -265,6 +268,7 @@ priv fn on_vein(mut s: State, move msg: Msg) {
 
 priv fn escape(mut s: State, mut cmds: ui.Cmds<Msg>) {
     cmds.focus(ui.Id.none())
+    if s.menu is .Some(_) { return s.menu = .None }
     if s.core.palette is .Some(_) { return tell_core(mut s, .CloseOverlay) }
     if s.staged() { return set_stage(mut s) }
     s.peek = false
@@ -282,9 +286,15 @@ priv fn pick(mut s: State, at: u64) {
     s.ask = s.core.query.clone()
 }
 
-priv fn open_palette(mut s: State, move kind: core.Msg, mut cmds: ui.Cmds<Msg>) {
+fn open_palette(mut s: State, move kind: core.Msg, mut cmds: ui.Cmds<Msg>) {
+    s.menu = .None
     tell_core(mut s, move kind)
-    cmds.focus(palette_field())
+    if s.core.palette is .Some(_) { cmds.focus(palette_field()) }
+}
+
+priv fn State.field_after_pick(s: State) -> ui.Id {
+    if s.core.palette is .Some(_) { return palette_field() }
+    if s.core.search_editing { ask_field() } else { ui.Id.none() }
 }
 
 priv fn on_palette(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
@@ -293,18 +303,11 @@ priv fn on_palette(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         .OpenChannels => open_palette(mut s, .OpenChannels, mut cmds)
         .Pick(at) => {
             pick(mut s, at)
-            cmds.focus(if s.core.search_editing { ask_field() } else { ui.Id.none() })
+            cmds.focus(s.field_after_pick())
         }
-        _ => escape(mut s, mut cmds)
+        .Escape => escape(mut s, mut cmds)
+        other => on_menu(mut s, move other, mut cmds)
     }
-}
-
-priv fn enqueue(mut s: State, idx: u32) {
-    s.core.queue.enqueue(idx)
-    core.prefetch_upcoming(mut s.core)
-    core.prepare_ahead(mut s.core)
-    forward_asks(mut s)
-    s.core.toast = "Added to queue"
 }
 
 priv fn move_by(mut s: State, by: i64) {
@@ -318,7 +321,6 @@ priv fn move_by(mut s: State, by: i64) {
 priv fn on_list(mut s: State, move msg: Msg) {
     match move msg {
         .Press { spot, play } => press(mut s, spot, play)
-        .Enqueue(idx) => enqueue(mut s, idx)
         .Move(by) => move_by(mut s, by)
         _ => if s.picked { play_from(mut s, s.page_key(), s.rows(), s.core.selected) }
     }
@@ -422,14 +424,16 @@ priv fn on_flow(mut s: State, move msg: Msg) {
 
 priv fn is_vein(m: Msg) -> bool { m is .Slide(_) | .Drop(_) | .LetGo }
 
-priv fn is_list(m: Msg) -> bool { m is .Press { .. } | .Enqueue(_) | .Move(_) | .Enter }
+priv fn is_list(m: Msg) -> bool { m is .Press { .. } | .Move(_) | .Enter }
 
-priv fn route(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+priv fn is_palette(m: Msg) -> bool { m is .OpenPalette | .OpenChannels | .Pick(_) | .Escape || is_menu(m) }
+
+fn route(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
     if is_ask(msg) { return on_ask(mut s, move msg, mut cmds) }
     if is_scroll(msg) { return on_scroll(mut s, move msg) }
     if is_list(msg) { return on_list(mut s, move msg) }
     if is_flow(msg) { return on_flow(mut s, move msg) }
-    if msg is .OpenPalette | .OpenChannels | .Pick(_) | .Escape { return on_palette(mut s, move msg, mut cmds) }
+    if is_palette(msg) { return on_palette(mut s, move msg, mut cmds) }
     on_account(mut s, move msg, mut cmds)
 }
 

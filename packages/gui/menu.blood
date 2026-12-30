@@ -1,0 +1,104 @@
+namespace gui
+
+pub const MENU_W: f32 = 248.0
+pub const MENU_ROW: f32 = 40.0
+pub const MENU_PAD: f32 = 6.0
+priv const MENU_EDGE: f32 = 8.0
+
+@derive(Copy, Eq)
+pub enum Place { Row, Shelf, Bar, Stage, Ahead(u64) }
+
+@derive(Copy, Eq)
+pub struct Menu {
+    pub song: u32
+    pub place: Place
+    pub x: f32 = -1.0
+    pub y: f32 = 0.0
+    pub up: f32 = 0.0
+    pub at: Option<u64> = .None
+}
+
+pub struct Deed {
+    pub mark: str
+    pub label: str
+    pub msg: Msg
+}
+
+priv fn deed(mark: str, label: str, move msg: Msg) -> Deed { Deed { mark: mark.clone(), label: label.clone(), msg } }
+
+pub fn State.menu_on(s: State, place: Place, song: u32) -> bool {
+    if s.menu is .Some(m) { m.place == place && m.song == song } else { false }
+}
+
+pub fn State.page_list(s: State) -> Option<str> {
+    let list = s.core.lib.mix.card.id
+    if s.core.page == .Mix && s.core.owns(list) { .Some(list.clone()) } else { .None }
+}
+
+priv fn State.farewell(s: State, m: Menu) -> Option<Deed> {
+    if m.place is .Ahead(at) { return .Some(deed("remove", "Remove from queue", .Core(.DropAhead { at, song: m.song }))) }
+    if m.place != .Row { return .None }
+    let .Some(list) = s.page_list() else { return .None }
+    .Some(deed("remove", "Remove from this playlist", .Core(.Delist { list, song: m.song })))
+}
+
+pub fn State.deeds(s: State, m: Menu) -> Vec<Deed> {
+    let on = s.core.lib.is_liked(m.song)
+    let out: Vec<Deed> = [
+        deed("after", "Play next", .Core(.PlayNext(m.song))),
+        deed("enqueue", "Add to queue", .Core(.PlayLater(m.song))),
+        deed("radio", "Start a mix", .Mix(m.song)),
+        deed("add", "Add to a playlist", .ListFor(m.song)),
+        deed(if on { "heart" } else { "hollow" }, if on { "Unlike" } else { "Like" }, .Core(.ToggleLike(m.song))),
+    ]
+    if s.farewell(m) is .Some(last) { out.push(last) }
+    out
+}
+
+pub fn State.menu_h(s: State, m: Menu) -> f32 { s.deeds(m).len().to_f32() * MENU_ROW + MENU_PAD * 2.0 }
+
+pub fn State.menu_spot(s: State, m: Menu) -> (f32, f32) {
+    let h = s.menu_h(m)
+    let low = std.f32.max(s.h - h - MENU_EDGE, MENU_EDGE)
+    let y = if m.y <= low { m.y } else { m.up - h }
+    let far = std.f32.max(s.w - MENU_W - MENU_EDGE, MENU_EDGE)
+    (std.f32.clamp(m.x, MENU_EDGE, far), std.f32.clamp(y, MENU_EDGE, low))
+}
+
+priv fn open_menu(mut s: State, m: Menu) {
+    let middle = Menu { x: (s.w - MENU_W) * 0.5, y: s.h * 0.3, up: s.h * 0.3, ..m }
+    s.menu = .Some(if m.x < 0.0 { middle } else { m })
+}
+
+priv fn move_menu(mut s: State, by: i64) {
+    let .Some(m) = s.menu else { return }
+    let n = s.deeds(m).len().to_i64()
+    let was = if m.at is .Some(at) { at.to_i64() } else if by > 0 { -1i64 } else { n }
+    s.menu = .Some(Menu { at: .Some(((was + by + n) % n).to_u64()), ..m })
+}
+
+priv fn do_deed(mut s: State, at: u64, mut cmds: ui.Cmds<Msg>) {
+    let .Some(m) = s.menu else { return }
+    let deeds = s.deeds(m)
+    s.menu = .None
+    if at < deeds.len() { route(mut s, deeds[at].msg.clone(), mut cmds) }
+}
+
+priv fn on_mix(mut s: State, msg: Msg) {
+    let .Mix(song) = msg else { return }
+    s.from = ""
+    s.pending = ""
+    tell_core(mut s, .PlayTrack(song))
+}
+
+fn is_menu(m: Msg) -> bool { m is .Menu(_) | .MenuMove(_) | .MenuDo(_) | .ListFor(_) | .Mix(_) }
+
+fn on_menu(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+    match move msg {
+        .Menu(m) => open_menu(mut s, m)
+        .MenuMove(by) => move_menu(mut s, by)
+        .MenuDo(at) => do_deed(mut s, at, mut cmds)
+        .ListFor(song) => open_palette(mut s, .ChooseList(song), mut cmds)
+        other => on_mix(mut s, other)
+    }
+}

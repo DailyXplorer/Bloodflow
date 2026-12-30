@@ -1385,3 +1385,207 @@ test "a lookup that fails late says nothing over a newer search or a loading hom
         assert(!late.is_empty() && s.core.toast == "Search failed" && s.core.home_loading)
     }
 }
+
+priv fn song_row(i: u64) -> ui.Id { on_page("song").index(i).child("r") }
+
+priv fn row_deed(i: u64, name: str) -> ui.Id { song_row(i).child("deeds").child(name) }
+
+priv fn menu_row(i: u64) -> ui.Id { ui.key("window").child("menu").child("panel").child("in").index(i) }
+
+priv fn queue_id() -> ui.Id { ui.key("window").child("all").child("up").child("right").child("rows") }
+
+priv fn Bench.point(mut b: Bench, id: ui.Id) {
+    let (x, y) = b.middle(id)
+    b.send(.Move { x, y })
+}
+
+priv fn Bench.owns(mut b: Bench) {
+    b.state.core.account = .In
+    b.state.core.lib.own = [
+        core.Card { id: "playlist:1", title: "Road trip", songs: 3, mine: true },
+        core.Card { id: "playlist:2", title: "Focus", songs: 1, mine: true },
+    ]
+}
+
+priv fn Bench.opens_own(mut b: Bench) {
+    b.owns()
+    on(mut b.state, .Open(b.state.core.lib.own[0].clone()), mut ui.Cmds.new<Msg>())
+    hear(mut b.state, .MixLoaded { id: "playlist:1", tracks: [core.Track { id: "a$i", title: "Song $i", duration_ms: 180_000 } for i in 0u64..5] })
+    b.state.errands = []
+    b.redraw()
+}
+
+test "the dots of a song open its menu under them, and each line does what it says once" {
+    provide { std.sys.Host } {
+        let b = Bench.open()
+        defer b.close()
+        on(mut b.state, .Go(.Playlist { idx: 0 }), mut ui.Cmds.new<Msg>())
+        b.redraw()
+        let song = b.state.rows()[1]
+        assert(!b.shows(row_deed(1, "m").child("b")))
+        b.point(song_row(1))
+        b.press(row_deed(1, "m"))
+        let .Some(m) = b.state.menu else { assert(false); return }
+        assert(m.song == song && m.place == .Row)
+        let .Some(r) = b.scene.rect_of(menu_row(0)) else { assert(false); return }
+        assert(r.y > m.up && r.x + r.w <= 1280.0)
+        assert(b.shows(row_deed(1, "m").child("b")))
+        b.press(menu_row(0))
+        assert(b.state.menu is .None && b.state.core.queue.up_next == [song])
+        b.point(song_row(1))
+        b.press(row_deed(1, "add"))
+        assert(b.state.core.queue.up_next == [song, song] && b.state.menu is .None)
+        assert(b.state.core.toast == "Added to queue")
+    }
+}
+
+test "the menu closes with a click beside it, with Escape and with another page, and holds the keys and the wheel" {
+    provide { std.sys.Host } {
+        let b = Bench.open()
+        defer b.close()
+        on(mut b.state, .Go(.Playlist { idx: 0 }), mut ui.Cmds.new<Msg>())
+        let m = Menu { song: b.state.rows()[0], place: .Row, x: 500.0, y: 300.0, up: 300.0 }
+        on(mut b.state, .Menu(m), mut ui.Cmds.new<Msg>())
+        b.redraw()
+        let volume = b.state.core.play.volume
+        b.send(.Wheel { x: 420.0, y: 500.0, dy: 90.0 })
+        assert(b.state.off == 0.0 && b.state.menu is .Some(_))
+        b.send(.Key { key: .Down })
+        b.send(.Key { key: .Down })
+        b.send(.Key { key: .Up })
+        b.send(.Key { key: .Up })
+        assert(b.state.menu is .Some(now) && now.at == .Some(b.state.deeds(m).len() - 1))
+        b.send(.Key { key: .Escape })
+        assert(b.state.menu is .None && b.state.core.play.volume == volume)
+        on(mut b.state, .Menu(m), mut ui.Cmds.new<Msg>())
+        b.redraw()
+        b.click(1000.0, 600.0)
+        assert(b.state.menu is .None && b.state.core.queue.cursor == 0)
+        on(mut b.state, .Menu(m), mut ui.Cmds.new<Msg>())
+        b.redraw()
+        b.send(.Key { key: .Down })
+        b.send(.Key { key: .Enter })
+        assert(b.state.menu is .None && b.state.core.queue.up_next == [m.song])
+        on(mut b.state, .Menu(m), mut ui.Cmds.new<Msg>())
+        on(mut b.state, .Go(.Home), mut ui.Cmds.new<Msg>())
+        assert(b.state.menu is .None)
+    }
+}
+
+test "a menu near an edge stays whole within the window" {
+    provide { std.sys.Host } {
+        let s = demo_state("fixtures")
+        for (x, y) in [(-1.0f32, 0.0f32), (1279.0, 819.0), (0.0, 819.0), (1279.0, 0.0), (600.0, 500.0)] {
+            on(mut s, .Menu(Menu { song: 0, place: .Bar, x, y, up: y }), mut ui.Cmds.new<Msg>())
+            let .Some(m) = s.menu else { assert(false); return }
+            let (left, top) = s.menu_spot(m)
+            assert(left >= 0.0 && top >= 0.0 && left + MENU_W <= s.w && top + s.menu_h(m) <= s.h)
+        }
+    }
+}
+
+test "a song is put into a playlist that is picked by keys, from its row, the bar and the commands" {
+    provide { std.sys.Host } {
+        let b = Bench.open()
+        defer b.close()
+        b.owns()
+        on(mut b.state, .Go(.Playlist { idx: 0 }), mut ui.Cmds.new<Msg>())
+        b.redraw()
+        b.point(song_row(1))
+        b.press(row_deed(1, "list"))
+        assert(b.state.core.palette is .Some(p) && p.found.len() == 2)
+        b.send(.Commit { text: "foc" })
+        b.send(.Key { key: .Enter })
+        assert(b.state.core.palette is .None && b.state.core.toast == "Adding to Focus")
+        assert(b.state.errands.contains(.Core(.EditList { list: "playlist:2", track: b.state.core.lib.tracks[b.state.rows()[1].to_u64()].clone(), add: true })))
+        b.press(ui.key("window").child("low").child("bar").child("parts").child("now").child("deeds").child("list"))
+        assert(b.state.core.palette is .Some(p) && p.song == b.state.core.play.track)
+        b.send(.Key { key: .Escape })
+        b.chord('k')
+        b.send(.Commit { text: "add this" })
+        b.send(.Key { key: .Enter })
+        assert(b.state.core.palette is .Some(p) && p.song == b.state.core.play.track)
+        b.send(.Commit { text: "road" })
+        assert(b.state.core.palette is .Some(p) && p.found.len() == 1)
+    }
+}
+
+test "a guest who asks for a playlist stays on the page and is told why" {
+    provide { std.sys.Host } {
+        let b = Bench.open()
+        defer b.close()
+        b.knows(.Out)
+        on(mut b.state, .ListFor(0), mut ui.Cmds.new<Msg>())
+        assert(b.state.core.palette is .None && b.state.core.toast == "Sign in to Deezer to use your playlists")
+    }
+}
+
+test "a song is taken out of a playlist of yours from its row or its menu, and only there" {
+    provide { std.sys.Host } {
+        let b = Bench.open()
+        defer b.close()
+        b.opens_own()
+        let rows = b.state.rows()
+        b.point(song_row(2))
+        b.press(row_deed(2, "list"))
+        assert(b.state.rows() == [rows[0], rows[1], rows[3], rows[4]] && b.state.errands.len() == 1)
+        let m = Menu { song: rows[0], place: .Row }
+        assert(b.state.deeds(m).len() == 6)
+        assert(b.state.deeds(Menu { place: .Bar, ..m }).len() == 5)
+        on(mut b.state, .Menu(m), mut ui.Cmds.new<Msg>())
+        on(mut b.state, .MenuDo(5), mut ui.Cmds.new<Msg>())
+        assert(b.state.rows() == [rows[1], rows[3], rows[4]])
+        b.state.core.lib.own[0].mine = false
+        assert(b.state.deeds(m).len() == 5)
+    }
+}
+
+test "a song ahead leaves the queue by its cross or its menu, without being played" {
+    provide { std.sys.Host } {
+        let b = Bench.open()
+        defer b.close()
+        b.state.core.drawer = .Queue
+        b.redraw()
+        let next = b.state.core.queue.upcoming(500)
+        b.point(queue_id().index(1))
+        b.press(queue_id().index(1).child("end").child("x"))
+        assert(b.state.core.queue.upcoming(500)[1] == next[2] && b.state.core.queue.cursor == 0)
+        b.point(queue_id().index(0))
+        b.press(queue_id().index(0).child("end").child("m"))
+        assert(b.state.menu is .Some(m) && m.place == .Ahead(0) && m.song == next[0])
+        b.press(menu_row(5))
+        assert(b.state.core.queue.upcoming(500)[0] == next[2] && b.state.core.queue.cursor == 0)
+    }
+}
+
+test "the wheel rolls the page, the queue and the home rows also over the buttons of a song" {
+    provide { std.sys.Host } {
+        let b = Bench.open()
+        defer b.close()
+        b.state.core.drawer = .Queue
+        b.state.core.queue.start([i.to_u32() for i in 0u64..20], 0)
+        on(mut b.state, .Go(.Playlist { idx: 0 }), mut ui.Cmds.new<Msg>())
+        b.redraw()
+        for name in ["h", "m"] {
+            b.point(song_row(1))
+            let (x, y) = b.middle(row_deed(1, name))
+            let was = b.state.off
+            b.send(.Wheel { x, y, dy: 3.0 })
+            assert(b.state.off == was + 3.0)
+        }
+        for name in ["x", "m"] {
+            b.point(queue_id().index(1))
+            let (x, y) = b.middle(queue_id().index(1).child("end").child(name))
+            let was = b.state.right_off
+            b.send(.Wheel { x, y, dy: 3.0 })
+            assert(b.state.right_off == was + 3.0)
+        }
+    }
+}
+
+test "a mix starts from one song and leaves the list it came from" {
+    let s = State { from: "playlist:0" }
+    hear(mut s, .SearchLoaded { query: "", tracks: [core.Track { id: "a" }, core.Track { id: "b" }] })
+    on(mut s, .Mix(1), mut ui.Cmds.new<Msg>())
+    assert(s.from.is_empty() && s.core.play.track == .Some(1u32) && s.core.queue.items == [1u32])
+}

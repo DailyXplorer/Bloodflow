@@ -11,10 +11,15 @@ pub fn draw(mut v: ui.View<Msg>, look: Covers, s: State) {
         if risen < 1.0 { draw_room(mut v, look, s) }
         if risen > 0.0 { draw_stage(mut v, look, s, risen) }
         v.col("low", ui.Box { h: .Fill, justify: .End }) { v => draw_bar(mut v, look, s) }
-        if s.core.palette is .Some(p) { draw_palette(mut v, look, s, p) }
-        draw_toast(mut v, s)
+        draw_above_all(mut v, look, s)
         bind_keys(mut v, s)
     }
+}
+
+priv fn draw_above_all(mut v: ui.View<Msg>, look: Covers, s: State) {
+    if s.menu is .Some(m) { draw_menu(mut v, look, s, m) }
+    if s.core.palette is .Some(p) { draw_palette(mut v, look, s, p) }
+    draw_toast(mut v, s)
 }
 
 priv fn draw_room(mut v: ui.View<Msg>, look: Covers, s: State) {

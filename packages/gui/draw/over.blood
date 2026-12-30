@@ -11,39 +11,76 @@ priv fn sign_table_of_hits() -> Vec<(str, str)> {
     ]
 }
 
-priv fn hit_keys(label: str) -> str {
+priv fn hit_keys(h: core.Hit) -> str {
+    if h.msg is .Enlist { .. } { return "" }
     let table = [
         ("Play", "Space"), ("Pause", "Space"), ("Next track", "N"), ("Previous track", "P"), ("Shuffle on", "S"), ("Shuffle off", "S"), ("Cycle repeat", "R"),
         ("Like current track", "F"), ("Now playing", "I"), ("Queue drawer", "Q"), ("Lyrics drawer", "L"), ("Toggle sidebar", "B"), ("Mute / unmute", "M"),
         ("Home", chord("1")), ("Search Deezer", chord("L")), ("Liked Songs", chord("2")), ("Quit", chord("Q")),
     ]
-    for (name, keys) in table { if name == label { return keys.clone() } }
+    for (name, keys) in table { if name == h.label { return keys.clone() } }
     ""
 }
 
 priv fn hit_sign(h: core.Hit) -> str {
     if h.msg is .SwitchChannel(_) { return "person" }
+    if h.msg is .Enlist { .. } { return "list" }
+    if h.msg is .ChooseList(_) { return "add" }
     for (name, mark) in sign_table_of_hits() { if name == h.label { return mark.clone() } }
     "search"
 }
 
-priv fn State.hit_cover(s: State, h: core.Hit) -> str {
-    if h.msg is .SwitchChannel(channel) { return channel.who.photo_url.clone() }
-    if h.msg is .PlayTrack(idx) && s.track(idx) is .Some(t) { return t.cover_url.clone() }
-    if h.msg is .Go(.Playlist { idx }) && idx.to_u64() < s.core.lib.playlists.len() { return s.playlist_thing(idx.to_u64()).cover }
+priv fn State.own_cover(s: State, list: str) -> str {
+    for c in s.core.lib.own { if c.id == list { return c.cover_url.clone() } }
     ""
 }
 
-fn draw_behind(mut v: ui.View<Msg>) {
-    v.col("behind", ui.Box { h: .Fill, style: v.style(ui.Style { overlay: true, bg: .Some(ink_a(BACK, 0.72)) }) }) { v =>
-        unseen(mut v, "b", "Close", bare(), .Escape)
+priv fn State.track_cover(s: State, idx: u32) -> str { if s.track(idx) is .Some(t) { t.cover_url.clone() } else { "" } }
+
+priv fn State.list_cover(s: State, idx: u32) -> str { if idx.to_u64() < s.core.lib.playlists.len() { s.playlist_thing(idx.to_u64()).cover } else { "" } }
+
+priv fn State.hit_cover(s: State, h: core.Hit) -> str {
+    match h.msg {
+        .SwitchChannel(channel) => channel.who.photo_url.clone()
+        .Enlist { list, .. } => s.own_cover(list)
+        .PlayTrack(idx) => s.track_cover(idx)
+        .Go(.Playlist { idx }) => s.list_cover(idx)
+        _ => ""
     }
 }
 
-priv fn draw_palette_ask(mut v: ui.View<Msg>, look: Covers, p: core.Palette) {
+fn draw_behind(mut v: ui.View<Msg>, shade: f32, keys: Vec<(ui.KeyIn, Msg)>) {
+    v.col("behind", ui.Box { h: .Fill, style: v.style(ui.Style { overlay: true, bg: .Some(ink_a(BACK, shade)) }) }) { v =>
+        for (key, msg) in keys { v.key(key, ui.Mods {}, msg.clone()) }
+        unseen(mut v, "b", "Close", bare(), .Escape)
+        v.on_input { move e =>
+            match e.kind {
+                .Wheel { .. } => .Send(.Nothing)
+                .Down { button: .Right, .. } => .Send(.Escape)
+                _ => .Pass
+            }
+        }
+    }
+}
+
+priv fn State.asked_song(s: State, p: core.Palette) -> Option<core.Track> {
+    let .Some(song) = p.song else { return .None }
+    s.core.lib.tracks.get_cloned(song.to_u64())
+}
+
+priv fn draw_palette_mark(mut v: ui.View<Msg>, look: Covers, s: State, p: core.Palette) {
+    let .Some(t) = s.asked_song(p) else { return sign(mut v, look, "i", "command", 24.0, 20.0, ACCENT_ICON) }
+    cover(mut v, look, "c", t.cover_url, t.album, 32.0, SMALL_ROUND)
+}
+
+priv fn State.palette_words(s: State, p: core.Palette) -> str {
+    if s.asked_song(p) is .Some(t) { "Add “${t.title}” to" } else { "Play, find, do" }
+}
+
+priv fn draw_palette_ask(mut v: ui.View<Msg>, look: Covers, s: State, p: core.Palette) {
     v.row("ask", ui.Box { h: px(60.0), gap: 8.0, align: .Center, pad: ui.Insets.xy(20.0, 0.0) }) { v =>
-        sign(mut v, look, "i", "command", 24.0, 20.0, ACCENT_ICON)
-        v.field("q", "Play, find, do", p.text, ui.FieldSpec { h: px(40.0), style: v.style(field_style(17.0, 40.0, REGULAR)) }) { move t => .Core(.PaletteInput(t)) }
+        draw_palette_mark(mut v, look, s, p)
+        v.field("q", s.palette_words(p), p.text, ui.FieldSpec { h: px(40.0), style: v.style(field_style(17.0, 40.0, REGULAR)) }) { move t => .Core(.PaletteInput(t)) }
         v.on_key(.Down, ui.Mods {}, .Core(.PaletteMove(1)))
         v.on_key(.Up, ui.Mods {}, .Core(.PaletteMove(-1)))
         v.on_key(.Enter, ui.Mods {}, .Pick(p.at))
@@ -64,7 +101,7 @@ priv fn draw_hit(mut v: ui.View<Msg>, look: Covers, s: State, h: core.Hit, i: u6
 }
 
 priv fn draw_hit_tail(mut v: ui.View<Msg>, h: core.Hit, on: bool) {
-    let keys = hit_keys(h.label)
+    let keys = hit_keys(h)
     let quiet = if on { DIM } else { FAINT }
     if !h.note.is_empty() {
         v.text_box("n", h.note, px(190.0), px(21.0), v.style(ui.Style { color: .Some(ink(quiet)), font: ui.Font.aligned(13.0, REGULAR, .Right) }))
@@ -73,14 +110,14 @@ priv fn draw_hit_tail(mut v: ui.View<Msg>, h: core.Hit, on: bool) {
 }
 
 fn draw_palette(mut v: ui.View<Msg>, look: Covers, s: State, p: core.Palette) {
-    draw_behind(mut v)
+    draw_behind(mut v, 0.72, [])
     let n = std.num.min(p.found.len(), PALETTE_ROWS)
     let first = if p.at >= n { p.at + 1 - n } else { 0 }
     let h = 60.0 + n.to_f32() * 44.0 + if n > 0 { 12.0 } else { 0.0 }
     let w = std.f32.min(PALETTE_W, s.w - 40.0)
     float(mut v, "palette", (s.w - w) * 0.5, std.f32.max(s.h * 0.16, 40.0), w, h) { v =>
         v.col("in", ui.Box { h: .Fill }) { v =>
-            draw_palette_ask(mut v, look, p)
+            draw_palette_ask(mut v, look, s, p)
             if n > 0 { v.rect("l", ui.Box { h: px(1.0), style: v.style(ui.Style { bg: .Some(white(HAIRLINE)) }) }) }
             v.col("hits", ui.Box { pad: ui.Insets.xy(6.0, 5.0) }) { v =>
                 for i in first..first + n { draw_hit(mut v, look, s, p.found[i], i, i == p.at) }

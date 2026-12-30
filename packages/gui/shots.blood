@@ -80,6 +80,26 @@ priv fn account_scene(mut s: State, dir: str) needs { std.sys.Fs } {
     s.core.lib.own = cards
 }
 
+priv fn own_scene(mut s: State, dir: str) needs { std.sys.Fs } {
+    account_scene(mut s, dir)
+    if s.core.lib.own.len() < 2 { return }
+    core.on(mut s.core, .OpenCard(s.core.lib.own[1].clone()))
+    core.on(mut s.core, .MixLoaded { id: s.core.lib.own[1].id.clone(), tracks: lanes.mix_from_fixture(dir) })
+    s.back = [.Page(.Home)]
+}
+
+priv fn menu_scene(mut s: State, name: str, dir: str) needs { std.sys.Fs } {
+    own_scene(mut s, dir)
+    if name == "menu-queue" {
+        s.core.drawer = .Queue
+        s.menu = .Some(Menu { song: s.core.queue.upcoming(3)[2], place: .Ahead(2), x: 1000.0, y: 340.0, up: 300.0 })
+    } else if name == "lists" {
+        core.on(mut s.core, .ChooseList(s.rows()[1]))
+    } else {
+        s.menu = .Some(Menu { song: s.rows()[2], place: .Row, x: 940.0, y: 550.0, up: 510.0 })
+    }
+}
+
 priv fn channels_scene(mut s: State, dir: str) needs { std.sys.Fs } {
     account_scene(mut s, dir)
     s.core.channels = deezer.parse_channels(fixture(dir, "family.json").view_of(), core.Channel { who: s.core.profile.clone() }, "1001")
@@ -143,6 +163,7 @@ priv fn drawer_scene(mut s: State, name: str, dir: str) needs { std.sys.Fs } {
         "liked" => s.core.page = .Liked
         "likes" => likes_scene(mut s, dir)
         "account" => account_scene(mut s, dir)
+        "menu" | "menu-queue" | "lists" => menu_scene(mut s, name, dir)
         "closed" => s.core.side_compact = true
         "narrow" => s.w = 700.0
         "narrow-side" => peek_scene(mut s)

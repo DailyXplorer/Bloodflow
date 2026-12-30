@@ -16,10 +16,23 @@ fn turner(mut v: ui.View<Msg>, look: Covers, key: str, name: str, label: str, ab
     icon(mut v, look, key, name, label, g, if able { msg } else { .Nothing })
 }
 
+priv struct Rail { key: str, step: f32, most: f32 }
+
+priv fn State.rail(s: State, i: u64) -> Rail {
+    let shelf = s.shelf(i)
+    let r = s.reel(shelf.shape, shelf.items.len())
+    Rail { key: if s.core.page == .Search { "$FOUND$i" } else { "$i" }, step: r.step(), most: r.most() }
+}
+
+priv fn Rail.roll(r: Rail, dx: f32, dy: f32) -> Msg {
+    if dx.abs() > dy.abs() { .Slip { key: r.key.clone(), by: dx / r.step, most: r.most } } else { .Scroll(dy) }
+}
+
 fn draw_rack(mut v: ui.View<Msg>, look: Covers, s: State, i: u64) {
     let shelf = s.shelf(i)
-    let key = if s.core.page == .Search { "$FOUND$i" } else { "$i" }
     let r = s.reel(shelf.shape, shelf.items.len())
+    let rail = s.rail(i)
+    let key = rail.key.clone()
     let off = s.slide_of(key, r)
     draw_rack_head(mut v, look, key, shelf, r, off)
     let first = std.f32.floor(off).to_u64()
@@ -31,10 +44,7 @@ fn draw_rack(mut v: ui.View<Msg>, look: Covers, s: State, i: u64) {
             for col in first..end { draw_column(mut v, look, s, i, r, col) }
         }
     }
-    v.on_input { move e =>
-        let .Wheel { dx, dy, .. } = e.kind else { return .Pass }
-        if dx.abs() > dy.abs() { .Send(.Slip { key: key.clone(), by: dx / r.step(), most: r.most() }) } else { .Send(.Scroll(dy)) }
-    }
+    v.on_input { move e => if e.kind is .Wheel { dx, dy, .. } { .Send(rail.roll(dx, dy)) } else { .Pass } }
 }
 
 priv fn draw_column(mut v: ui.View<Msg>, look: Covers, s: State, i: u64, r: Reel, col: u64) {
@@ -49,15 +59,19 @@ priv fn draw_cell(mut v: ui.View<Msg>, look: Covers, s: State, i: u64, r: Reel, 
     let (row, at) = place
     let x = s.shelf_thing(i, at)
     let spot = "rack/$i/${x.key}"
+    let rail = s.rail(i)
     match r.shape {
         .Cards => draw_card(mut v, look, s, row, x, r.cell_w, spot)
-        .Songs => draw_song_cell(mut v, look, s, row, x, r.cell_w, spot)
-        .Dial => v.col_at("tile", row, fill_v(r.cell_h)) { v => draw_tile(mut v, look, s, 0, x, r.cell_w, spot) }
+        .Songs => draw_song_cell(mut v, look, s, row, x, r.cell_w, spot, rail)
+        .Dial => v.col_at("tile", row, fill_v(r.cell_h)) { v => draw_tile(mut v, look, s, 0, x, r.cell_w, spot, rail) }
     }
+    if x.song is .Some(song) { summons(mut v, Menu { song, place: .Shelf }) { dx, dy => rail.roll(dx, dy) } }
 }
 
-priv fn draw_song_cell(mut v: ui.View<Msg>, look: Covers, s: State, j: u64, x: Thing, w: f32, spot: str) {
-    let over = v.hover_within(v.scope_id().index(j))
+priv fn State.menu_over(s: State, x: Thing) -> bool { if x.song is .Some(song) { s.menu_on(.Shelf, song) } else { false } }
+
+priv fn draw_song_cell(mut v: ui.View<Msg>, look: Covers, s: State, j: u64, x: Thing, w: f32, spot: str, rail: Rail) {
+    let over = v.hover_within(v.scope_id().index(j)) || s.menu_over(x)
     let st = ui.Style { radius: ROUND, clip_children: true, bg: .Some(white(if over { HOVER } else { 0.0 })) }
     v.stack_ix(j, ui.Box { w: px(w), h: px(ROW), style: v.style(st) }) { v =>
         v.on_click(x.tap(spot))
@@ -68,12 +82,12 @@ priv fn draw_song_cell(mut v: ui.View<Msg>, look: Covers, s: State, j: u64, x: T
                 line(mut v, "t", x.title, .Fill, type_of(14.0, MEDIUM, if s.poured(spot) { ON_ACCENT } else { x.name_ink() }))
                 line(mut v, "b", x.note, .Fill, type_of(13.0, REGULAR, DIM))
             }
-            draw_tile_end(mut v, look, s, x, spot, over)
+            draw_tile_end(mut v, look, s, x, spot, over, rail)
         }
     }
 }
 
-priv fn draw_tile(mut v: ui.View<Msg>, look: Covers, s: State, j: u64, x: Thing, w: f32, spot: str) {
+priv fn draw_tile(mut v: ui.View<Msg>, look: Covers, s: State, j: u64, x: Thing, w: f32, spot: str, rail: Rail) {
     let over = v.hover_within(v.scope_id().index(j))
     let st = ui.Style { radius: ROUND, clip_children: true, bg: .Some(white(if over { FILL } else { 0.13 })) }
     v.stack_ix(j, ui.Box { w: px(w), h: px(64.0), style: v.style(st) }) { v =>
@@ -82,12 +96,19 @@ priv fn draw_tile(mut v: ui.View<Msg>, look: Covers, s: State, j: u64, x: Thing,
         pour_over(mut v, s, spot, w, 64.0, ROUND, (w - 30.0, 32.0))
         v.row("r", ui.Box { h: .Fill, gap: 12.0, align: .Center, pad: pad(76.0, 0.0, 12.0, 0.0) }) { v =>
             line(mut v, "t", x.title, .Fill, type_of(14.0, HALF, if s.poured(spot) { ON_ACCENT } else { x.name_ink() }))
-            draw_tile_end(mut v, look, s, x, spot, over)
+            draw_tile_end(mut v, look, s, x, spot, over, rail)
         }
     }
 }
 
-priv fn draw_tile_end(mut v: ui.View<Msg>, look: Covers, s: State, x: Thing, spot: str, over: bool) {
+priv fn draw_tile_dots(mut v: ui.View<Msg>, look: Covers, s: State, x: Thing, rail: Rail, over: bool) {
+    let .Some(song) = x.song else { return }
+    if !over { return }
+    dots(mut v, look, s, "m", Glyph { box: 32.0, size: 22.0 }, Menu { song, place: .Shelf }) { dx, dy => rail.roll(dx, dy) }
+}
+
+priv fn draw_tile_end(mut v: ui.View<Msg>, look: Covers, s: State, x: Thing, spot: str, over: bool, rail: Rail) {
+    draw_tile_dots(mut v, look, s, x, rail, over)
     if over || s.awaited(spot) {
         round_play(mut v, look, "p", 36.0, s.button(spot, x.lit), x.press(spot))
     } else if x.lit && s.sounding() {

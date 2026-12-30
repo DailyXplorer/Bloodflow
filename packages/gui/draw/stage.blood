@@ -60,6 +60,9 @@ priv fn draw_stage_song(mut v: ui.View<Msg>, look: Covers, s: State, t: core.Tra
             line(mut v, "b", t.artist, .Fill, type_of(16.0, REGULAR, DIM))
         }
         heart(mut v, look, "like", s.liked_now(), 44.0, 26.0, .Core(.ToggleLikeNow))
+        if s.core.play.track is .Some(song) {
+            dots(mut v, look, s, "m", Glyph { box: 44.0, size: 28.0 }, Menu { song, place: .Stage }) { _dx, dy => .RightScroll(dy) }
+        }
     }
     v.row("more", ui.Box { w: px(std.f32.max(art, 300.0)), h: px(36.0), align: .Center }) { v => draw_badge(mut v, look, s) }
 }

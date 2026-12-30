@@ -1,0 +1,54 @@
+namespace gui
+
+fn summons(mut v: ui.View<Msg>, menu: Menu, roll: (f32, f32) -> Msg) {
+    v.on_input { move e =>
+        let (x, y) = (e.rect.x + e.x, e.rect.y + e.y)
+        match e.kind {
+            .Wheel { dx, dy, .. } => .Send(roll(dx, dy))
+            .Down { button: .Right, .. } => .Send(.Menu(Menu { x, y, up: y, ..menu }))
+            _ => .Pass
+        }
+    }
+}
+
+fn dots(mut v: ui.View<Msg>, look: Covers, s: State, key: str, g: Glyph, menu: Menu, roll: (f32, f32) -> Msg) {
+    let lit = hot(mut v, key) || s.menu_on(menu.place, menu.song)
+    v.stack(key, ui.Box { w: px(g.box), h: px(g.box) }) { v =>
+        unseen(mut v, "b", "More", round_glow(), .Menu(menu))
+        v.on_input { move e =>
+            let r = e.rect
+            match e.kind {
+                .Wheel { dx, dy, .. } => .Send(roll(dx, dy))
+                .Down { .. } => .Send(.Menu(Menu { x: r.x + r.w - MENU_W, y: r.y + r.h + 4.0, up: r.y - 4.0, ..menu }))
+                _ => .Pass
+            }
+        }
+        sign(mut v, look, "i", "dots", g.box, g.size, lit_ink(g.rgb, lit))
+        v.decorative()
+    }
+}
+
+priv fn draw_deed(mut v: ui.View<Msg>, look: Covers, d: Deed, i: u64, on: bool) {
+    let st = ui.Style { radius: ROUND, bg: .Some(if on { white(HOVER) } else { ui.Color.clear() }), hover_bg: .Some(white(HOVER)), pressed_bg: .Some(white(PRESS)) }
+    v.row_ix(i, ui.Box { h: px(MENU_ROW), gap: 12.0, align: .Center, pad: ui.Insets.xy(10.0, 0.0), style: v.style(st) }) { v =>
+        v.on_click(.MenuDo(i))
+        sign(mut v, look, "i", d.mark, 24.0, 20.0, if d.mark == "heart" { ACCENT_ICON } else { DIM })
+        line(mut v, "t", d.label, .Fill, type_of(14.0, MEDIUM, TEXT))
+    }
+}
+
+priv fn menu_keys(m: Menu) -> Vec<(ui.KeyIn, Msg)> {
+    let pick = if m.at is .Some(at) { Msg.MenuDo(at) } else { Msg.Nothing }
+    [(.Up, .MenuMove(-1)), (.Down, .MenuMove(1)), (.Enter, pick), (.Escape, .Escape)]
+}
+
+fn draw_menu(mut v: ui.View<Msg>, look: Covers, s: State, m: Menu) {
+    draw_behind(mut v, 0.0, menu_keys(m))
+    let deeds = s.deeds(m)
+    let (x, y) = s.menu_spot(m)
+    float(mut v, "menu", x, y, MENU_W, s.menu_h(m)) { v =>
+        v.col("in", ui.Box { h: .Fill, gap: 0.0, pad: ui.Insets.all(MENU_PAD) }) { v =>
+            for i in 0..deeds.len() { draw_deed(mut v, look, deeds[i], i, m.at == .Some(i)) }
+        }
+    }
+}

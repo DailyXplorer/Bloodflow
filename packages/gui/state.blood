@@ -36,7 +36,11 @@ pub enum Msg {
     HideSide,
     Stage,
     StageList(bool),
-    Enqueue(u32),
+    Menu(Menu),
+    MenuMove(i64),
+    MenuDo(u64),
+    ListFor(u32),
+    Mix(u32),
     Move(i64),
     Enter,
     ToastGone(u64),
@@ -94,6 +98,7 @@ pub struct State {
     pub slid: Map<str, f32> = Map.new()
     pub slips: u64 = 0
     pub deck: Deck = Deck {}
+    pub menu: Option<Menu> = .None
 }
 
 pub struct Thing {
@@ -103,6 +108,7 @@ pub struct Thing {
     pub key: str = ""
     pub lit: bool = false
     pub round: bool = false
+    pub song: Option<u32> = .None
     pub open: Msg = .Nothing
     pub play: Play = .Nothing
 }
@@ -192,7 +198,7 @@ priv fn State.song_thing(s: State, i: u64, at: u64, idx: u32) -> Thing {
     let .Some(t) = s.track(idx) else { return Thing {} }
     let play = Play.From { key: "shelf:$i:${shelf.title}", tracks: shelf.songs(), at: songs_before(shelf, at) }
     let note = if shelf.shape == .Songs && !t.album.is_empty() { "${t.artist} • ${t.album}" } else { t.artist.clone() }
-    Thing { title: t.title.clone(), note, cover: t.cover_url.clone(), key: "track:${t.id}", lit: s.core.play.track == .Some(idx), play }
+    Thing { title: t.title.clone(), note, cover: t.cover_url.clone(), key: "track:${t.id}", lit: s.core.play.track == .Some(idx), song: .Some(idx), play }
 }
 
 pub fn State.shelf_thing(s: State, i: u64, at: u64) -> Thing {

@@ -55,11 +55,11 @@ fn unseen(mut v: ui.View<Msg>, key: str, label: str, st: ui.Style, move msg: Msg
     v.button_box(key, label, .Fill, .Fill, v.style(ui.Style { font: ui.Font.sized(0.0, 0), pad: ui.Insets.zero(), ..st }), msg)
 }
 
-priv fn round_glow() -> ui.Style {
+fn round_glow() -> ui.Style {
     ui.Style { radius: ROUND, bg: .Some(ui.Color.clear()), hover_bg: .Some(white(HOVER)), pressed_bg: .Some(white(PRESS)) }
 }
 
-priv fn lit_ink(rgb: u32, over: bool) -> u32 {
+fn lit_ink(rgb: u32, over: bool) -> u32 {
     if !over { return rgb }
     if rgb == ACCENT_ICON { ACCENT_TEXT } else { TEXT }
 }
