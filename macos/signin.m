@@ -7,6 +7,7 @@
 static NSString *const kService = @"bloodflow";
 static NSString *const kAccount = @"deezer";
 static NSString *const kStart = @"https://www.deezer.com/login";
+static const NSSize kSize = {520, 720};
 
 static NSDictionary *vault_key(void) {
     return @{
@@ -64,8 +65,7 @@ static NSString *session_from(NSArray<NSHTTPCookie *> *cookies) {
 }
 
 @interface SignIn : NSObject <NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate, WKHTTPCookieStoreObserver>
-@property(nonatomic) NSWindow *window;
-@property(nonatomic) WKWebView *web;
+@property(nonatomic) NSMutableArray<NSWindow *> *windows;
 @property(nonatomic) dispatch_source_t parent;
 @end
 
@@ -96,10 +96,10 @@ static NSString *session_from(NSArray<NSHTTPCookie *> *cookies) {
 - (void)stayWithParent {
     pid_t front = NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier;
     BOOL ours = front == getppid() || front == getpid();
-    self.window.level = ours ? NSFloatingWindowLevel : NSNormalWindowLevel;
+    for (NSWindow *window in self.windows) window.level = ours ? NSFloatingWindowLevel : NSNormalWindowLevel;
     if (!ours) return;
     [NSApp unhideWithoutActivation];
-    [self.window orderFrontRegardless];
+    for (NSWindow *window in self.windows) [window orderFrontRegardless];
 }
 
 - (void)followParent {
@@ -108,38 +108,53 @@ static NSString *session_from(NSArray<NSHTTPCookie *> *cookies) {
         [center addObserver:self selector:@selector(stayWithParent) name:name object:nil];
 }
 
+- (WKWebView *)openWindow:(NSSize)size with:(WKWebViewConfiguration *)config {
+    NSRect frame = {NSZeroPoint, size};
+    WKWebView *web = [[WKWebView alloc] initWithFrame:frame configuration:config];
+    web.navigationDelegate = self;
+    web.UIDelegate = self;
+    NSWindowStyleMask style = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskResizable;
+    NSWindow *window = [[NSWindow alloc] initWithContentRect:frame styleMask:style backing:NSBackingStoreBuffered defer:NO];
+    window.releasedWhenClosed = NO;
+    window.title = @"Sign in to Deezer";
+    window.contentView = web;
+    window.delegate = self;
+    window.level = NSFloatingWindowLevel;
+    window.collectionBehavior = NSWindowCollectionBehaviorMoveToActiveSpace | NSWindowCollectionBehaviorFullScreenAuxiliary;
+    if (!self.windows) self.windows = [NSMutableArray array];
+    [self.windows addObject:window];
+    [window center];
+    [window makeKeyAndOrderFront:nil];
+    return web;
+}
+
+- (WKWebView *)openSignIn {
+    WKWebViewConfiguration *config = [WKWebViewConfiguration new];
+    config.websiteDataStore = [WKWebsiteDataStore nonPersistentDataStore];
+    config.applicationNameForUserAgent = @"Version/26.0 Safari/605.1.15";
+    [config.websiteDataStore.httpCookieStore addObserver:self];
+    return [self openWindow:kSize with:config];
+}
+
 - (void)applicationDidFinishLaunching:(NSNotification *)note {
     [self addMenu];
     [self leaveWithParent];
     [self followParent];
-    WKWebViewConfiguration *config = [WKWebViewConfiguration new];
-    config.websiteDataStore = [WKWebsiteDataStore nonPersistentDataStore];
-    config.applicationNameForUserAgent = @"Version/26.0 Safari/605.1.15";
-    NSRect frame = NSMakeRect(0, 0, 520, 720);
-    self.web = [[WKWebView alloc] initWithFrame:frame configuration:config];
-    self.web.navigationDelegate = self;
-    self.web.UIDelegate = self;
-    [config.websiteDataStore.httpCookieStore addObserver:self];
-    NSWindowStyleMask style = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskResizable;
-    self.window = [[NSWindow alloc] initWithContentRect:frame styleMask:style backing:NSBackingStoreBuffered defer:NO];
-    self.window.releasedWhenClosed = NO;
-    self.window.title = @"Sign in to Deezer";
-    self.window.contentView = self.web;
-    self.window.delegate = self;
-    self.window.level = NSFloatingWindowLevel;
-    self.window.collectionBehavior = NSWindowCollectionBehaviorMoveToActiveSpace | NSWindowCollectionBehaviorFullScreenAuxiliary;
-    [self.window center];
-    [self.window makeKeyAndOrderFront:nil];
+    WKWebView *web = [self openSignIn];
     [NSApp activateIgnoringOtherApps:YES];
-    [self.web loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:kStart]]];
+    [web loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:kStart]]];
 }
 
-- (void)windowWillClose:(NSNotification *)note { exit(1); }
+- (void)windowWillClose:(NSNotification *)note {
+    NSWindow *closing = note.object;
+    if (closing == self.windows.firstObject) exit(1);
+    dispatch_async(dispatch_get_main_queue(), ^{ [self.windows removeObject:closing]; });
+}
 
 - (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)app { exit(1); }
 
 - (void)webView:(WKWebView *)web didCommitNavigation:(WKNavigation *)nav {
-    self.window.subtitle = web.URL.host ?: @"";
+    web.window.subtitle = web.URL.host ?: @"";
 }
 
 - (void)lookIn:(WKHTTPCookieStore *)store {
@@ -159,13 +174,15 @@ static NSString *session_from(NSArray<NSHTTPCookie *> *cookies) {
 
 - (void)webView:(WKWebView *)web didFailProvisionalNavigation:(WKNavigation *)nav withError:(NSError *)error {
     if (error.code == NSURLErrorCancelled) return;
-    self.window.subtitle = error.localizedDescription;
+    web.window.subtitle = error.localizedDescription;
 }
 
 - (WKWebView *)webView:(WKWebView *)web createWebViewWithConfiguration:(WKWebViewConfiguration *)config forNavigationAction:(WKNavigationAction *)action windowFeatures:(WKWindowFeatures *)features {
-    [web loadRequest:action.request];
-    return nil;
+    NSSize size = NSMakeSize(features.width.doubleValue ?: kSize.width, features.height.doubleValue ?: kSize.height);
+    return [self openWindow:size with:config];
 }
+
+- (void)webViewDidClose:(WKWebView *)web { [web.window close]; }
 
 @end
 
