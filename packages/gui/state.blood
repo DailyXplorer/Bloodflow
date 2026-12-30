@@ -50,7 +50,7 @@ pub enum Msg {
     UpdateKept,
     Reload,
     Turn { key: str, to: f32 },
-    Slip { key: str, by: f32, most: f32 },
+    Slip { key: str, seen: f32, by: f32, most: f32 },
 }
 
 @derive(Copy, Eq)

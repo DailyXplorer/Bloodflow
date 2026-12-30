@@ -5,7 +5,6 @@ pub const MOODS: str = "moods"
 pub const FOUND: str = "find"
 priv const SONGS_DEEP: u64 = 4
 priv const TILES_DEEP: u64 = 3
-priv const GLIDE: f32 = 11.0
 
 @derive(Copy)
 pub struct Reel {
@@ -66,45 +65,41 @@ pub fn Reel.on_from(r: Reel, off: f32) -> f32 { std.f32.min(std.f32.floor(off + 
 
 pub fn State.slid_to(s: State, key: str) -> f32 { if s.slid.get_view(key) is .Some(x) { x.to_owned() } else { 0.0 } }
 
-pub fn State.slide_of(s: State, key: str, r: Reel) -> f32 {
-    let gap = if s.flow.reel == key { s.flow.gap } else { 0.0 }
-    std.f32.clamp(s.slid_to(key) + gap, 0.0, r.most())
+pub fn State.racks(s: State) -> u64 {
+    match s.core.page {
+        .Home => s.core.lib.shelves.len()
+        .Search => s.core.lib.found.len()
+        _ => 0
+    }
+}
+
+pub fn State.rack_key(s: State, i: u64) -> str { if s.core.page == .Search { "$FOUND$i" } else { "$i" } }
+
+pub fn State.slide_of(s: State, look: Covers, key: str, r: Reel) -> f32 {
+    std.f32.clamp(if s.flow.reel == key { look.reel_at.get() } else { s.slid_to(key) }, 0.0, r.most())
 }
 
 pub fn State.turn(mut s: State, key: str, to: f32) {
-    let left = if s.flow.reel == key { s.flow.gap } else { 0.0 }
-    s.flow.gap = s.slid_to(key) + left - to
     s.flow.reel = key.clone()
     s.slid.insert(key.clone(), to)
     s.slips += 1
 }
 
-pub fn State.slip(mut s: State, key: str, by: f32, most: f32) {
-    let left = if s.flow.reel == key { s.flow.gap } else { 0.0 }
-    s.slid.insert(key.clone(), std.f32.clamp(s.slid_to(key) + left + by, 0.0, most))
-    if s.flow.reel == key { s.flow.stop_reel() }
+pub fn State.slip(mut s: State, key: str, seen: f32, by: f32, most: f32) {
+    let from = if s.flow.reel == key { seen } else { s.slid_to(key) }
+    s.slid.insert(key.clone(), std.f32.clamp(from + by, 0.0, most))
+    if s.flow.reel == key { s.flow.reel = "" }
     s.slips += 1
 }
 
 pub fn State.unwind(mut s: State) {
     s.slid = Map.new()
-    s.flow.stop_reel()
+    s.flow.reel = ""
     s.slips += 1
 }
 
 pub fn State.unwind_found(mut s: State) {
     s.slid.retain({ key, _ => !key.starts_with(FOUND) })
-    if s.flow.reel.starts_with(FOUND) { s.flow.stop_reel() }
+    if s.flow.reel.starts_with(FOUND) { s.flow.reel = "" }
     s.slips += 1
-}
-
-pub fn Flow.stop_reel(mut f: Flow) {
-    f.reel = ""
-    f.gap = 0.0
-}
-
-pub fn Flow.glide(mut f: Flow, dt: f32) {
-    if f.reel.is_empty() { return }
-    f.gap *= std.f32.exp(0.0 - dt * GLIDE)
-    if f.gap.abs() < 0.003 { f.stop_reel() }
 }

@@ -1179,6 +1179,23 @@ test "the play button of a card shows exactly while the pointer is on it, also a
     }
 }
 
+test "the play button follows the cards that glide under a still pointer" {
+    provide { std.sys.Host } {
+        let b = Bench.open()
+        defer b.close()
+        b.state.off = b.state.main_most()
+        b.redraw()
+        let (x, y) = b.middle(card_at(2, 1).child("art"))
+        b.send(.Move { x, y })
+        for to in [2.0f32, 1.0, 3.0, 0.0] {
+            b.state.turn("2", to)
+            b.still()
+            assert(b.state.slid_to("2") == to && b.play_buttons_are_right(x, y))
+        }
+        assert(b.scene.rect_of(card_at(2, 1).child("art").child("p")) is .Some(_))
+    }
+}
+
 test "the player keeps being watched until a resumed song really plays" {
     let h = lanes.Heard { state: .Playing }
     h.follow(.SetPaused(true))
@@ -1246,9 +1263,8 @@ test "a row of the home page turns by its arrows, slides sideways under the fing
         let (x, y) = b.middle(rack_at(0).child("title").child("on"))
         b.click(x, y)
         assert(b.state.slid_to("0") == 2.0)
-        assert(b.state.flow.reel == "0" && b.state.flow.gap == -2.0)
-        rest(mut b.state)
-        assert(b.state.flow.reel.is_empty())
+        assert(b.state.flow.reel == "0" && b.state.flow.due_ns == 0)
+        b.still()
         b.click(x, y)
         assert(b.state.slid_to("0") == 2.0)
         let (left, _) = b.middle(rack_at(0).child("title").child("back"))
@@ -1260,6 +1276,44 @@ test "a row of the home page turns by its arrows, slides sideways under the fing
         assert(b.state.slid_to("0") == 2.0)
         b.send(.Wheel { x: 420.0, y: 440.0, dx: -9_999.0, dy: 0.0 })
         assert(b.state.slid_to("0") == 0.0)
+    }
+}
+
+priv fn Bench.moves(mut b: Bench, at: (Bench) -> f32) -> Vec<f32> {
+    let all = [at(b)]
+    for _ in 0u64..60 {
+        b.frame()
+        let now = at(b)
+        if now != all[all.len() - 1] { all.push(now) }
+    }
+    all
+}
+
+priv fn goes_one_way(all: Vec<f32>) -> bool {
+    let way = all[all.len() - 1] - all[0]
+    for i in 1..all.len() { if (all[i] - all[i - 1]) * way <= 0.0 { return false } }
+    all.len() > 8
+}
+
+priv fn cell_x(b: Bench) -> f32 { b.edge(rack_at(0).child("window").child("cells").index(2)).0 }
+
+test "a row of the home page glides with the screen, and a hand can catch it on the way" {
+    provide { std.sys.Host } {
+        let b = Bench.open()
+        defer b.close()
+        let start = cell_x(b)
+        b.press(rack_at(0).child("title").child("on"))
+        let step = (start - b.edge(rack_at(0).child("window")).0) / 2.0
+        let xs = b.moves(cell_x)
+        assert(goes_one_way(xs) && (xs[0] - start).abs() < 1.0)
+        assert((xs[xs.len() - 1] - start + step * 2.0).abs() < 1.0)
+        b.press(rack_at(0).child("title").child("back"))
+        for _ in 0u64..5 { b.frame() }
+        let way = cell_x(b)
+        assert(way > start - step * 1.9 && way < start - step * 0.1)
+        b.send(.Wheel { x: 420.0, y: 440.0, dx: 12.0, dy: 0.0 })
+        b.still()
+        assert((cell_x(b) - way + 12.0).abs() < 1.0)
     }
 }
 

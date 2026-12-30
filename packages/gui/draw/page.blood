@@ -27,6 +27,7 @@ priv fn draw_light(mut v: ui.View<Msg>, light: ui.Color, off: f32, deep: f32) {
 fn draw_main(mut v: ui.View<Msg>, look: Covers, s: State, sp: Spread) {
     let light = s.light(look)
     v.stack("main", ui.Box { w: px(sp.main), h: .Fill, style: v.style(ui.Style { bg: .Some(ink(BACK)), clip_children: true }) }) { v =>
+        glide_reels(mut v, look, s)
         draw_light(mut v, light, s.off, if s.core.page == .Home { 0.7 } else { 1.0 })
         v.row("hold", ui.Box { h: .Fill }) { v =>
             if v.begin_memo("sheet", s.sheet_stamp(look)) is .Some(g) {
@@ -43,7 +44,7 @@ fn draw_main(mut v: ui.View<Msg>, look: Covers, s: State, sp: Spread) {
 
 priv fn State.sheet_stamp(s: State, look: Covers) -> u64 {
     let waves = if look.main_waves.get() { s.flow.wave_stamp() } else { 0 }
-    stamp([s.stirs, look.rev, bits(s.off), bits(s.w), bits(s.h), bits(s.scale), bits(s.side_room()), s.flow.stamp(), s.slips, waves])
+    stamp([s.stirs, look.rev, bits(s.off), bits(s.w), bits(s.h), bits(s.scale), bits(s.side_room()), s.flow.stamp(), s.slips, bits(look.reel_at.get()), waves])
 }
 
 priv fn draw_blocks(mut v: ui.View<Msg>, look: Covers, s: State) {

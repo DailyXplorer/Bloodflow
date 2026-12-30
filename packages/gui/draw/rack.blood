@@ -16,24 +16,36 @@ fn turner(mut v: ui.View<Msg>, look: Covers, key: str, name: str, label: str, ab
     icon(mut v, look, key, name, label, g, if able { msg } else { .Nothing })
 }
 
-priv struct Rail { key: str, step: f32, most: f32 }
+priv struct Rail { key: str, step: f32, seen: f32, most: f32 }
 
-priv fn State.rail(s: State, i: u64) -> Rail {
+priv fn State.rail(s: State, look: Covers, i: u64) -> Rail {
     let shelf = s.shelf(i)
     let r = s.reel(shelf.shape, shelf.items.len())
-    Rail { key: if s.core.page == .Search { "$FOUND$i" } else { "$i" }, step: r.step(), most: r.most() }
+    let key = s.rack_key(i)
+    Rail { step: r.step(), seen: s.slide_of(look, key, r), most: r.most(), key }
 }
 
 priv fn Rail.roll(r: Rail, dx: f32, dy: f32) -> Msg {
-    if dx.abs() > dy.abs() { .Slip { key: r.key.clone(), by: dx / r.step, most: r.most } } else { .Scroll(dy) }
+    if dx.abs() > dy.abs() { .Slip { key: r.key.clone(), seen: r.seen, by: dx / r.step, most: r.most } } else { .Scroll(dy) }
+}
+
+priv const FINE: f32 = 20.0
+
+fn glide_reels(mut v: ui.View<Msg>, look: Covers, s: State) {
+    for i in 0..s.racks() {
+        let key = s.rack_key(i)
+        let turned = s.flow.reel == key
+        let at = v.spring("reel/$key", s.slid_to(key) * FINE, if turned { motion.REFLOW } else { AIM })
+        if turned { look.reel_at.set(at / FINE) }
+    }
 }
 
 fn draw_rack(mut v: ui.View<Msg>, look: Covers, s: State, i: u64) {
     let shelf = s.shelf(i)
     let r = s.reel(shelf.shape, shelf.items.len())
-    let rail = s.rail(i)
+    let rail = s.rail(look, i)
     let key = rail.key.clone()
-    let off = s.slide_of(key, r)
+    let off = rail.seen
     draw_rack_head(mut v, look, key, shelf, r, off)
     let first = std.f32.floor(off).to_u64()
     let end = std.num.min(std.f32.ceil(off).to_u64() + r.across, r.cols())
@@ -59,7 +71,7 @@ priv fn draw_cell(mut v: ui.View<Msg>, look: Covers, s: State, i: u64, r: Reel, 
     let (row, at) = place
     let x = s.shelf_thing(i, at)
     let spot = "rack/$i/${x.key}"
-    let rail = s.rail(i)
+    let rail = s.rail(look, i)
     match r.shape {
         .Cards => draw_card(mut v, look, s, row, x, r.cell_w, spot)
         .Songs => draw_song_cell(mut v, look, s, row, x, r.cell_w, spot, rail)
