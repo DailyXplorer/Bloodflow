@@ -52,36 +52,48 @@ priv fn sung_line(mut v: ui.View<Msg>, look: Covers, s: State, i: u64) -> f32 {
     std.f32.min(y + sung, s.sung_most()) - sung
 }
 
-priv fn note_seen(look: Covers, s: State, past: f32) {
-    look.words_seen.set(look.words_off.get() + past)
-    look.words_rolls.set(s.words.rolls)
-}
-
-priv fn first_verse(mut v: ui.View<Msg>, look: Covers, s: State) -> (u64, f32) {
-    let i = std.num.min(look.words_at.get().to_u64(), s.core.lyrics.lines.len() - 1)
-    let y = sung_line(mut v, look, s, i) - look.words_off.get()
-    while i > 0 && y > 0.0 {
-        i -= 1
-        y -= verse_height(mut v, s, i)
+priv fn verses_from(mut v: ui.View<Msg>, s: State, i: u64, y: f32) -> Span {
+    let (first, top) = (i, y)
+    while first > 0 && top > 0.0 {
+        first -= 1
+        top -= verse_height(mut v, s, first)
     }
-    let past = if i == 0 { std.f32.max(y - WORDS_TOP, 0.0) } else { 0.0 }
-    note_seen(look, s, past)
-    (i, y - past)
-}
-
-priv fn find_verses(mut v: ui.View<Msg>, look: Covers, s: State) -> Span {
-    let count = s.core.lyrics.lines.len()
-    let (first, top) = first_verse(mut v, look, s)
-    while first + 1 < count && top + verse_height(mut v, s, first) <= 0.0 {
+    while first + 1 < s.core.lyrics.lines.len() && top + verse_height(mut v, s, first) <= 0.0 {
         top += verse_height(mut v, s, first)
         first += 1
     }
-    let (end, y) = (first, top)
-    while end < count && y < s.words_h() {
-        y += verse_height(mut v, s, end)
-        end += 1
+    Span { first, end: first, top }
+}
+
+priv fn stop_at_top(mut span: Span) -> f32 {
+    let past = if span.first == 0 { std.f32.max(span.top - WORDS_TOP, 0.0) } else { 0.0 }
+    span.top -= past
+    past
+}
+
+priv fn end_verses(mut v: ui.View<Msg>, s: State, mut span: Span) -> f32 {
+    let y = span.top
+    span.end = span.first
+    while span.end < s.core.lyrics.lines.len() && y < s.words_h() {
+        y += verse_height(mut v, s, span.end)
+        span.end += 1
     }
-    Span { first, end, top }
+    std.f32.max(s.sung_most() - y, 0.0)
+}
+
+priv fn find_verses(mut v: ui.View<Msg>, look: Covers, s: State) -> Span {
+    let i = std.num.min(look.words_at.get().to_u64(), s.core.lyrics.lines.len() - 1)
+    let span = verses_from(mut v, s, i, sung_line(mut v, look, s, i) - look.words_off.get())
+    let past = stop_at_top(mut span)
+    let short = end_verses(mut v, s, mut span)
+    if short > 0.0 {
+        span = verses_from(mut v, s, span.first, span.top + short)
+        past += stop_at_top(mut span) - short
+        let _ = end_verses(mut v, s, mut span)
+    }
+    look.words_seen.set(look.words_off.get() + past)
+    look.words_rolls.set(s.words.rolls)
+    span
 }
 
 priv fn State.lit(s: State, look: Covers, i: u64) -> f32 {

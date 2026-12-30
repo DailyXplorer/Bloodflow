@@ -853,8 +853,6 @@ test "rolling the words by hand rests for a while and then comes back to the son
         assert(s.words.off == 120.0 && s.words.rolled_ns != 0)
         tick(mut s, 5_500, 15_500, mut cmds)
         assert(s.words.rolled_ns == 0)
-        on(mut s, .RightScroll(-99_999.0), mut cmds)
-        assert(s.words.off > -2_000.0)
     }
 }
 
@@ -959,6 +957,48 @@ test "words caught at the top on their way back to the start roll from the top" 
     }
 }
 
+test "words caught on their way to one of the last verses stay under the hand" {
+    provide { std.sys.Host } {
+        let b = singer()
+        defer b.close()
+        b.send(.Wheel { x: 1_100.0, y: 400.0, dy: 400.0 })
+        b.sings_verse(16)
+        for _ in 0u64..3 { b.frame() }
+        let was = verse_y(b, 15)
+        b.send(.Wheel { x: 1_100.0, y: 400.0, dy: 2.0 })
+        assert((verse_y(b, 15) - was + 2.0).abs() < 0.01)
+    }
+}
+
+test "rolling on to the last words stops with the last one at the reading line, without a gap to roll through" {
+    provide { std.sys.Host } {
+        let b = singer()
+        defer b.close()
+        let (last, line) = (b.state.core.lyrics.lines.len() - 1, 56.0 + b.state.sung_most())
+        b.send(.Wheel { x: 1_100.0, y: 400.0, dy: 9_999.0 })
+        let end = verse_y(b, last)
+        assert(end > 56.0 && end < line && b.state.words.off > 0.0)
+        b.send(.Wheel { x: 1_100.0, y: 400.0, dy: 9_999.0 })
+        assert((verse_y(b, last) - end).abs() < 0.01)
+        b.send(.Wheel { x: 1_100.0, y: 400.0, dy: -30.0 })
+        assert((verse_y(b, last) - end - 30.0).abs() < 0.01)
+    }
+}
+
+test "a song of a few words does not roll" {
+    provide { std.sys.Host } {
+        let b = singer()
+        defer b.close()
+        b.state.core.lyrics.lines = [b.state.core.lyrics.lines[i].clone() for i in 0u64..2]
+        b.state.core.lyrics.song_id = "short"
+        b.sings_at(2_000, 36_500)
+        for dy in [9_999.0f32, -9_999.0, 3.0] {
+            b.send(.Wheel { x: 1_100.0, y: 400.0, dy })
+            assert((verse_y(b, 0) - 56.0 - WORDS_TOP).abs() < 0.01)
+        }
+    }
+}
+
 test "words that were rolled open at their place again" {
     provide { std.sys.Host } {
         let b = singer()
@@ -1001,10 +1041,10 @@ test "rolling back to the first words stops at the top, without a gap to roll th
         demo_timed(mut b.state, "fixtures")
         b.state.core.play.status = .Playing
         b.sings_at(1_000, 36_500)
-        b.send(.Wheel { x: 1_100.0, y: 400.0, dy: -9_999.0 })
+        b.send(.Wheel { x: 1_100.0, y: 400.0, dy: -99_999.0 })
         assert((verse_y(b, 0) - 56.0 - WORDS_TOP).abs() < 0.01)
         b.send(.Wheel { x: 1_100.0, y: 400.0, dy: 30.0 })
-        assert((verse_y(b, 0) - 26.0 - WORDS_TOP).abs() < 0.01)
+        assert((verse_y(b, 0) - 26.0 - WORDS_TOP).abs() < 0.01 && b.state.words.off > -2_000.0)
     }
 }
 
@@ -1289,7 +1329,7 @@ test "the play button follows the cards that glide under a still pointer" {
         let (x, y) = b.middle(card_at(2, 1).child("art"))
         b.send(.Move { x, y })
         for to in [2.0f32, 1.0, 3.0, 0.0] {
-            b.state.turn("2", b.state.slide("2").hand, to)
+            b.state.turn("2", to)
             b.still()
             assert(b.state.slid_to("2") == to && b.play_buttons_are_right(x, y))
         }
@@ -1430,7 +1470,7 @@ test "a shelf goes on gliding while another one turns" {
         b.press(rack_at(0).child("title").child("back"))
         for _ in 0u64..4 { b.frame() }
         way = cell_x(b)
-        b.state.turn(MOODS, 0, 1.0)
+        b.state.turn(MOODS, 1.0)
         b.redraw()
         assert(cell_x(b) == way)
     }
@@ -1448,6 +1488,39 @@ test "the arrows leave from where the hand left a shelf" {
             b.press(rack_at(0).child("title").child("back"))
             assert(cell_x(b) == left && goes_one_way(b.moves(cell_x)))
         }
+    }
+}
+
+test "an arrow released in the image of a wheel makes the shelf glide" {
+    provide { std.sys.Host } {
+        let b = Bench.open()
+        defer b.close()
+        let (x, y) = b.middle(rack_at(0).child("title").child("on"))
+        b.send(.Move { x, y })
+        b.send(.Down { x, y })
+        b.pass(.Wheel { x: 420.0, y: 440.0, dx: 4.0, dy: 0.0 })
+        b.pass(.Up { x, y })
+        b.frame()
+        assert(goes_one_way(b.moves(cell_x)))
+    }
+}
+
+test "a shelf left at its end leaves it at once after the window grew" {
+    provide { std.sys.Host } {
+        let b = Bench.open()
+        defer b.close()
+        b.state.turn("1", 99.0)
+        b.redraw()
+        b.redraw_wide(1600.0)
+        b.still()
+        let shelf = b.state.shelf(1)
+        let end = b.state.reel(shelf.shape, shelf.items.len()).most()
+        let x = b.edge(card_at(1, end.to_u64())).0
+        assert(end > 0.0 && x > 0.0)
+        b.state.turn("1", 0.0)
+        b.redraw()
+        for _ in 0u64..2 { b.frame() }
+        assert(b.edge(card_at(1, end.to_u64())).0 > x)
     }
 }
 
@@ -1635,10 +1708,10 @@ test "a page rolled to its end stays within it when no shelves come and when the
 
 test "a new search opens its shelves from their start and leaves those of the home page" {
     let s = State { w: 1280.0, h: 820.0 }
-    s.turn("0", 0, 1.0)
+    s.turn("0", 1.0)
     ask_for(mut s, "moon")
     hear(mut s, .SearchFound { query: "moon", shelves: both_feeds(), fault: "" })
-    s.turn("find0", 0, 3.0)
+    s.turn("find0", 3.0)
     ask_for(mut s, "rain")
     hear(mut s, .SearchFound { query: "rain", shelves: both_feeds(), fault: "" })
     assert(s.slid_to("find0") == 0.0 && s.slid_to("0") == 1.0)

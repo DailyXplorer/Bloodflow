@@ -26,7 +26,7 @@ priv fn State.rail(s: State, i: u64, at: f32) -> Rail {
     Rail { key, reel, seen }
 }
 
-priv fn Rail.turn(r: Rail, to: f32) -> Msg { .Turn { key: r.key.clone(), hand: r.seen.hand, to } }
+priv fn Rail.turn(r: Rail, to: f32) -> Msg { .Turn { key: r.key.clone(), to } }
 
 priv fn Rail.roll(r: Rail, dx: f32, dy: f32) -> Msg {
     if dx.abs() > dy.abs() { .Slip { key: r.key.clone(), seen: r.seen, by: dx / r.reel.step(), most: r.reel.most() } } else { .Scroll(dy) }
@@ -37,9 +37,10 @@ priv const FINE: f32 = 20.0
 fn glide_reels(mut v: ui.View<Msg>, s: State) -> Vec<f32> {
     let reels: Vec<f32> = []
     for i in 0..s.racks() {
-        let key = s.rack_key(i)
+        let (key, shelf) = (s.rack_key(i), s.shelf(i))
         let x = s.slide(key)
-        reels.push(v.spring("reel/$key/${x.hand}", x.to * FINE, GLIDE) / FINE)
+        let to = std.f32.min(x.to, s.reel(shelf.shape, shelf.items.len()).most())
+        reels.push(v.spring("reel/$key/${x.hand}", to * FINE, GLIDE) / FINE)
     }
     reels
 }
