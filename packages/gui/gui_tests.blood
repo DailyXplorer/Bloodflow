@@ -63,6 +63,38 @@ test "a playlist opens from the library and a row in it plays from there" {
     }
 }
 
+priv fn Bench.rolls_library(mut b: Bench) -> bool {
+    for y in [40.0f32, 250.0, 420.0, 600.0, 640.0, 700.0] {
+        b.state.side_off = 0.0
+        b.redraw()
+        b.send(.Wheel { x: 30.0, y, dy: 40.0 })
+        if b.state.side_off != 40.0 { return false }
+    }
+    b.send(.Wheel { x: 30.0, y: 400.0, dy: 99_999.0 })
+    let last = side_id().child("lists").index(b.state.library_things().len() - 1)
+    let .Some(r) = b.scene.rect_of(last) else { return false }
+    r.y >= b.state.side_top() && r.y + r.h <= b.state.side_top() + b.state.side_view()
+}
+
+test "a long library rolls to its last list, signed in or not, wherever the pointer rests" {
+    provide { std.sys.Host } {
+        let b = Bench.open()
+        defer b.close()
+        b.state.core.lib.own = [core.Card { id: "PL$i", title: "List $i" } for i in 0u64..30]
+        assert(b.rolls_library())
+        b.state.update = .Current
+        b.state.core.account = .Out
+        assert(b.rolls_library())
+        b.state.core.account = .In
+        assert(b.rolls_library())
+        b.state.leaving = true
+        assert(b.rolls_library())
+        b.state.leaving = false
+        b.state.core.side_compact = true
+        assert(b.rolls_library())
+    }
+}
+
 test "the wheel rolls the page over a row, the library and the queue, and stops at their ends" {
     provide { std.sys.Host } {
         let b = Bench.open()
