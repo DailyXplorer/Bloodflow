@@ -457,6 +457,8 @@ test "the library list never hangs past its end once the sign-out question is go
     assert(!s.leaving && s.side_off == s.side_most())
 }
 
+priv fn update_id() -> ui.Id { side_id().child("update") }
+
 priv fn update_pill() -> ui.Id { update_id().child("pill") }
 
 priv fn Bench.hears(mut b: Bench, state: Upkeep, version: str) {

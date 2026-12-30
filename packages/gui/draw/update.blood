@@ -3,8 +3,6 @@ namespace gui
 priv const UPDATE_ABOVE: f32 = 12.0
 priv const UPDATE_BELOW: f32 = 4.0
 
-fn update_id() -> ui.Id { side_id().child("update") }
-
 priv fn update_style(s: State) -> ui.Style {
     if s.update_calls() { return strong() }
     if s.update_waits() { return ui.Style { radius: ROUND, bg: .Some(white(HOVER)), clip_children: true } }
