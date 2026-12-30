@@ -60,6 +60,7 @@ SIGN=(codesign --force --sign "$IDENTITY")
 "${SIGN[@]}" --identifier io.github.dailyxplorer.bloodflow.update "$BIN/bloodflow-update"
 "${SIGN[@]}" "$APP"
 codesign --verify --deep --strict "$APP"
+[[ "$("$BIN/bloodflow-gui" --help 2>&1 || true)" == usage:* ]] || fail "the packaged app does not start"
 
 ln -s /Applications "$STAGE/Applications"
 rm -f "$DMG"

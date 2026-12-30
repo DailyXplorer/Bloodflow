@@ -16,7 +16,7 @@ Package {
         macos: Link {
             c_sources: ["c/sink_macos.c"]
             c_flags: ["-I/opt/homebrew/include"]
-            libs: ["avformat", "avcodec", "avutil", "swresample"]
+            libs: ["avutil", "swresample", "avcodec", "avformat"]
             frameworks: ["AudioToolbox", "CoreAudio"]
             ld_flags: ["-pthread", "-L/opt/homebrew/lib", "-Wl,-rpath,/opt/homebrew/lib"]
         }
