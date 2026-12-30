@@ -62,18 +62,30 @@ def toolkit():
     return Gtk, WebKit2
 
 
+def host_of(web):
+    return urlsplit(web.get_uri() or "").hostname or ""
+
+
 def open_window(Gtk, web):
     window = Gtk.Window(title="Sign in to Deezer")
     window.set_default_size(520, 720)
     window.set_position(Gtk.WindowPosition.CENTER)
     window.set_keep_above(True)
-    bar = Gtk.HeaderBar(title="Sign in to Deezer", show_close_button=True)
+    bar = Gtk.HeaderBar(title="Sign in to Deezer", subtitle=host_of(web), show_close_button=True)
+    web.connect("notify::uri", lambda *_: bar.set_subtitle(host_of(web)))
     window.set_titlebar(bar)
     window.add(web)
-    window.connect("destroy", lambda *_: Gtk.main_quit())
     window.show_all()
     window.present()
-    return bar
+    return window
+
+
+def open_provider(Gtk, WebKit2, opener):
+    web = WebKit2.WebView.new_with_related_view(opener)
+    web.connect("create", lambda view, _: open_provider(Gtk, WebKit2, view))
+    web.connect("ready-to-show", lambda view: open_window(Gtk, view))
+    web.connect("close", lambda view: view.get_toplevel().destroy())
+    return web
 
 
 def ask_deezer():
@@ -81,7 +93,7 @@ def ask_deezer():
     ctypes.CDLL(None).prctl(1, signal.SIGTERM)
     context = WebKit2.WebContext.new_ephemeral()
     web = WebKit2.WebView.new_with_context(context)
-    bar = open_window(Gtk, web)
+    open_window(Gtk, web).connect("destroy", lambda *_: Gtk.main_quit())
     jar = context.get_cookie_manager()
     found = []
 
@@ -96,18 +108,13 @@ def ask_deezer():
         if not found:
             jar.get_cookies(SITE, None, got_cookies)
 
-    def load_changed(view, event):
-        bar.set_subtitle(urlsplit(view.get_uri() or "").hostname or "")
+    def load_changed(_, event):
         if event == WebKit2.LoadEvent.FINISHED:
             look()
 
-    def new_window(view, action):
-        view.load_request(action.get_request())
-        return None
-
     jar.connect("changed", look)
     web.connect("load-changed", load_changed)
-    web.connect("create", new_window)
+    web.connect("create", lambda view, _: open_provider(Gtk, WebKit2, view))
     web.load_uri(START)
     Gtk.main()
     return found[0] if found else None
