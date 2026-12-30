@@ -78,26 +78,3 @@ pub fn parse_page(raw: [u8], id: str, start: u64) -> Option<SongPage> {
     let .Some(at) = results(raw) else { return .None }
     read_page(at, id, start)
 }
-
-priv fn stamped_line(el: std.json.Cursor) -> Option<core.LyricLine> {
-    let text = read_str(el, "line").trim()
-    if text.is_empty() { return .None }
-    .Some(core.LyricLine { at_ms: read_count(el, "milliseconds"), text })
-}
-
-priv fn read_words(at: std.json.Cursor, song_id: str) -> Option<core.LyricsResult> {
-    let stamped = opt_list(at, "LYRICS_SYNC_JSON")
-    if opt_obj(at, "LYRICS_TEXT") is .None && stamped is .None { return .None }
-    let lines = if stamped is .Some(list) { read_rows<core.LyricLine>(list, stamped_line).found } else { [] }
-    let text = read_str(at, "LYRICS_TEXT")
-    let source = if lines.is_empty() && text.is_empty() { "none" } else { "deezer" }
-    .Some(core.LyricsResult { song_id: song_id.clone(), text, lines, source })
-}
-
-pub fn parse_lyrics(raw: [u8], song_id: str) -> Option<core.LyricsResult> {
-    if fault_in(raw) is .Some(fault) {
-        return if fault.code == "DATA_ERROR" { .Some(core.LyricsResult { song_id: song_id.clone(), source: "none" }) } else { .None }
-    }
-    let .Some(at) = results(raw) else { return .None }
-    read_words(at, song_id)
-}

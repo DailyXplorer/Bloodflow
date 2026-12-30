@@ -1,117 +1,85 @@
 {
- "error": [],
- "results": {
-  "LYRICS_ID": "2",
-  "LYRICS_TEXT": "♪\nRed light runs along the river\nEvery window holds a name\nI was waiting for the morning\nYou were walking through the rain and calling all the streets by name\nHold on, hold on\nThe night is only turning over\nHold on, hold on\nWe are closer than the sound\n♪\nPaper boats and broken radios\nSing it slower, sing it low\nAll the city lights are breathing\nIn a rhythm that we know\nHold on, hold on\nThe night is only turning over\nHold on, hold on\nWe are closer than the sound",
-  "LYRICS_SYNC_JSON": [
-   {
-    "lrc_timestamp": "[00:00.00]",
-    "milliseconds": "0",
-    "duration": "4000",
-    "line": "♪"
-   },
-   {
-    "lrc_timestamp": "[00:04.00]",
-    "milliseconds": "4000",
-    "duration": "4000",
-    "line": "Red light runs along the river"
-   },
-   {
-    "lrc_timestamp": "[00:08.00]",
-    "milliseconds": "8000",
-    "duration": "4000",
-    "line": "Every window holds a name"
-   },
-   {
-    "lrc_timestamp": "[00:12.00]",
-    "milliseconds": "12000",
-    "duration": "4000",
-    "line": "I was waiting for the morning"
-   },
-   {
-    "lrc_timestamp": "[00:16.00]",
-    "milliseconds": "16000",
-    "duration": "4000",
-    "line": "You were walking through the rain and calling all the streets by name"
-   },
-   {
-    "lrc_timestamp": "[00:20.00]",
-    "milliseconds": "20000",
-    "duration": "4000",
-    "line": "Hold on, hold on"
-   },
-   {
-    "lrc_timestamp": "[00:24.00]",
-    "milliseconds": "24000",
-    "duration": "4000",
-    "line": "The night is only turning over"
-   },
-   {
-    "lrc_timestamp": "[00:28.00]",
-    "milliseconds": "28000",
-    "duration": "4000",
-    "line": "Hold on, hold on"
-   },
-   {
-    "lrc_timestamp": "[00:32.00]",
-    "milliseconds": "32000",
-    "duration": "4000",
-    "line": "We are closer than the sound"
-   },
-   {
-    "lrc_timestamp": "[00:36.00]",
-    "milliseconds": "36000",
-    "duration": "4000",
-    "line": "♪"
-   },
-   {
-    "lrc_timestamp": "[00:40.00]",
-    "milliseconds": "40000",
-    "duration": "4000",
-    "line": "Paper boats and broken radios"
-   },
-   {
-    "lrc_timestamp": "[00:44.00]",
-    "milliseconds": "44000",
-    "duration": "4000",
-    "line": "Sing it slower, sing it low"
-   },
-   {
-    "lrc_timestamp": "[00:48.00]",
-    "milliseconds": "48000",
-    "duration": "4000",
-    "line": "All the city lights are breathing"
-   },
-   {
-    "lrc_timestamp": "[00:52.00]",
-    "milliseconds": "52000",
-    "duration": "4000",
-    "line": "In a rhythm that we know"
-   },
-   {
-    "lrc_timestamp": "[00:56.00]",
-    "milliseconds": "56000",
-    "duration": "4000",
-    "line": "Hold on, hold on"
-   },
-   {
-    "lrc_timestamp": "[01:00.00]",
-    "milliseconds": "60000",
-    "duration": "4000",
-    "line": "The night is only turning over"
-   },
-   {
-    "lrc_timestamp": "[01:04.00]",
-    "milliseconds": "64000",
-    "duration": "4000",
-    "line": "Hold on, hold on"
-   },
-   {
-    "lrc_timestamp": "[01:08.00]",
-    "milliseconds": "68000",
-    "duration": "4000",
-    "line": "We are closer than the sound"
+ "data": {
+  "track": {
+   "id": "2",
+   "lyrics": {
+    "id": "2",
+    "text": "♪\nRed light runs along the river\nEvery window holds a name\nI was waiting for the morning\nYou were walking through the rain and calling all the streets by name\nHold on, hold on\nThe night is only turning over\nHold on, hold on\nWe are closer than the sound\n♪\nPaper boats and broken radios\nSing it slower, sing it low\nAll the city lights are breathing\nIn a rhythm that we know\nHold on, hold on\nThe night is only turning over\nHold on, hold on\nWe are closer than the sound",
+    "synchronizedLines": [
+     {
+      "milliseconds": 0,
+      "line": "♪"
+     },
+     {
+      "milliseconds": 4000,
+      "line": "Red light runs along the river"
+     },
+     {
+      "milliseconds": 8000,
+      "line": "Every window holds a name"
+     },
+     {
+      "milliseconds": 12000,
+      "line": "I was waiting for the morning"
+     },
+     {
+      "milliseconds": 16000,
+      "line": "You were walking through the rain and calling all the streets by name"
+     },
+     {
+      "milliseconds": 20000,
+      "line": "Hold on, hold on"
+     },
+     {
+      "milliseconds": 24000,
+      "line": "The night is only turning over"
+     },
+     {
+      "milliseconds": 28000,
+      "line": "Hold on, hold on"
+     },
+     {
+      "milliseconds": 32000,
+      "line": "We are closer than the sound"
+     },
+     {
+      "milliseconds": 36000,
+      "line": "♪"
+     },
+     {
+      "milliseconds": 40000,
+      "line": "Paper boats and broken radios"
+     },
+     {
+      "milliseconds": 44000,
+      "line": "Sing it slower, sing it low"
+     },
+     {
+      "milliseconds": 48000,
+      "line": "All the city lights are breathing"
+     },
+     {
+      "milliseconds": 52000,
+      "line": "In a rhythm that we know"
+     },
+     {
+      "milliseconds": 56000,
+      "line": "Hold on, hold on"
+     },
+     {
+      "milliseconds": 60000,
+      "line": "The night is only turning over"
+     },
+     {
+      "milliseconds": 64000,
+      "line": "Hold on, hold on"
+     },
+     {
+      "milliseconds": 68000,
+      "line": "We are closer than the sound"
+     }
+    ]
    }
-  ]
+  }
  }
 }

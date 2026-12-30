@@ -57,6 +57,5 @@ pub fn Lanes.order(l: Lanes, move order: core.Order) { let _ = l.orders.try_send
 pub fn Lanes.session(l: Lanes, account: deezer.Account) {
     l.streams.session(account)
     let _ = l.fast.try_send(.Session(account.clone()))
-    let _ = l.words.try_send(.Session(account.clone()))
     let _ = l.library.try_send(.Session(account.clone()))
 }

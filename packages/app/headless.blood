@@ -31,9 +31,11 @@ priv fn replay_decode_wav(wav_path: str) -> u64 needs { audio.Native } {
 }
 
 priv fn stub_from(dir: str) needs { std.sys.Fs, http.ClientStubCtrl } {
-    for (method, name) in [("deezer.getUserData", "user"), ("song.getSearchTrackMix", "next"), ("song.getLyrics", "lyrics"), ("song.getData", "song")] {
+    for (method, name) in [("deezer.getUserData", "user"), ("song.getSearchTrackMix", "next"), ("song.getData", "song")] {
         http.ClientStubCtrl.on_post("/$method", 200, (try std.sys.Fs.read_text("$dir/$name.json")).ok() ?? "")
     }
+    http.ClientStubCtrl.on_get("/login/anonymous", 200, r#"{"jwt":"visitor"}"#)
+    http.ClientStubCtrl.on_post("/api", 200, (try std.sys.Fs.read_text("$dir/lyrics.json")).ok() ?? "")
     http.ClientStubCtrl.on_get("/search", 200, (try std.sys.Fs.read_text("$dir/search.json")).ok() ?? "")
 }
 
@@ -61,7 +63,7 @@ priv fn drive_stub_session(mut s: core.State) needs { http.Client } {
     let id = s.now_id()
     let tracks = (try deezer.fetch_next(mut account, id)).ok() ?? []
     core.on(mut s, .NextLoaded { song_id: id.clone(), tracks })
-    let result = (try deezer.fetch_lyrics(mut account, id)).ok() ?? core.LyricsResult {}
+    let result = (try deezer.fetch_lyrics(id)).ok() ?? core.LyricsResult {}
     core.on(mut s, .LyricsLoaded { result })
 }
 

@@ -15,7 +15,9 @@ priv fn asked(part: str) -> u64 needs { http.ClientStubCtrl } {
 priv const GUEST: str = r#"{"error":[],"results":{"checkForm":"t1","USER":{"USER_ID":0,"BLOG_NAME":"","OPTIONS":{"license_token":"g","web_hq":false,"web_lossless":false}}}}"#
 priv const FREE: str = r#"{"error":[],"results":{"checkForm":"t1","USER":{"USER_ID":"5","BLOG_NAME":"Al","OPTIONS":{"license_token":"f","web_hq":false,"web_lossless":false,"mobile_hq":false}}}}"#
 priv const STALE: str = r#"{"error":{"VALID_TOKEN_REQUIRED":"Invalid CSRF token"},"results":{}}"#
-priv const MISSING: str = r#"{"error":{"DATA_ERROR":"No lyrics id"},"results":{}}"#
+priv const WORDLESS: str = r#"{"data":{"track":{"id":"1","lyrics":null}}}"#
+priv const UNKNOWN: str = r#"{"errors":[{"type":"TrackNotFoundError","path":["track","lyrics"]}],"data":{"track":{"id":"1","lyrics":null}}}"#
+priv const NO_PASS: str = r#"{"errors":[{"type":"JwtTokenInvalidError","path":["track"]}],"data":{"track":null}}"#
 
 test "songs found in the open catalogue are read whole" {
     provide { std.sys.Host } {
@@ -72,8 +74,26 @@ test "lyrics come with their times, without them, or not at all" {
         assert timed.lines.len() == 18 && timed.lines[1].at_ms == 4_000 && timed.lines[1].text == "Red light runs along the river"
         let plain = parse_lyrics(sample("lyrics").view_of(), "s") ?? core.LyricsResult {}
         assert plain.lines.is_empty() && plain.text.starts_with("Paper lanterns on the water") && plain.source == "deezer"
-        assert (parse_lyrics(std.bytes.of_str(MISSING).view_of(), "s") ?? core.LyricsResult {}).source == "none"
-        assert parse_lyrics(std.bytes.of_str(r#"{"error":{"GATEWAY_ERROR":"gone"},"results":{}}"#).view_of(), "s") is .None
+        for raw in [WORDLESS, UNKNOWN] { assert (parse_lyrics(std.bytes.of_str(raw).view_of(), "s") ?? core.LyricsResult {}).source == "none" }
+        for raw in [NO_PASS, r#"{"data":{"track":{"id":"1"}}}"#, r#"{"data":{"track":{"id":"1","lyrics":{"id":"2"}}}}"#, "gone"] {
+            assert parse_lyrics(std.bytes.of_str(raw).view_of(), "s") is .None
+        }
+    }
+}
+
+test "lyrics are asked for with a visitor's pass, and never with the session" {
+    provide { std.sys.Host, http.Client.Stub(.empty()) } {
+        http.ClientStubCtrl.on_get("/login/anonymous", 200, r#"{"jwt":"visitor"}"#)
+        http.ClientStubCtrl.on_post("/api", 200, std.text.from_utf8_lossy(sample("lyrics_timed").view_of()))
+        assert fetch_lyrics("77")?.lines.len() == 18
+        let sent = http.ClientStubCtrl.requests()
+        assert sent.len() == 2 && sent[1].url == "https://pipe.deezer.com/api"
+        assert sent[1].headers.get("Authorization") == .Some("Bearer visitor") && sent[1].headers.get("Cookie") is .None
+        assert sent[1].body is .Json { data } && data.contains(r#""trackId":"77""#)
+    }
+    provide { std.sys.Host, http.Client.Stub(.empty()) } {
+        http.ClientStubCtrl.on_get("/login/anonymous", 200, r#"{"token":"moved"}"#)
+        assert (try fetch_lyrics("77")) is .Err(.Changed { .. }) && http.ClientStubCtrl.requests().len() == 1
     }
 }
 
@@ -110,11 +130,11 @@ test "a session that Deezer no longer knows is told apart from a missing network
 test "a stale token is renewed once and not for ever" {
     provide { std.sys.Host, http.Client.Stub(.empty()) } {
         say("deezer.getUserData", GUEST)
-        say("song.getLyrics", STALE)
+        say("song.getSearchTrackMix", STALE)
         provide { ByMethod } {
             let a = Account {}
-            assert (try fetch_lyrics(mut a, "1")) is .Err(.Account { .. })
-            assert asked("getUserData") == 2 && asked("getLyrics") == 2
+            assert (try fetch_next(mut a, "1")) is .Err(.Account { .. })
+            assert asked("getUserData") == 2 && asked("getSearchTrackMix") == 2
         }
     }
 }

@@ -8,9 +8,6 @@ priv const SHELF_SIZE: u64 = 100
 priv const SHELVES_MOST: u64 = 20
 
 @derive(std.Json)
-priv struct SongAsk { sng_id: str }
-
-@derive(std.Json)
 priv struct MixAsk { sng_id: str, start_with_input_track: bool = true }
 
 @derive(std.Json)
@@ -68,12 +65,6 @@ pub fn fetch_next(mut account: Account, song_id: str) -> Vec<core.Track> needs {
     let raw = account.call(Query { method: "song.getSearchTrackMix", body: std.json.encode(MixAsk { sng_id: song_id.clone() }) })?
     let .Some(page) = parse_page(raw.view_of(), "", 0) else { fail change_in(NEXT_PART) }
     page.tracks
-}
-
-pub fn fetch_lyrics(mut account: Account, song_id: str) -> core.LyricsResult needs { http.Client } fails { Error } {
-    let raw = account.call(Query { method: "song.getLyrics", body: std.json.encode(SongAsk { sng_id: song_id.clone() }) })?
-    let .Some(found) = parse_lyrics(raw.view_of(), song_id) else { fail change_in("the lyrics") }
-    found
 }
 
 priv fn fetch_page(mut account: Account, id: str, start: u64, q: Query) -> SongPage needs { http.Client } fails { Error } {

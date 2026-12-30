@@ -19,6 +19,11 @@ priv const RENAMED: str = r#"{"error":[],"results":{"renamed":{}}}"#
 
 priv fn say(method: str, body: str) needs { http.ClientStubCtrl } { http.ClientStubCtrl.on_post("/$method", 200, body) }
 
+priv fn sing(body: str) needs { http.ClientStubCtrl } {
+    http.ClientStubCtrl.on_get("/login/anonymous", 200, r#"{"jwt":"visitor"}"#)
+    http.ClientStubCtrl.on_post("/api", 200, body)
+}
+
 priv fn asked(part: str) -> u64 needs { http.ClientStubCtrl } {
     [r.url.clone() for r in http.ClientStubCtrl.requests() if r.url.contains(part)].len()
 }
@@ -30,25 +35,25 @@ priv fn warns_of(msg: core.Msg, part: str) -> bool { msg is .NetworkError { deta
 test "broken lyrics are told and leave the songs up next, a broken queue leaves the lyrics" {
     provide { std.sys.Host, http.Client.Stub(.empty()) } {
         say("deezer.getUserData", GUEST)
-        say("song.getLyrics", RENAMED)
+        sing(r#"{"data":{"track":{"id":"n1","renamed":{}}}}"#)
         say("song.getSearchTrackMix", sample("next"))
         provide { deezer.ByMethod } {
             let guest = deezer.Account {}
             assert run_next(mut guest, "n1")[0] is .NextLoaded { tracks, .. } && tracks.len() == 7
-            let words = run_lyrics(mut guest, "n1")
+            let words = run_lyrics("n1")
             assert words[0] is .LyricsLoaded { result } && result.source == "none"
             assert words.len() == 2 && warns_of(words[1], "lyrics")
         }
     }
     provide { std.sys.Host, http.Client.Stub(.empty()) } {
         say("deezer.getUserData", GUEST)
-        say("song.getLyrics", sample("lyrics"))
+        sing(sample("lyrics"))
         say("song.getSearchTrackMix", RENAMED)
         provide { deezer.ByMethod } {
             let guest = deezer.Account {}
             let news = run_next(mut guest, "n1")
             assert news.len() == 1 && warns_of(news[0], "up next")
-            assert run_lyrics(mut guest, "n1")[0] is .LyricsLoaded { result } && result.text.starts_with("Paper lanterns")
+            assert run_lyrics("n1")[0] is .LyricsLoaded { result } && result.text.starts_with("Paper lanterns")
         }
     }
 }

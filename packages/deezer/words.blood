@@ -1,0 +1,58 @@
+namespace deezer
+
+priv const VISITOR_URL: str = "https://auth.deezer.com/login/anonymous?jo=p&rto=c"
+priv const WORDS_URL: str = "https://pipe.deezer.com/api"
+priv const WORDS_ASK: str = r#"query GetLyrics($trackId: String!) { track(trackId: $trackId) { id lyrics { id text synchronizedLines { milliseconds line } } } }"#
+priv const WORDS_PART: str = "the lyrics"
+
+@derive(std.Json)
+priv struct WordsFor { trackId: str }
+
+@derive(std.Json)
+priv struct WordsAsk { operationName: str = "GetLyrics", query: str = WORDS_ASK, variables: WordsFor }
+
+priv fn stamped_line(el: std.json.Cursor) -> Option<core.LyricLine> {
+    let text = read_str(el, "line").trim()
+    if text.is_empty() { return .None }
+    .Some(core.LyricLine { at_ms: read_count(el, "milliseconds"), text })
+}
+
+priv fn read_words(at: std.json.Cursor, song_id: str) -> Option<core.LyricsResult> {
+    let stamped = opt_list(at, "synchronizedLines")
+    if opt_obj(at, "text") is .None && stamped is .None { return .None }
+    let lines = if stamped is .Some(list) { read_rows<core.LyricLine>(list, stamped_line).found } else { [] }
+    let text = read_str(at, "text")
+    let source = if lines.is_empty() && text.is_empty() { "none" } else { "deezer" }
+    .Some(core.LyricsResult { song_id: song_id.clone(), text, lines, source })
+}
+
+priv fn is_null(at: std.json.Cursor) -> bool { (try at.kind()).ok() == .Some(.Null) }
+
+pub fn parse_lyrics(raw: [u8], song_id: str) -> Option<core.LyricsResult> {
+    let .Some(root) = document(raw) else { return .None }
+    let .Some(song) = reach_in(root, "data.track") else { return .None }
+    let .Some(at) = (try song.field("lyrics")).ok() else { return .None }
+    if is_null(at) { return .Some(core.LyricsResult { song_id: song_id.clone(), source: "none" }) }
+    read_words(at, song_id)
+}
+
+priv fn visitor_pass() -> str needs { http.Client } fails { Error } {
+    let raw = fetch(VISITOR_URL)?
+    let .Some(root) = document(raw.view_of()) else { fail change_in(WORDS_PART) }
+    let pass = read_str(root, "jwt")
+    if pass.is_empty() { fail change_in(WORDS_PART) }
+    pass
+}
+
+priv fn words_request(pass: str, song_id: str) -> http.ClientRequest fails { http.InvalidHeader } {
+    let body = std.json.encode(WordsAsk { variables: WordsFor { trackId: song_id.clone() } })
+    dress(http.ClientRequest.post(WORDS_URL).with_json_body(body))?.with_header("Authorization", "Bearer $pass")?
+}
+
+pub fn fetch_lyrics(song_id: str) -> core.LyricsResult needs { http.Client } fails { Error } {
+    let pass = visitor_pass()?
+    let req = try { words_request(pass, song_id)? } catch { _ => fail Error.Http { detail: "invalid header" } }
+    let raw = run(req)?.body
+    let .Some(found) = parse_lyrics(raw.view_of(), song_id) else { fail change_in(WORDS_PART) }
+    found
+}

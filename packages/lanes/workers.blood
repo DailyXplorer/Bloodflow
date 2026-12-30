@@ -27,8 +27,8 @@ priv fn run_search(query: str) -> Vec<core.Msg> needs { http.Client } {
     }
 }
 
-priv fn run_lyrics(mut account: deezer.Account, id: str) -> Vec<core.Msg> needs { http.Client } {
-    match try deezer.fetch_lyrics(mut account, id) {
+priv fn run_lyrics(id: str) -> Vec<core.Msg> needs { http.Client } {
+    match try deezer.fetch_lyrics(id) {
         .Ok(result) => [.LyricsLoaded { result }]
         .Err(e) => with_warning(.LyricsLoaded { result: core.LyricsResult { song_id: id.clone(), source: "none" } }, e)
     }
@@ -48,22 +48,20 @@ pub fn stream_worker(dir: str, lane: deezer.StreamQueue, patient: bool, inbox: s
     }
 }
 
-priv fn newest_song(mut account: deezer.Account, waiting: Vec<Call>) -> str {
+priv fn newest_song(waiting: Vec<Call>) -> str {
     let wanted = ""
     for call in waiting {
-        if call is .Session(member) { account = member.clone() }
         if call is .Core(.FetchLyrics { song_id }) { wanted = song_id.clone() }
     }
     wanted
 }
 
 pub fn words_worker(l: Lanes) needs { http.Client, Front } {
-    let account = deezer.Account {}
     while (try l.words.recv()).ok() is .Some(first) {
         let waiting: Vec<Call> = [move first]
         let _ = l.words.drain(mut waiting)
-        let id = newest_song(mut account, waiting)
-        if !id.is_empty() { tell_all(run_lyrics(mut account, id), l.inbox) }
+        let id = newest_song(waiting)
+        if !id.is_empty() { tell_all(run_lyrics(id), l.inbox) }
     }
 }
 
