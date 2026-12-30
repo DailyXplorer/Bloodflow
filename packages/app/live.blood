@@ -99,6 +99,13 @@ priv fn check_next() -> Verdict needs { http.Client, std.sys.Stdio } {
     }
 }
 
+priv fn check_words() -> Verdict needs { http.Client, std.sys.Stdio } {
+    match try deezer.fetch_lyrics(LIVE_SONG) {
+        .Ok(words) => note_count("lyrics", words.lines.len())
+        .Err(e) => note("lyrics", judge(e), "$e")
+    }
+}
+
 priv fn check_player() -> Verdict needs { http.Client, std.sys.Fs, std.sys.Stdio } {
     match try deezer.player_key("") {
         .Ok(_) => note("player", .Good, "the web player still says how to open songs")
@@ -107,7 +114,7 @@ priv fn check_player() -> Verdict needs { http.Client, std.sys.Fs, std.sys.Stdio
 }
 
 pub fn run_live_check() -> u8 needs { std.sys.Host, std.os.Libc, http.Client, audio.Native, std.tasks.Tasks } {
-    let all = worst([check_home(), check_playing(), check_next(), check_player()])
+    let all = worst([check_home(), check_playing(), check_next(), check_words(), check_player()])
     let _ = write_line("live check: $all")
     all.code()
 }
