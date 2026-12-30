@@ -13,7 +13,7 @@ Bloodflow is six Blood packages. Both interfaces share the same core, so they be
 
 The bottom of the sidebar is the account section. As a guest it says **Guest** and has a **Sign in** button that opens Deezer's own page in a separate window. When Deezer has signed you in, the helper keeps the one cookie that says so (`arl`) in the Keychain on macOS and in the desktop's keyring on Linux (`macos/signin.m`, `linux/bloodflow-signin`). The app never sees your password. Signing in shows your own Deezer home, Flow, playlists, albums and loved songs, and the section then shows your photo and name, with a button that asks before it signs you out. In a family plan, the same section switches between the profiles that may be entered.
 
-While signed in, Liked Songs is your Deezer list and a heart likes or unlikes the song on your account. Hearts given while signed out stay in `library.json` and come back when you sign out. When Deezer no longer accepts the session, the app says so and goes on as a guest.
+While signed in, Liked Songs is your Deezer list and a heart likes or unlikes the song on your account. Hearts given while signed out stay in `library.json` and come back when you sign out. Songs can be added to and taken out of the playlists you own. A song taken out leaves the page at once and comes back in its place if Deezer refuses. When Deezer no longer accepts the session, the app says so and goes on as a guest.
 
 `Desk.resolve` decides what plays:
 

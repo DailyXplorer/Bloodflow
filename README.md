@@ -4,7 +4,7 @@
 
 > **This project started from someone else's work.** Bloodflow is a modified version of [Bloodym](https://github.com/gusquadri/bloodym), the YouTube Music player by Gustavo Quadri. DailyXplorer took it over to play Deezer instead. The original interface, core and most of the audio engine are Gustavo Quadri's.
 >
-> **The design has been redone since.** Colors, fonts, icons, buttons and the app icon are new. The layout, the pages and the shortcuts are unchanged.
+> **The design has been redone since.** Colors, fonts, icons, buttons and the app icon are new, and the player bar now stands beside a sidebar as tall as the window. The pages and the shortcuts are still Bloodym's.
 
 **Deezer without the browser.** A fast native player for Mac and Linux, with a desktop window, a terminal interface and its own audio engine.
 
@@ -13,6 +13,7 @@
 - **Fast.** The app is one native program. A skip silences the old song at once, and a jump inside a song asks only for the part it plays.
 - **An audio engine that keeps playing.** It rides out dropped connections and lost speakers, and carries on from where you last heard it.
 - **Your music, as you left it.** Sign in to get your own home page, Flow and its moods, playlists, albums and loved songs, in the quality your plan allows, up to FLAC.
+- **A menu on every song.** Three dots or a right click play it next, queue it, start a mix, like it, and add it to one of your playlists or take it out.
 - **Lyrics that follow the song**, in the side drawer or on a full Now Playing page.
 - **Built for the keyboard.** `⌘K` finds any song, playlist or command.
 - **At home on the Mac.** Media keys and macOS's Now Playing controls work, and your session stays in the Keychain.
@@ -147,7 +148,7 @@ In the desktop app, `⌘` on a Mac is `Ctrl` on Linux:
 | `+` / `-` / `m` | Volume ±5% / mute |
 | `s` / `r` | Shuffle / repeat |
 | `f` / `F` | Like current / selected track |
-| `a` | Add selected track to queue |
+| `a` / `A` | Add selected track to the end of the queue / play it next |
 | `1` / `3` | Home / Liked |
 | `P` / `Q` / `L` | Now Playing / Queue / Lyrics drawer |
 | `b` | Open or close the sidebar |
