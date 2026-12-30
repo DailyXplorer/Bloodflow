@@ -38,6 +38,9 @@ pub struct Page {
 pub struct Span { pub first: u64, pub end: u64, pub top: f32 }
 
 @derive(Copy)
+pub struct Sight { pub block: u64, pub y: f32 }
+
+@derive(Copy)
 pub struct Spread { pub side: f32, pub room: f32, pub main: f32, pub right: f32 }
 
 pub fn Page.blocks(p: Page) -> u64 { 3 + p.rows + p.racks.len() }
@@ -194,6 +197,24 @@ pub fn State.main_most(s: State) -> f32 {
 }
 
 pub fn State.rows(s: State) -> Vec<u32> { if s.core.page == .Home { [] } else { s.core.visible_tracks() } }
+
+pub fn State.sight(s: State) -> Option<Sight> {
+    if s.off <= 0.0 { return .None }
+    let page = s.page(s.rows().len())
+    let (block, y): (u64, f32) = (0, 0.0 - s.off)
+    while block + 1 < page.blocks() && y < TOP_H {
+        y += page.size(block)
+        block += 1
+    }
+    .Some(Sight { block, y })
+}
+
+pub fn State.hold_sight(mut s: State, x: Sight) {
+    let page = s.page(s.rows().len())
+    let top: f32 = 0.0
+    for i in 0..std.num.min(x.block, page.blocks()) { top += page.size(i) }
+    s.off = std.f32.clamp(std.f32.round(top - x.y), 0.0, std.f32.max(page.height() - s.main_h(), 0.0))
+}
 
 pub fn State.show_row(mut s: State, i: u64) {
     let page = s.page(s.rows().len())

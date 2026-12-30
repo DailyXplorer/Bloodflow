@@ -410,6 +410,8 @@ priv fn is_ask(m: Msg) -> bool { m is .Ask(_) | .AskSettled(_) | .AskNow | .Clea
 
 priv fn is_scroll(m: Msg) -> bool { m is .Scroll(_) | .SideScroll(_) | .RightScroll(_) | .Resized { .. } | .Slip { .. } }
 
+priv fn moves_page(m: Msg) -> bool { m is .Core(.ToggleSidebar) | .GripSide(_) | .LetSide(_) | .Resized { .. } }
+
 priv fn is_flow(m: Msg) -> bool { m is .GripSide(_) | .LetSide(_) | .Frame | .Verse || is_vein(m) }
 
 priv fn on_flow(mut s: State, move msg: Msg) {
@@ -440,9 +442,11 @@ fn route(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
 pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
     if !is_scroll(msg) && !is_flow(msg) { s.stirs += 1 }
     let was = s.core.toast.clone()
+    let sight = if moves_page(msg) { s.sight() } else { Option<Sight>.None }
     route(mut s, move msg, mut cmds)
     settle_toast(mut s, was, mut cmds)
     s.settle_side()
+    if sight is .Some(x) { s.hold_sight(x) }
     s.carry_on(mut cmds)
 }
 

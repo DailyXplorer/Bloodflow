@@ -761,6 +761,27 @@ test "the sidebar slides whole with the screen, and the page is laid out once fo
     }
 }
 
+test "what is read stays in place when the sidebar opens, closes or changes its width" {
+    provide { std.sys.Host } {
+        let b = Bench.open()
+        defer b.close()
+        hear(mut b.state, .HomeLoaded { mood: "", moods: [], shelves: lanes.home_from_fixture("fixtures").shelves.clone() })
+        on(mut b.state, .Go(.Home), mut ui.Cmds.new<Msg>())
+        on(mut b.state, .Scroll(420.0), mut ui.Cmds.new<Msg>())
+        b.redraw()
+        let seen = b.state.sight() ?? Sight { block: 0, y: 0.0 }
+        assert(seen.block > 1 && seen.y >= TOP_H)
+        for msg in [Msg.Core(.ToggleSidebar), Msg.Core(.ToggleSidebar), Msg.GripSide(400.0), Msg.LetSide(400.0), Msg.Resized { w: 1500.0, h: 820.0, scale: 1.0 }] {
+            on(mut b.state, msg.clone(), mut ui.Cmds.new<Msg>())
+            let now = b.state.sight() ?? Sight { block: 0, y: 0.0 }
+            assert(now.block == seen.block && (now.y - seen.y).abs() <= 3.0)
+        }
+        b.state.off = 0.0
+        on(mut b.state, .Core(.ToggleSidebar), mut ui.Cmds.new<Msg>())
+        assert(b.state.off == 0.0)
+    }
+}
+
 test "one click on the vein seeks there" {
     provide { std.sys.Host } {
         let b = Bench.open()
