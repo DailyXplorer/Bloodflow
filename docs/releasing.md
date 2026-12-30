@@ -1,25 +1,27 @@
 # Releasing
 
-Pushing a tag such as `v0.2.0` runs `.github/workflows/release.yml`. It builds `Bloodym.app` on a GitHub Mac, signs it with a Developer ID, has Apple notarize it, and attaches `Bloodym.dmg`, its checksum and the FFmpeg source code, which its license asks for, to a draft GitHub release. The tag sets the version number.
+Pushing a tag such as `v0.2.0` runs `.github/workflows/release.yml`. It builds `Bloodflow.dmg` on a GitHub Mac and a `.deb` for each kind of Linux computer, and attaches them to a draft GitHub release, with a checksum and the FFmpeg source code, which its license asks for. The tag sets the version number.
 
 ```sh
 git tag v0.2.0
 git push origin v0.2.0
 ```
 
-Before tagging, run `scripts/live-check` on your own connection: it plays a real song. `CODESIGN_IDENTITY="Developer ID Application" scripts/test-update` tries an update with your real signature.
+Before tagging, run `scripts/live-check`, then sign in and play a few whole songs, because no automatic check does that.
 
-Only people who can write to the repository see the draft. Download the image, try it, edit the notes, then publish:
+Only people who can write to the repository see the draft. Download the files, try them, edit the notes, then publish:
 
 ```sh
 gh release edit v0.2.0 --draft=false
 ```
 
-Publishing is what offers the update to everyone who has the Mac app. The release must be the latest one, not a pre-release, and must contain a file named `Bloodym.dmg`. The Linux app points to the release page once it holds `Bloodym-amd64.deb` or `Bloodym-arm64.deb`, whichever fits the computer, so publish only after the Linux jobs have added both. Keep the same Developer ID team and bundle identifier, because installed apps refuse an update from another signer.
+Publishing is what tells everyone who has the app about the new version, if the repository is public. The release must be the latest one, not a pre-release.
 
-## One-time setup
+## With or without an Apple certificate
 
-In the GitHub repository, open **Settings → Environments** and create an environment named `release`. Add yourself as a required reviewer and allow only `v*` tags to deploy, so that nobody else can start a signed build. Then add these environment secrets:
+Without a certificate, the Mac app is signed for no one in particular. macOS asks each person to allow it in **System Settings → Privacy & Security**, and the update button opens the download page.
+
+With a paid Apple developer account, the same workflow signs the app, has Apple notarize it, and installed apps then update themselves. Add these under **Settings → Secrets and variables → Actions**:
 
 | Secret | Value |
 | --- | --- |
@@ -29,7 +31,7 @@ In the GitHub repository, open **Settings → Environments** and create an envir
 | `NOTARY_KEY_ID` | The key ID in that file name |
 | `NOTARY_ISSUER` | The issuer ID shown above the keys in App Store Connect |
 
-Never commit any of these. Pull requests from forks cannot read them.
+Never commit any of these. Pull requests from forks cannot read them. Keep the same Developer ID team and bundle identifier, because installed apps refuse an update from another signer. `CODESIGN_IDENTITY="Developer ID Application" scripts/test-update` tries an update with your real signature.
 
 ## On your own Mac
 
@@ -40,4 +42,4 @@ NOTARY_ISSUER=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx \
 scripts/package-macos
 ```
 
-Without `NOTARY_KEY` the image is signed but not notarized. Without `CODESIGN_IDENTITY` it is signed for your own Mac only, and other Macs refuse to open it.
+Without `NOTARY_KEY` the image is signed but not notarized. Without `CODESIGN_IDENTITY` it is signed for no one in particular.

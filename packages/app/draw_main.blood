@@ -1,8 +1,8 @@
-namespace bloodym
+namespace bloodflow
 
 priv fn search_display(s: core.State) -> (str, tui.Color) {
     if s.query.is_empty() && !s.search_editing {
-        return ("Press / to search YouTube Music...", c_faint())
+        return ("Press / to search Deezer...", c_faint())
     }
     let text = if s.search_editing { "${s.query}█" } else { s.query.clone() }
     (text, c_text())
@@ -87,7 +87,7 @@ fn draw_card_row(mut v: tui.View<core.Msg>, card: core.Card, is_sel: bool) {
 }
 
 priv fn draw_empty_hint(mut v: tui.View<core.Msg>, s: core.State) {
-    let msg = if is_waiting(s) { "Fetching from YouTube Music…" } else { "No tracks here yet — press / to search" }
+    let msg = if is_waiting(s) { "Fetching from Deezer…" } else { "No tracks here yet — press / to search" }
     v.col(tui.Box { width: .Fill, height: .Fill, align: .Center, justify: .Center }) { mut v =>
         v.text(msg, tui.TextOptions { foreground: c_faint() })
     }

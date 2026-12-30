@@ -1,0 +1,196 @@
+namespace deezer
+
+priv const API: str = "https://api.deezer.com"
+priv const NEXT_PART: str = "up next"
+priv const PLAYLIST_PART: str = "this playlist"
+priv const PAGE_SIZE: u64 = 200
+priv const SHELF_SIZE: u64 = 100
+priv const SHELVES_MOST: u64 = 20
+
+@derive(std.Json)
+priv struct SongAsk { sng_id: str }
+
+@derive(std.Json)
+priv struct MixAsk { sng_id: str, start_with_input_track: bool = true }
+
+@derive(std.Json)
+priv struct PlaylistAsk { playlist_id: str, nb: u64 = PAGE_SIZE, start: u64 }
+
+@derive(std.Json)
+priv struct AlbumAsk { alb_id: str, nb: u64 = PAGE_SIZE, start: u64 }
+
+@derive(std.Json)
+priv struct ArtistAsk { art_id: str, nb: u64 = 100 }
+
+@derive(std.Json)
+priv struct FlowAsk { user_id: str, tuner: str }
+
+@derive(std.Json)
+priv struct SmartAsk { smarttracklist_id: str }
+
+@derive(std.Json)
+priv struct LikesAsk { user_id: str, nb: u64 = PAGE_SIZE, start: u64 }
+
+@derive(std.Json)
+priv struct ShelfAsk { user_id: str, tab: str, nb: u64 = SHELF_SIZE, index: u64 }
+
+@derive(std.Json)
+priv struct RateAsk { SNG_ID: str }
+
+fn open_url(path: str, query: str, limit: u64) -> str {
+    let url = "$API/$path?limit=$limit"
+    if query.is_empty() { return url }
+    url.push("&q=")
+    std.enc.push_percent(mut url, query, .Component)
+    url
+}
+
+fn fetch_open(url: str) -> Vec<u8> needs { http.Client } fails { Error } {
+    let raw = fetch(url)?
+    let .Some(root) = document(raw.view_of()) else { return raw }
+    let .Some(at) = opt_obj(root, "error") else { return raw }
+    if read_count(at, "code") == 4 { fail Error.Refused }
+    fail Error.Unplayable { detail: read_str(at, "message") }
+}
+
+pub fn search_songs(query: str) -> Vec<core.Track> needs { http.Client } fails { Error } {
+    let raw = fetch_open(open_url("search", query, 40))?
+    let .Some(tracks) = parse_open_songs(raw.view_of()) else { fail change_in("the search results") }
+    tracks
+}
+
+fn fetch_chart() -> Vec<core.Track> needs { http.Client } fails { Error } {
+    let raw = fetch_open(open_url("chart/0/tracks", "", 20))?
+    parse_open_songs(raw.view_of()) ?? []
+}
+
+pub fn fetch_next(mut account: Account, song_id: str) -> Vec<core.Track> needs { http.Client } fails { Error } {
+    let raw = account.call(Query { method: "song.getSearchTrackMix", body: std.json.encode(MixAsk { sng_id: song_id.clone() }) })?
+    let .Some(page) = parse_page(raw.view_of(), "", 0) else { fail change_in(NEXT_PART) }
+    page.tracks
+}
+
+pub fn fetch_lyrics(mut account: Account, song_id: str) -> core.LyricsResult needs { http.Client } fails { Error } {
+    let raw = account.call(Query { method: "song.getLyrics", body: std.json.encode(SongAsk { sng_id: song_id.clone() }) })?
+    let .Some(found) = parse_lyrics(raw.view_of(), song_id) else { fail change_in("the lyrics") }
+    found
+}
+
+priv fn fetch_page(mut account: Account, id: str, start: u64, q: Query) -> SongPage needs { http.Client } fails { Error } {
+    let raw = account.call(q)?
+    if fault_in(raw.view_of()) is .Some(fault) { fail Error.Unplayable { detail: fault.note.clone() } }
+    let .Some(page) = parse_page(raw.view_of(), id, start) else { fail change_in(PLAYLIST_PART) }
+    page
+}
+
+priv fn fetch_smart(mut account: Account, id: str) -> SongPage needs { http.Client } fails { Error } {
+    let raw = account.call(Query { method: "deezer.pageSmartTracklist", body: std.json.encode(SmartAsk { smarttracklist_id: id.clone() }) })?
+    let .Some(at) = results(raw.view_of()) else { fail change_in(PLAYLIST_PART) }
+    let .Some(songs) = opt_obj(at, "SONGS") else { fail change_in(PLAYLIST_PART) }
+    let .Some(page) = read_page(songs, "", 0) else { fail change_in(PLAYLIST_PART) }
+    SongPage { tracks: page.tracks }
+}
+
+priv fn whole(page: SongPage) -> SongPage { SongPage { tracks: page.tracks.clone() } }
+
+priv fn list_query(sort: str, id: str, start: u64) -> Query {
+    if sort == "album" { return Query { method: "song.getListByAlbum", body: std.json.encode(AlbumAsk { alb_id: id.clone(), start }) } }
+    if sort == "artist" { return Query { method: "artist.getTopTrack", body: std.json.encode(ArtistAsk { art_id: id.clone() }) } }
+    Query { method: "playlist.getSongs", body: std.json.encode(PlaylistAsk { playlist_id: id.clone(), start }) }
+}
+
+priv fn fetch_flow(mut account: Account, tuner: str) -> SongPage needs { http.Client } fails { Error } {
+    account.ready()?
+    let ask = FlowAsk { user_id: account.session.user_id.clone(), tuner: tuner.clone() }
+    whole(fetch_page(mut account, "", 0, Query { method: "radio.getUserRadio", body: std.json.encode(ask) })?)
+}
+
+priv fn fetch_list(mut account: Account, id: str, start: u64) -> SongPage needs { http.Client } fails { Error } {
+    if id == LOVED { return fetch_likes(mut account, "$LOVED@$start")? }
+    let parts = id.split(":")
+    if parts.len() != 2 { fail Error.Unplayable { detail: "unknown list" } }
+    match parts[0] {
+        "flow" => fetch_flow(mut account, parts[1])?
+        "smarttracklist" => fetch_smart(mut account, parts[1])?
+        "artist" => whole(fetch_page(mut account, id, start, list_query(parts[0], parts[1], start))?)
+        _ => fetch_page(mut account, id, start, list_query(parts[0], parts[1], start))?
+    }
+}
+
+priv fn start_in(next: str) -> u64 {
+    let parts = next.split("@")
+    if parts.len() == 2 { (try std.num.parse_u64(parts[1])).ok() ?? 0 } else { 0 }
+}
+
+pub fn fetch_mix(mut account: Account, id: str) -> SongPage needs { http.Client } fails { Error } { fetch_list(mut account, id, 0)? }
+
+pub fn fetch_more_songs(mut account: Account, next: str) -> SongPage needs { http.Client } fails { Error } {
+    fetch_list(mut account, next.split("@")[0], start_in(next))?
+}
+
+pub fn fetch_likes(mut account: Account, next: str) -> SongPage needs { http.Client } fails { Error } {
+    account.ready()?
+    let start = start_in(next)
+    let ask = LikesAsk { user_id: account.session.user_id.clone(), start }
+    fetch_page(mut account, LOVED, start, Query { method: "favorite_song.getList", body: std.json.encode(ask) })?
+}
+
+pub fn rate_song(mut account: Account, song_id: str, liked: bool) needs { http.Client } fails { Error } {
+    let method = if liked { "favorite_song.add" } else { "favorite_song.remove" }
+    let raw = account.call(Query { method, body: std.json.encode(RateAsk { SNG_ID: song_id.clone() }) })?
+    if fault_in(raw.view_of()) is .Some(fault) { fail Error.Http { detail: fault.note.clone() } }
+}
+
+pub fn report_play(mut account: Account, song_id: str) needs { http.Client } fails { Error } {
+    let _ = account.call(Query { method: "log.listen", body: "{\"next_media\":{\"media\":{\"id\":\"$song_id\",\"type\":\"song\"}}}" })?
+}
+
+priv fn read_playlist(el: std.json.Cursor) -> Option<core.Card> {
+    let id = read_id(el, "PLAYLIST_ID")
+    let title = read_str(el, "TITLE").trim()
+    if id.is_empty() || title.is_empty() { return .None }
+    let sort = read_str(el, "PICTURE_TYPE")
+    let cover_url = picture(if sort.is_empty() { "playlist" } else { sort }, read_str(el, "PLAYLIST_PICTURE"))
+    .Some(core.Card { id: "playlist:$id", title, by: count_label(read_count(el, "NB_SONG")), cover_url })
+}
+
+priv fn count_label(n: u64) -> str { if n == 1 { "1 song" } else { "$n songs" } }
+
+priv fn read_album(el: std.json.Cursor) -> Option<core.Card> {
+    let id = read_id(el, "ALB_ID")
+    let title = read_str(el, "ALB_TITLE").trim()
+    if id.is_empty() || title.is_empty() { return .None }
+    .Some(core.Card { id: "album:$id", title, by: read_str(el, "ART_NAME"), cover_url: picture("cover", read_str(el, "ALB_PICTURE")) })
+}
+
+pub fn parse_shelf(raw: [u8], tab: str) -> Option<(Vec<core.Card>, u64, u64)> {
+    let .Some(at) = results(raw) else { return .None }
+    let .Some(shelf) = reach_in(at, "TAB.$tab") else { return .None }
+    let .Some(list) = opt_list(shelf, "data") else { return .None }
+    let rows = read_rows<core.Card>(list, { el => if tab == "albums" { read_album(el) } else { read_playlist(el) } })
+    let (seen, total) = (rows.seen, read_count(shelf, "total"))
+    let .Some(cards) = Rows.settle<core.Card>(move rows) else { return .None }
+    .Some((cards, seen, total))
+}
+
+priv fn fetch_shelf(mut account: Account, tab: str) -> Vec<core.Card> needs { http.Client } fails { Error } {
+    let out: Vec<core.Card> = []
+    let index = 0u64
+    for _ in 0u64..SHELVES_MOST {
+        let ask = ShelfAsk { user_id: account.session.user_id.clone(), tab: tab.clone(), index }
+        let raw = account.call(Query { method: "deezer.pageProfile", body: std.json.encode(ask) })?
+        let .Some((cards, seen, total)) = parse_shelf(raw.view_of(), tab) else { fail change_in("your library") }
+        for c in cards { out.push(c.clone()) }
+        index += seen
+        if seen == 0 || index >= total { break }
+    }
+    out
+}
+
+pub fn fetch_library(mut account: Account) -> Vec<core.Card> needs { http.Client } fails { Error } {
+    account.ready()?
+    let loved = card_id("playlist", account.session.loved, "")
+    let out = [c.clone() for c in fetch_shelf(mut account, "playlists")? if c.id != loved]
+    for c in fetch_shelf(mut account, "albums")? { out.push(c.clone()) }
+    out
+}

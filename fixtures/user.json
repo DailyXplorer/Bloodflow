@@ -1,0 +1,19 @@
+{
+ "error": [],
+ "results": {
+  "checkForm": "sample-check",
+  "USER": {
+   "USER_ID": 1001,
+   "BLOG_NAME": "Sample Listener",
+   "USER_PICTURE": "",
+   "LOVEDTRACKS_ID": "7001",
+   "OPTIONS": {
+    "license_token": "sample-license",
+    "web_hq": true,
+    "web_lossless": true,
+    "mobile_hq": true,
+    "mobile_lossless": true
+   }
+  }
+ }
+}

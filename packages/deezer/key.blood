@@ -1,0 +1,69 @@
+namespace deezer
+
+priv const PLAYER_PAGE: str = "https://www.deezer.com/en/channels/explore"
+priv const PLAYER_CODE: str = "https://cdn-files.dzcdn.net/cache/js/app-web."
+priv const KEY_MARK: str = "7ebf40da848f4a0fb3cc56ddbe6c2d09"
+priv const HALF: u64 = 8
+
+pub fn is_player_key(key: str) -> bool { std.enc.hex_str(std.crypto.md5(key)) == KEY_MARK }
+
+priv fn read_half(part: str) -> Option<Vec<u8>> {
+    let cells = part.split("%5D")[0].split("%2C0x")
+    if cells.len() != HALF { return .None }
+    let out = (try std.enc.hex_decode_vec(std.text.join(cells, ""))).ok() ?? return .None
+    if out.len() == HALF { .Some(move out) } else { .None }
+}
+
+priv fn weave(a: [u8], b: [u8]) -> str {
+    let out: Vec<u8> = []
+    for i in 0..HALF {
+        out.push(a[HALF - 1 - i])
+        out.push(b[HALF - 1 - i])
+    }
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+pub fn find_key(code: str) -> str {
+    let halves: Vec<Vec<u8>> = []
+    for part in code.split("%5B0x") { if read_half(part) is .Some(half) { halves.push(move half) } }
+    for a in halves {
+        for b in halves {
+            let key = weave(a.view_of(), b.view_of())
+            if is_player_key(key) { return key }
+        }
+    }
+    ""
+}
+
+priv fn code_address(page: str) -> str {
+    let parts = page.split(PLAYER_CODE)
+    if parts.len() < 2 { return "" }
+    "$PLAYER_CODE${parts[1].split(".js")[0]}.js"
+}
+
+priv fn look_up_key() -> str needs { http.Client } fails { Error } {
+    let page = fetch(PLAYER_PAGE)?
+    let url = code_address(std.text.from_utf8_lossy(page.view_of()))
+    if url.is_empty() { return "" }
+    let code = fetch(url)?
+    find_key(std.text.from_utf8_lossy(code.view_of()))
+}
+
+pub fn player_key(dir: str) -> str needs { http.Client, std.sys.Fs } fails { Error } {
+    let kept = if dir.is_empty() { "" } else { (try std.sys.Fs.read_text("$dir/player")).ok() ?? "" }
+    if is_player_key(kept) { return kept }
+    let key = look_up_key()?
+    if key.is_empty() { fail change_in("the player") }
+    if !dir.is_empty() {
+        let _ = (try std.sys.Fs.make_dir_all(dir)).ok()
+        let _ = (try std.sys.Fs.write("$dir/player", std.bytes.of_str(key))).ok()
+    }
+    key
+}
+
+pub fn song_key(song_id: str, player: str) -> str {
+    let digest = std.enc.hex_str(std.crypto.md5(song_id))
+    let out: Vec<u8> = []
+    for i in 0u64..16 { out.push(digest.byte(i) ^ digest.byte(i + 16) ^ player.byte(i)) }
+    std.enc.hex_str(out.view_of())
+}

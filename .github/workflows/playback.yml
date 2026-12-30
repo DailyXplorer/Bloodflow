@@ -1,0 +1,28 @@
+name: Weekly playback check
+
+on:
+  schedule:
+    - cron: '17 9 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deezer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build the dev container
+        run: docker build -t bloodflow-dev .devcontainer
+      - name: Load the home page, search and play a preview
+        run: |
+          code=0
+          docker run --rm --user root -e HOME=/home/ubuntu -v "$PWD:/work" -w /work bloodflow-dev \
+            bash -c 'blood pkg fetch && scripts/live-check' || code=$?
+          if [ "$code" = 3 ]; then
+            echo "::warning::Deezer refused this GitHub machine, so playback was not checked today."
+            exit 0
+          fi
+          exit "$code"

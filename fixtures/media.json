@@ -1,0 +1,23 @@
+{
+ "data": [
+  {
+   "media": [
+    {
+     "media_type": "FULL",
+     "cipher": {
+      "type": "BF_CBC_STRIPE"
+     },
+     "format": "FLAC",
+     "sources": [
+      {
+       "url": "https://media.example.invalid/play",
+       "provider": "ak"
+      }
+     ],
+     "nbf": 1700000000,
+     "exp": 4100000000
+    }
+   ]
+  }
+ ]
+}

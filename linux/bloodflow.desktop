@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Bloodflow
+Comment=Deezer without the browser
+Exec=bloodflow-gui
+Icon=bloodflow
+Categories=AudioVideo;Audio;Player;
+StartupWMClass=bloodflow-gui

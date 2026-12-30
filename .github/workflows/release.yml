@@ -11,10 +11,24 @@ env:
   BLOOD_VERSION: 0.0.25
 
 jobs:
+  draft:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Open a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --draft --title "Bloodflow ${GITHUB_REF_NAME#v}" --verify-tag --generate-notes
+
   mac:
+    needs: draft
     runs-on: macos-26
-    environment: release
     timeout-minutes: 60
+    env:
+      HAS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install Blood
@@ -28,6 +42,7 @@ jobs:
           ln -sfn "$PWD"/out/ffmpeg/include/* /opt/homebrew/include/
           ln -sfn "$PWD"/out/ffmpeg/lib/lib* /opt/homebrew/lib/
       - name: Load the signing certificate and the notary key
+        if: env.HAS_CERTIFICATE == 'true'
         env:
           CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
           CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
@@ -47,30 +62,29 @@ jobs:
           security list-keychains -d user -s "$keychain" login.keychain-db
           rm "$RUNNER_TEMP/certificate.p12"
           echo "NOTARY_KEY=$RUNNER_TEMP/AuthKey_$NOTARY_KEY_ID.p8" >> "$GITHUB_ENV"
-      - name: Build, sign and notarize
+      - name: Build, and sign and notarize if there is a certificate
         env:
-          CODESIGN_IDENTITY: Developer ID Application
+          CODESIGN_IDENTITY: ${{ secrets.MACOS_CERTIFICATE != '' && 'Developer ID Application' || '-' }}
           NOTARY_ISSUER: ${{ secrets.NOTARY_ISSUER }}
         run: VERSION="${GITHUB_REF_NAME#v}" scripts/package-macos
       - name: Remove the signing files
-        if: always()
+        if: always() && env.HAS_CERTIFICATE == 'true'
         run: |
           security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
           rm -f "$RUNNER_TEMP"/AuthKey_*.p8 "$RUNNER_TEMP/certificate.p12"
-      - name: Draft the release
+      - name: Add it to the draft
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd out
-          shasum -a 256 Bloodym.dmg > Bloodym.dmg.sha256
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
-            gh release create "$GITHUB_REF_NAME" --draft --title "Bloodym ${GITHUB_REF_NAME#v}" --verify-tag --generate-notes
+          shasum -a 256 Bloodflow.dmg > Bloodflow.dmg.sha256
           [ "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft)" = true ]
-          gh release upload "$GITHUB_REF_NAME" Bloodym.dmg Bloodym.dmg.sha256 ffmpeg/ffmpeg-*.tar.xz --clobber
+          gh release upload "$GITHUB_REF_NAME" Bloodflow.dmg Bloodflow.dmg.sha256 ffmpeg/ffmpeg-*.tar.xz --clobber
 
   linux:
-    needs: mac
+    needs: draft
     strategy:
+      fail-fast: false
       matrix:
         machine: [ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.machine }}
@@ -78,10 +92,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build the dev container
-        run: docker build -t bloodym-dev .devcontainer
+        run: docker build -t bloodflow-dev .devcontainer
       - name: Build the package with our own FFmpeg
         run: |
-          docker run --rm --user root -e HOME=/home/ubuntu -e VERSION="${GITHUB_REF_NAME#v}" -v "$PWD:/work" -w /work bloodym-dev \
+          docker run --rm --user root -e HOME=/home/ubuntu -e VERSION="${GITHUB_REF_NAME#v}" -v "$PWD:/work" -w /work bloodflow-dev \
             bash -ec 'blood pkg fetch
               scripts/ffmpeg
               ln -sfn "$PWD"/out/ffmpeg/include/* /usr/local/include/
@@ -92,4 +106,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           [ "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft)" = true ]
-          gh release upload "$GITHUB_REF_NAME" out/Bloodym-*.deb --clobber
+          gh release upload "$GITHUB_REF_NAME" out/Bloodflow-*.deb --clobber

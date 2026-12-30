@@ -1,4 +1,4 @@
-namespace bloodym
+namespace bloodflow
 
 @derive(Copy, std.Json)
 pub struct ReplayReport {
@@ -9,13 +9,13 @@ pub struct ReplayReport {
     pub lyrics_len: u64 = 0
     pub rendered_bytes: u64 = 0
     pub frames_decoded: u64 = 0
-    pub stream_is_opus: bool = false
+    pub stream_is_whole: bool = false
 }
 
 pub fn seed_demo_state(dir: str) -> core.State needs { std.sys.Fs } {
     let s = core.State {}
     if (try std.sys.Fs.read("$dir/search.json")).ok() is .Some(raw) {
-        let songs = innertube.parse_search(raw.view_of()) ?? []
+        let songs = deezer.parse_open_songs(raw.view_of()) ?? []
         core.on(mut s, .HomeLoaded { mood: "", moods: [], shelves: [core.songs_feed("Quick Picks", songs)] })
     }
     s
@@ -30,40 +30,39 @@ priv fn replay_decode_wav(wav_path: str) -> u64 needs { audio.Native } {
     p.snapshot().frames_decoded
 }
 
-priv fn load_fixture_state(dir: str) -> (core.State, bool) needs { std.sys.Fs } {
-    let s = core.State {}
-    let search_txt = (try std.sys.Fs.read_text("$dir/search.json")).ok() ?? ""
-    let next_txt = (try std.sys.Fs.read_text("$dir/next.json")).ok() ?? ""
-    let lyrics_txt = (try std.sys.Fs.read_text("$dir/lyrics.json")).ok() ?? ""
-    let player_txt = (try std.sys.Fs.read_text("$dir/player.json")).ok() ?? ""
-    let is_opus = false
-    provide { http.Client.Stub(.empty()) } {
-        http.ClientStubCtrl.on_post("/youtubei/v1/search", 200, search_txt)
-        http.ClientStubCtrl.on_post("/youtubei/v1/next", 200, next_txt)
-        http.ClientStubCtrl.on_post("/youtubei/v1/browse", 200, lyrics_txt)
-        http.ClientStubCtrl.on_post("/youtubei/v1/player", 200, player_txt)
-        is_opus = drive_stub_session(mut s)
+priv fn stub_from(dir: str) needs { std.sys.Fs, http.ClientStubCtrl } {
+    for (method, name) in [("deezer.getUserData", "user"), ("song.getSearchTrackMix", "next"), ("song.getLyrics", "lyrics"), ("song.getData", "song")] {
+        http.ClientStubCtrl.on_post("/$method", 200, (try std.sys.Fs.read_text("$dir/$name.json")).ok() ?? "")
     }
-    (s, is_opus)
+    http.ClientStubCtrl.on_get("/search", 200, (try std.sys.Fs.read_text("$dir/search.json")).ok() ?? "")
 }
 
-priv fn drive_stub_session(mut s: core.State) -> bool needs { http.Client } {
+priv fn load_fixture_state(dir: str) -> (core.State, bool) needs { std.sys.Fs } {
+    let s = core.State {}
+    let whole = false
+    provide { http.Client.Stub(.empty()) } {
+        stub_from(dir)
+        provide { deezer.ByMethod } { drive_stub_session(mut s) }
+    }
+    if deezer.parse_offer(((try std.sys.Fs.read("$dir/song.json")).ok() ?? []).view_of()) is .Some(offer) {
+        let link = deezer.parse_link(((try std.sys.Fs.read("$dir/media.json")).ok() ?? []).view_of())
+        whole = link is .Served(found) && offer.sizes.contains(found.format)
+    }
+    (s, whole)
+}
+
+priv fn drive_stub_session(mut s: core.State) needs { http.Client } {
+    let account = deezer.Account.from_arl("sample")
     core.on(mut s, .SubmitSearch("velvet harbor"))
-    let songs = (try innertube.search_songs("velvet harbor")).ok() ?? []
+    let songs = (try deezer.search_songs("velvet harbor")).ok() ?? []
     core.on(mut s, .SearchLoaded { query: "velvet harbor", tracks: songs })
     core.on(mut s, .ActivateSelected)
     core.on(mut s, .ToggleLikeNow)
-    let vid = if s.current_track() is .Some(t) { t.id.clone() } else { "" }
-    let next = (try innertube.fetch_next(vid)).ok() ?? innertube.NextResult {}
-    core.on(mut s, .NextLoaded { video_id: vid.clone(), tracks: next.tracks })
-    let lyr = (try innertube.fetch_lyrics(vid)).ok() ?? core.LyricsResult {}
-    core.on(mut s, .LyricsLoaded { result: lyr })
-    if (try innertube.resolve_innertube("guest", vid)).ok() is .Some(info) {
-        let opus = info.mime.contains("opus")
-        core.on(mut s, .StreamResolved { track_idx: 0u32, video_id: vid, info })
-        return opus
-    }
-    false
+    let id = s.now_id()
+    let tracks = (try deezer.fetch_next(mut account, id)).ok() ?? []
+    core.on(mut s, .NextLoaded { song_id: id.clone(), tracks })
+    let result = (try deezer.fetch_lyrics(mut account, id)).ok() ?? core.LyricsResult {}
+    core.on(mut s, .LyricsLoaded { result })
 }
 
 priv fn render_once(s: core.State) -> u64 {
@@ -73,7 +72,7 @@ priv fn render_once(s: core.State) -> u64 {
 }
 
 pub fn run_replay(dir: str) -> ReplayReport needs { std.sys.Fs, audio.Native } {
-    let (s, is_opus) = load_fixture_state(dir)
+    let (s, whole) = load_fixture_state(dir)
     core.on(mut s, .AudioTick { take: s.play.take, status: .Playing, pos_ms: 90_000, dur_ms: 430_000 })
     let bytes = render_once(s)
     core.on(mut s, .OpenPalette)
@@ -88,7 +87,7 @@ pub fn run_replay(dir: str) -> ReplayReport needs { std.sys.Fs, audio.Native } {
         lyrics_len: s.lyrics.text.len()
         rendered_bytes: bytes
         frames_decoded: frames
-        stream_is_opus: is_opus
+        stream_is_whole: whole
     }
 }
 
@@ -115,7 +114,7 @@ pub fn run_growth_kb(dir: str, iters: u64) -> u64 needs { std.sys.Fs, audio.Nati
 }
 
 pub fn run_bench_iters(dir: str, iters: u64) -> ReplayReport needs { std.sys.Fs, audio.Native } {
-    let (s, is_opus) = load_fixture_state(dir)
+    let (s, whole) = load_fixture_state(dir)
     let app = tui.TestApp.new<core.Msg>(120, 36)
     let last_bytes: u64 = 0
     for i in 0..iters {
@@ -130,6 +129,6 @@ pub fn run_bench_iters(dir: str, iters: u64) -> ReplayReport needs { std.sys.Fs,
         lyrics_len: s.lyrics.text.len()
         rendered_bytes: last_bytes
         frames_decoded: frames
-        stream_is_opus: is_opus
+        stream_is_whole: whole
     }
 }

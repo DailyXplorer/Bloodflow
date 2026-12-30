@@ -1,0 +1,146 @@
+namespace deezer
+
+pub struct HomePage {
+    pub shelves: Vec<core.Feed> = []
+    pub moods: Vec<core.Mood> = []
+}
+
+priv const EXPLORE: str = "channels/explore"
+priv const FOR_YOU: str = "channels/foryou"
+priv const HOME_PART: str = "the home page"
+
+priv struct Reader { loved: str, member: bool }
+
+priv fn first_picture(item: std.json.Cursor) -> str {
+    let .Some(cur) = opt_list(item, "pictures") else { return "" }
+    let .Some(at) = (try cur.next_elem()).ok() ?? .None else { return "" }
+    picture(read_str(at, "type"), read_str(at, "md5"))
+}
+
+fn card_id(sort: str, id: str, loved: str) -> str {
+    if sort == "playlist" && !loved.is_empty() && id == loved { LOVED } else { "$sort:$id" }
+}
+
+priv fn Reader.card(r: Reader, item: std.json.Cursor, sort: str) -> Option<core.Pick> {
+    let id = read_id(item, "id")
+    let title = read_str(item, "title").trim()
+    if id.is_empty() || title.is_empty() { return .None }
+    let about = read_str(item, "description").trim()
+    let by = if about.is_empty() { read_str(item, "subtitle").trim() } else { about }
+    .Some(.Card(core.Card { id: card_id(sort, id, r.loved), by: if by == title { "" } else { by }, title, cover_url: first_picture(item) }))
+}
+
+priv fn song_pick(item: std.json.Cursor) -> Option<core.Pick> {
+    let .Some(data) = opt_obj(item, "data") else { return .None }
+    let .Some(song) = read_song(data) else { return .None }
+    .Some(.Song(song))
+}
+
+priv fn Reader.pick(r: Reader, item: std.json.Cursor) -> Option<core.Pick> {
+    let sort = read_str(item, "type")
+    match sort {
+        "track" | "song" => song_pick(item)
+        "playlist" | "album" | "artist" | "smarttracklist" => r.card(item, sort)
+        "flow" => if r.member { r.card(item, sort) } else { .None }
+        _ => .None
+    }
+}
+
+priv fn shape_of(picks: Vec<core.Pick>) -> core.Shape {
+    if picks[0] is .Song(_) { return .Songs }
+    if picks[0] is .Card(card) && card.id.starts_with("flow:") { .Dial } else { .Cards }
+}
+
+priv fn Reader.shelf(r: Reader, section: std.json.Cursor) -> Option<core.Feed> {
+    let .Some(cur) = opt_list(section, "items") else { return .None }
+    let picks: Vec<core.Pick> = []
+    while ((try cur.next_elem()).ok() ?? .None) is .Some(item) {
+        if r.pick(item) is .Some(pick) { picks.push(move pick) }
+    }
+    if picks.is_empty() { return .None }
+    .Some(core.Feed { title: read_str(section, "title").trim(), shape: shape_of(picks), picks })
+}
+
+pub fn parse_shelves(raw: [u8], loved: str, member: bool) -> Option<Vec<core.Feed>> {
+    let .Some(at) = results(raw) else { return .None }
+    let .Some(cur) = opt_list(at, "sections") else { return .None }
+    let reader = Reader { loved: loved.clone(), member }
+    let out: Vec<core.Feed> = []
+    while ((try cur.next_elem()).ok() ?? .None) is .Some(section) {
+        if reader.shelf(section) is .Some(feed) { out.push(move feed) }
+    }
+    .Some(move out)
+}
+
+priv fn read_mood(item: std.json.Cursor) -> Option<core.Mood> {
+    let name = read_str(item, "title").trim()
+    let target = read_str(item, "target")
+    if name.is_empty() || read_str(item, "type") != "channel" || !target.starts_with("/channels/") { return .None }
+    .Some(core.Mood { name, key: target[1..target.len()].clone() })
+}
+
+pub fn parse_moods(raw: [u8], member: bool) -> Vec<core.Mood> {
+    let .Some(at) = results(raw) else { return [] }
+    let .Some(cur) = opt_list(at, "sections") else { return [] }
+    let .Some(first) = (try cur.next_elem()).ok() ?? .None else { return [] }
+    let .Some(list) = opt_list(first, "items") else { return [] }
+    [m.clone() for m in read_rows<core.Mood>(list, read_mood).found if member || m.key != FOR_YOU]
+}
+
+priv fn page_ask(page: str) -> Query {
+    let all = r#"["album","artist","playlist","track","channel","flow","smarttracklist"]"#
+    let grids = ["grid", "grid-preview-one", "grid-preview-two", "horizontal-grid", "long-card-horizontal-grid", "large-card", "filterable-grid"]
+    let support = [ "\"$g\":$all" for g in grids]
+    let body = "{\"PAGE\":\"$page\",\"VERSION\":\"2.5\",\"SUPPORT\":{${std.text.join(support, ",")},\"horizontal-list\":[\"track\",\"song\"]},\"LANG\":\"en\",\"OPTIONS\":[]}"
+    Query { method: "page.get", body, page: true }
+}
+
+priv fn fetch_shelves(account: Account, page: str) -> Vec<core.Feed> needs { http.Client } fails { Error } {
+    let a = account.clone()
+    let raw = a.call(page_ask(page))?
+    let .Some(shelves) = parse_shelves(raw.view_of(), a.session.loved, a.signed_in()) else { fail change_in(HOME_PART) }
+    shelves
+}
+
+priv fn fetch_moods(account: Account) -> Vec<core.Mood> needs { http.Client } fails { Error } {
+    let a = account.clone()
+    let raw = a.call(page_ask(EXPLORE))?
+    parse_moods(raw.view_of(), a.signed_in())
+}
+
+priv fn has_songs(shelves: Vec<core.Feed>) -> bool {
+    for x in shelves { if x.shape == .Songs { return true } }
+    false
+}
+
+priv fn with_chart(shelves: Vec<core.Feed>, chart: Vec<core.Track>, at: u64) -> Vec<core.Feed> {
+    if chart.is_empty() || has_songs(shelves) { return shelves.clone() }
+    let out: Vec<core.Feed> = []
+    for i in 0..shelves.len() {
+        if i == at { out.push(core.songs_feed("Songs everyone plays", chart)) }
+        out.push(shelves[i].clone())
+    }
+    if out.len() == shelves.len() { out.push(core.songs_feed("Songs everyone plays", chart)) }
+    out
+}
+
+priv fn front_page(account: Account) -> HomePage needs { http.Client, std.tasks.Tasks } fails { Error } {
+    let page = HomePage {}
+    let shelves: Result<Vec<core.Feed>, Error> = .Err(.Cancelled)
+    scope {
+        let songs = fork { try fetch_chart() }
+        let moods = fork { try fetch_moods(account) }
+        shelves = try fetch_shelves(account, "home")
+        let chart = songs.join_ok().ok() ?? []
+        if shelves is .Ok(found) { page.shelves = with_chart(found, chart, if account.signed_in() { 1 } else { 0 }) }
+        page.moods = moods.join_ok().ok() ?? []
+    }
+    let _ = shelves?
+    page
+}
+
+pub fn fetch_home(mut account: Account, mood: str) -> HomePage needs { http.Client, std.tasks.Tasks } fails { Error } {
+    account.ready()?
+    if mood.is_empty() { return front_page(account)? }
+    HomePage { shelves: fetch_shelves(account, mood)? }
+}

@@ -1,4 +1,4 @@
-namespace bloodym
+namespace bloodflow
 
 pub fn c_back() -> tui.Color { tui.Color.hex(0x0a0708) }
 pub fn c_side() -> tui.Color { tui.Color.hex(0x070505) }

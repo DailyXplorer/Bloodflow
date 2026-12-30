@@ -1,0 +1,77 @@
+namespace deezer
+
+pub const RESOLVE_BUDGET_NS: u64 = 25_000_000_000
+priv const MOST_STAND_INS: u64 = 3
+
+pub struct Desk {
+    pub plan: core.Plan = .Unknown
+    pub dir: str = ""
+    pub patient: bool = false
+    account: Account = Account {}
+    player: str = ""
+}
+
+pub fn Desk.seat(mut d: Desk, account: Account) needs { http.Client, std.sys.Fs } {
+    d.account = account.clone()
+    d.plan = d.account.plan()
+    if d.patient && d.plan == .Premium { let _ = (try d.unlock()).ok() }
+}
+
+priv fn Desk.unlock(mut d: Desk) needs { http.Client, std.sys.Fs } fails { Error } {
+    if d.player.is_empty() { d.player = player_key(d.dir)? }
+}
+
+priv fn Desk.link(mut d: Desk, song_id: str) -> (Offer, Answer) needs { http.Client } fails { Error } {
+    let offer = d.account.fetch_offer(song_id)?
+    let answer = d.account.fetch_link(offer)?
+    if answer is .Served(_) | .Denied { code: NO_RIGHTS } { return (offer, answer) }
+    d.account.open()?
+    let again = d.account.fetch_offer(song_id)?
+    let last = d.account.fetch_link(again)?
+    (again, last)
+}
+
+priv fn Desk.whole_song(mut d: Desk, song_id: str) -> core.StreamInfo needs { http.Client, std.sys.Clock, std.sys.Fs } fails { Error } {
+    d.unlock()?
+    let id = song_id.clone()
+    for _ in 0u64..MOST_STAND_INS {
+        let (offer, answer) = d.link(id)?
+        if answer is .Served(link) { return offer.stream(link, d.player) }
+        if offer.fallback.is_empty() || offer.fallback == id { break }
+        id = offer.fallback.clone()
+    }
+    fail Error.Unplayable { detail: "no whole song" }
+}
+
+pub fn Desk.resolve(mut d: Desk, song_id: str) -> core.StreamInfo needs { http.Client, std.sys.Clock, std.sys.Fs } fails { Error } {
+    if d.account.signed_in() {
+        d.account.ready()?
+        d.plan = d.account.plan()
+    }
+    if d.plan != .Premium { return fetch_preview(song_id)? }
+    match try d.whole_song(song_id) {
+        .Ok(info) => info.clone()
+        .Err(.Unplayable { .. }) => fetch_preview(song_id)?
+        .Err(e) => fail e.clone()
+    }
+}
+
+pub fn Desk.resolve_with(mut d: Desk, song_id: str, stop: std.sync.WaitFlag, budget_ns: u64) -> core.StreamInfo needs { http.Client, std.sys.Clock, std.sys.Fs, std.tasks.Tasks } fails { Error } {
+    let found: Result<core.StreamInfo, Error> = .Err(.Cancelled)
+    let cut = false
+    scope {
+        let token = std.tasks.scope_token()
+        let watch = fork {
+            let _ = stop.wait_cancel(.Some(budget_ns))
+            token.cancel()
+        }
+        found = try d.resolve(song_id)
+        cut = std.tasks.scope_cancelled()
+        token.cancel()
+        let _ = watch.join()
+    }
+    if found is .Ok(info) { return info.clone() }
+    if stop.is_set() { fail Error.Cancelled }
+    if cut { fail Error.TimedOut }
+    found?
+}

@@ -1,697 +1,287 @@
 {
- "contents": {
-  "singleColumnMusicWatchNextResultsRenderer": {
-   "tabbedRenderer": {
-    "watchNextTabbedResultsRenderer": {
-     "tabs": [
-      {
-       "tabRenderer": {
-        "title": "Up next",
-        "content": {
-         "musicQueueRenderer": {
-          "content": {
-           "playlistPanelRenderer": {
-            "contents": [
-             {
-              "playlistPanelVideoRenderer": {
-               "videoId": "U5rLz5AZBIA",
-               "title": {
-                "runs": [
-                 {
-                  "text": "The Way I Are (feat. Keri Hilson & D.O.E.)"
-                 }
-                ]
-               },
-               "longBylineText": {
-                "runs": [
-                 {
-                  "text": "Timbaland"
-                 },
-                 {
-                  "text": " • "
-                 },
-                 {
-                  "text": "944M views"
-                 },
-                 {
-                  "text": " • "
-                 },
-                 {
-                  "text": "3.7M likes"
-                 }
-                ]
-               },
-               "lengthText": {
-                "runs": [
-                 {
-                  "text": "3:32"
-                 }
-                ]
-               },
-               "thumbnail": {
-                "thumbnails": [
-                 {
-                  "url": "https://i.ytimg.com/vi/U5rLz5AZBIA/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3lELAm4lRaxwIaHYBgrAA9ZWsYQCw",
-                  "width": 853,
-                  "height": 479
-                 }
-                ]
-               }
-              }
-             },
-             {
-              "playlistPanelVideoRenderer": {
-               "videoId": "EPo5wWmKEaI",
-               "title": {
-                "runs": [
-                 {
-                  "text": "Give Me Everything (feat. Ne-Yo, Afrojack & Nayer)"
-                 }
-                ]
-               },
-               "longBylineText": {
-                "runs": [
-                 {
-                  "text": "Pitbull"
-                 },
-                 {
-                  "text": " • "
-                 },
-                 {
-                  "text": "1.4B views"
-                 },
-                 {
-                  "text": " • "
-                 },
-                 {
-                  "text": "5.8M likes"
-                 }
-                ]
-               },
-               "lengthText": {
-                "runs": [
-                 {
-                  "text": "4:27"
-                 }
-                ]
-               },
-               "thumbnail": {
-                "thumbnails": [
-                 {
-                  "url": "https://i.ytimg.com/vi/EPo5wWmKEaI/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3kS4kY5kOw7fqjQT4A3GNG9OGZ7Qw",
-                  "width": 853,
-                  "height": 479
-                 }
-                ]
-               }
-              }
-             },
-             {
-              "playlistPanelVideoRenderer": {
-               "videoId": "kYtGl1dX5qI",
-               "title": {
-                "runs": [
-                 {
-                  "text": "Scream & Shout (feat. Britney Spears)"
-                 }
-                ]
-               },
-               "longBylineText": {
-                "runs": [
-                 {
-                  "text": "will.i.am"
-                 },
-                 {
-                  "text": " • "
-                 },
-                 {
-                  "text": "1.2B views"
-                 },
-                 {
-                  "text": " • "
-                 },
-                 {
-                  "text": "5.5M likes"
-                 }
-                ]
-               },
-               "lengthText": {
-                "runs": [
-                 {
-                  "text": "4:52"
-                 }
-                ]
-               },
-               "thumbnail": {
-                "thumbnails": [
-                 {
-                  "url": "https://i.ytimg.com/vi/kYtGl1dX5qI/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3mPtUjLfCrpzAb_StzOZBptxXbCbQ",
-                  "width": 853,
-                  "height": 479
-                 }
-                ]
-               }
-              }
-             },
-             {
-              "playlistPanelVideoRenderer": {
-               "videoId": "vk6014HuxcE",
-               "title": {
-                "runs": [
-                 {
-                  "text": "Empire State Of Mind (feat. Alicia Keys)"
-                 }
-                ]
-               },
-               "longBylineText": {
-                "runs": [
-                 {
-                  "text": "JAŸ-Z"
-                 },
-                 {
-                  "text": " • "
-                 },
-                 {
-                  "text": "567M views"
-                 },
-                 {
-                  "text": " • "
-                 },
-                 {
-                  "text": "3.2M likes"
-                 }
-                ]
-               },
-               "lengthText": {
-                "runs": [
-                 {
-                  "text": "4:42"
-                 }
-                ]
-               },
-               "thumbnail": {
-                "thumbnails": [
-                 {
-                  "url": "https://i.ytimg.com/vi/vk6014HuxcE/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3np6bCwfdlk4TCm9LQRlIIfCA_pNg",
-                  "width": 853,
-                  "height": 479
-                 }
-                ]
-               }
-              }
-             },
-             {
-              "playlistPanelVideoRenderer": {
-               "videoId": "uSD4vsh1zDA",
-               "title": {
-                "runs": [
-                 {
-                  "text": "I Gotta Feeling"
-                 }
-                ]
-               },
-               "longBylineText": {
-                "runs": [
-                 {
-                  "text": "The Black Eyed Peas"
-                 },
-                 {
-                  "text": " • "
-                 },
-                 {
-                  "text": "1B views"
-                 },
-                 {
-                  "text": " • "
-                 },
-                 {
-                  "text": "5.2M likes"
-                 }
-                ]
-               },
-               "lengthText": {
-                "runs": [
-                 {
-                  "text": "4:52"
-                 }
-                ]
-               },
-               "thumbnail": {
-                "thumbnails": [
-                 {
-                  "url": "https://i.ytimg.com/vi/uSD4vsh1zDA/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3n6pD_8zy9XXsvc-x9TIkXEjr82aQ",
-                  "width": 853,
-                  "height": 479
-                 }
-                ]
-               }
-              }
-             },
-             {
-              "playlistPanelVideoRenderer": {
-               "videoId": "iP6XpLQM2Cs",
-               "title": {
-                "runs": [
-                 {
-                  "text": "TiK ToK"
-                 }
-                ]
-               },
-               "longBylineText": {
-                "runs": [
-                 {
-                  "text": "Ke$ha"
-                 },
-                 {
-                  "text": " • "
-                 },
-                 {
-                  "text": "777M views"
-                 },
-                 {
-                  "text": " • "
-                 },
-                 {
-                  "text": "5.3M likes"
-                 }
-                ]
-               },
-               "lengthText": {
-                "runs": [
-                 {
-                  "text": "3:36"
-                 }
-                ]
-               },
-               "thumbnail": {
-                "thumbnails": [
-                 {
-                  "url": "https://i.ytimg.com/vi/iP6XpLQM2Cs/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3ksB7VySDye9Uqaa4eDAB9lZSenHw",
-                  "width": 853,
-                  "height": 479
-                 }
-                ]
-               }
-              }
-             },
-             {
-              "playlistPanelVideoRenderer": {
-               "videoId": "eJO5HU_7_1w",
-               "title": {
-                "runs": [
-                 {
-                  "text": "The Real Slim Shady (Official Video - Clean Version)"
-                 }
-                ]
-               },
-               "longBylineText": {
-                "runs": [
-                 {
-                  "text": "Eminem"
-                 },
-                 {
-                  "text": " • "
-                 },
-                 {
-                  "text": "1.2B views"
-                 },
-                 {
-                  "text": " • "
-                 },
-                 {
-                  "text": "9.2M likes"
-                 }
-                ]
-               },
-               "lengthText": {
-                "runs": [
-                 {
-                  "text": "4:29"
-                 }
-                ]
-               },
-               "thumbnail": {
-                "thumbnails": [
-                 {
-                  "url": "https://i.ytimg.com/vi/eJO5HU_7_1w/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3kVYvZxhItVxlYk6t0JqKfEseyVfw",
-                  "width": 853,
-                  "height": 479
-                 }
-                ]
-               }
-              }
-             },
-             {
-              "playlistPanelVideoRenderer": {
-               "videoId": "fRh_vgS2dFE",
-               "title": {
-                "runs": [
-                 {
-                  "text": "Sorry"
-                 }
-                ]
-               },
-               "longBylineText": {
-                "runs": [
-                 {
-                  "text": "Justin Bieber"
-                 },
-                 {
-                  "text": " • "
-                 },
-                 {
-                  "text": "4.2B views"
-                 },
-                 {
-                  "text": " • "
-                 },
-                 {
-                  "text": "17M likes"
-                 }
-                ]
-               },
-               "lengthText": {
-                "runs": [
-                 {
-                  "text": "3:26"
-                 }
-                ]
-               },
-               "thumbnail": {
-                "thumbnails": [
-                 {
-                  "url": "https://i.ytimg.com/vi/fRh_vgS2dFE/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3nzQqItk_gn9Vrkd4dkskNCL3EIxQ",
-                  "width": 853,
-                  "height": 479
-                 }
-                ]
-               }
-              }
-             },
-             {
-              "playlistPanelVideoRenderer": {
-               "videoId": "HMUDVMiITOU",
-               "title": {
-                "runs": [
-                 {
-                  "text": "Turn Down for What"
-                 }
-                ]
-               },
-               "longBylineText": {
-                "runs": [
-                 {
-                  "text": "DJ Snake"
-                 },
-                 {
-                  "text": " & "
-                 },
-                 {
-                  "text": "Lil Jon"
-                 },
-                 {
-                  "text": " • "
-                 },
-                 {
-                  "text": "1.2B views"
-                 },
-                 {
-                  "text": " • "
-                 },
-                 {
-                  "text": "11M likes"
-                 }
-                ]
-               },
-               "lengthText": {
-                "runs": [
-                 {
-                  "text": "3:37"
-                 }
-                ]
-               },
-               "thumbnail": {
-                "thumbnails": [
-                 {
-                  "url": "https://i.ytimg.com/vi/HMUDVMiITOU/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3lWJmJ-297fjyAG81ryZwquZt4W2A",
-                  "width": 853,
-                  "height": 479
-                 }
-                ]
-               }
-              }
-             },
-             {
-              "playlistPanelVideoRenderer": {
-               "videoId": "CD-E-LDc384",
-               "title": {
-                "runs": [
-                 {
-                  "text": "Enter Sandman (Live with the SFSO)"
-                 }
-                ]
-               },
-               "longBylineText": {
-                "runs": [
-                 {
-                  "text": "Metallica"
-                 },
-                 {
-                  "text": " • "
-                 },
-                 {
-                  "text": "840M views"
-                 },
-                 {
-                  "text": " • "
-                 },
-                 {
-                  "text": "4.1M likes"
-                 }
-                ]
-               },
-               "lengthText": {
-                "runs": [
-                 {
-                  "text": "5:31"
-                 }
-                ]
-               },
-               "thumbnail": {
-                "thumbnails": [
-                 {
-                  "url": "https://i.ytimg.com/vi/CD-E-LDc384/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3lmQK0XN0FlevcsTfSsWFQLqr-DNA",
-                  "width": 853,
-                  "height": 479
-                 }
-                ]
-               }
-              }
-             },
-             {
-              "playlistPanelVideoRenderer": {
-               "videoId": "9bZkp7q19f0",
-               "title": {
-                "runs": [
-                 {
-                  "text": "Gangnam Style"
-                 }
-                ]
-               },
-               "longBylineText": {
-                "runs": [
-                 {
-                  "text": "Psy"
-                 },
-                 {
-                  "text": " • "
-                 },
-                 {
-                  "text": "6.1B views"
-                 },
-                 {
-                  "text": " • "
-                 },
-                 {
-                  "text": "32M likes"
-                 }
-                ]
-               },
-               "lengthText": {
-                "runs": [
-                 {
-                  "text": "4:13"
-                 }
-                ]
-               },
-               "thumbnail": {
-                "thumbnails": [
-                 {
-                  "url": "https://i.ytimg.com/vi/9bZkp7q19f0/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3kSBB7UG5USz9pjNDRGNv5naGO80g",
-                  "width": 853,
-                  "height": 479
-                 }
-                ]
-               }
-              }
-             },
-             {
-              "playlistPanelVideoRenderer": {
-               "videoId": "kOkQ4T5WO9E",
-               "title": {
-                "runs": [
-                 {
-                  "text": "This Is What You Came For"
-                 }
-                ]
-               },
-               "longBylineText": {
-                "runs": [
-                 {
-                  "text": "Calvin Harris"
-                 },
-                 {
-                  "text": " & "
-                 },
-                 {
-                  "text": "Rihanna"
-                 },
-                 {
-                  "text": " • "
-                 },
-                 {
-                  "text": "2.9B views"
-                 },
-                 {
-                  "text": " • "
-                 },
-                 {
-                  "text": "11M likes"
-                 }
-                ]
-               },
-               "lengthText": {
-                "runs": [
-                 {
-                  "text": "4:00"
-                 }
-                ]
-               },
-               "thumbnail": {
-                "thumbnails": [
-                 {
-                  "url": "https://i.ytimg.com/vi/kOkQ4T5WO9E/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3loJQMON_fKmKlfIUb3WDdaKz4Ahg",
-                  "width": 853,
-                  "height": 479
-                 }
-                ]
-               }
-              }
-             },
-             {
-              "playlistPanelVideoRenderer": {
-               "videoId": "0HDdjwpPM3Y",
-               "title": {
-                "runs": [
-                 {
-                  "text": "Bang Bang"
-                 }
-                ]
-               },
-               "longBylineText": {
-                "runs": [
-                 {
-                  "text": "Jessie J"
-                 },
-                 {
-                  "text": " • "
-                 },
-                 {
-                  "text": "2.1B views"
-                 },
-                 {
-                  "text": " • "
-                 },
-                 {
-                  "text": "11M likes"
-                 }
-                ]
-               },
-               "lengthText": {
-                "runs": [
-                 {
-                  "text": "4:23"
-                 }
-                ]
-               },
-               "thumbnail": {
-                "thumbnails": [
-                 {
-                  "url": "https://i.ytimg.com/vi/0HDdjwpPM3Y/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3mgKBIFPxW0Q79eBZFS5Nx9z4gqiw",
-                  "width": 853,
-                  "height": 479
-                 }
-                ]
-               }
-              }
-             },
-             {
-              "playlistPanelVideoRenderer": {
-               "videoId": "5qm8PH4xAss",
-               "title": {
-                "runs": [
-                 {
-                  "text": "In Da Club"
-                 }
-                ]
-               },
-               "longBylineText": {
-                "runs": [
-                 {
-                  "text": "50 Cent"
-                 },
-                 {
-                  "text": " • "
-                 },
-                 {
-                  "text": "2.8B views"
-                 },
-                 {
-                  "text": " • "
-                 },
-                 {
-                  "text": "15M likes"
-                 }
-                ]
-               },
-               "lengthText": {
-                "runs": [
-                 {
-                  "text": "4:08"
-                 }
-                ]
-               },
-               "thumbnail": {
-                "thumbnails": [
-                 {
-                  "url": "https://i.ytimg.com/vi/5qm8PH4xAss/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3kjRPqtoQjvUXdrBxwQWVZECLZU6g",
-                  "width": 853,
-                  "height": 479
-                 }
-                ]
-               }
-              }
-             }
-            ]
-           }
-          }
-         }
-        }
-       }
-      }
-     ]
-    }
+ "error": [],
+ "results": {
+  "data": [
+   {
+    "SNG_ID": "910000823",
+    "SNG_TITLE": "The Way We Drift",
+    "VERSION": "",
+    "DURATION": "212",
+    "ART_ID": "1",
+    "ART_NAME": "Tessellate",
+    "ARTISTS": [
+     {
+      "ART_ID": "1",
+      "ART_NAME": "Tessellate"
+     }
+    ],
+    "ALB_ID": "1",
+    "ALB_TITLE": "Second Floor",
+    "ALB_PICTURE": "5e5230c2f1d9a7f8672d6d41f7dd44b4",
+    "TRACK_TOKEN": "sample-token",
+    "__TYPE__": "song"
+   },
+   {
+    "SNG_ID": "910000960",
+    "SNG_TITLE": "Give Me Evenings",
+    "VERSION": "(feat. Nadia Okoro)",
+    "DURATION": "267",
+    "ART_ID": "1",
+    "ART_NAME": "Pilot Light",
+    "ARTISTS": [
+     {
+      "ART_ID": "1",
+      "ART_NAME": "Pilot Light"
+     },
+     {
+      "ART_ID": "2",
+      "ART_NAME": "Nadia Okoro"
+     }
+    ],
+    "ALB_ID": "1",
+    "ALB_TITLE": "Evenings",
+    "ALB_PICTURE": "03c669c1cc9f76b8afe574e4b21d533c",
+    "TRACK_TOKEN": "sample-token",
+    "__TYPE__": "song"
+   },
+   {
+    "SNG_ID": "910001097",
+    "SNG_TITLE": "Call Across the Water",
+    "VERSION": "",
+    "DURATION": "292",
+    "ART_ID": "1",
+    "ART_NAME": "Marlow & Finch",
+    "ARTISTS": [
+     {
+      "ART_ID": "1",
+      "ART_NAME": "Marlow & Finch"
+     }
+    ],
+    "ALB_ID": "1",
+    "ALB_TITLE": "Ferry Songs",
+    "ALB_PICTURE": "c8083b1706cc0ae13660e21f8390cc3a",
+    "TRACK_TOKEN": "sample-token",
+    "__TYPE__": "song"
+   },
+   {
+    "SNG_ID": "910001234",
+    "SNG_TITLE": "Empire of Small Rooms",
+    "VERSION": "",
+    "DURATION": "282",
+    "ART_ID": "1",
+    "ART_NAME": "Jonah Reyes",
+    "ARTISTS": [
+     {
+      "ART_ID": "1",
+      "ART_NAME": "Jonah Reyes"
+     }
+    ],
+    "ALB_ID": "1",
+    "ALB_TITLE": "Small Rooms",
+    "ALB_PICTURE": "ac5d663e95ea8cee603d622f22ff2f43",
+    "TRACK_TOKEN": "sample-token",
+    "__TYPE__": "song"
+   },
+   {
+    "SNG_ID": "910001371",
+    "SNG_TITLE": "Good Feeling Machine",
+    "VERSION": "",
+    "DURATION": "292",
+    "ART_ID": "1",
+    "ART_NAME": "The Paper Kings",
+    "ARTISTS": [
+     {
+      "ART_ID": "1",
+      "ART_NAME": "The Paper Kings"
+     }
+    ],
+    "ALB_ID": "1",
+    "ALB_TITLE": "Machine Hours",
+    "ALB_PICTURE": "8a7b49585266dce020143ce46c81c510",
+    "TRACK_TOKEN": "sample-token",
+    "__TYPE__": "song"
+   },
+   {
+    "SNG_ID": "910001508",
+    "SNG_TITLE": "Tick Tock Boulevard",
+    "VERSION": "",
+    "DURATION": "216",
+    "ART_ID": "1",
+    "ART_NAME": "Kessa Vale",
+    "ARTISTS": [
+     {
+      "ART_ID": "1",
+      "ART_NAME": "Kessa Vale"
+     }
+    ],
+    "ALB_ID": "1",
+    "ALB_TITLE": "Boulevard",
+    "ALB_PICTURE": "2e71eb3f50eaecf47dacf8fbb173ee4c",
+    "TRACK_TOKEN": "sample-token",
+    "__TYPE__": "song"
+   },
+   {
+    "SNG_ID": "910001645",
+    "SNG_TITLE": "Quiet Kind of Trouble",
+    "VERSION": "",
+    "DURATION": "269",
+    "ART_ID": "1",
+    "ART_NAME": "Otis Lark",
+    "ARTISTS": [
+     {
+      "ART_ID": "1",
+      "ART_NAME": "Otis Lark"
+     }
+    ],
+    "ALB_ID": "1",
+    "ALB_TITLE": "Trouble EP",
+    "ALB_PICTURE": "df66bb78e433f85615c4f598b656580b",
+    "TRACK_TOKEN": "sample-token",
+    "__TYPE__": "song"
+   },
+   {
+    "SNG_ID": "910001782",
+    "SNG_TITLE": "Sorry, Wrong Season",
+    "VERSION": "",
+    "DURATION": "206",
+    "ART_ID": "1",
+    "ART_NAME": "June Bellamy",
+    "ARTISTS": [
+     {
+      "ART_ID": "1",
+      "ART_NAME": "June Bellamy"
+     }
+    ],
+    "ALB_ID": "1",
+    "ALB_TITLE": "Wrong Season",
+    "ALB_PICTURE": "03132f127a39f2f678a65459ffd093c9",
+    "TRACK_TOKEN": "sample-token",
+    "__TYPE__": "song"
+   },
+   {
+    "SNG_ID": "910001919",
+    "SNG_TITLE": "Turn It Over",
+    "VERSION": "",
+    "DURATION": "217",
+    "ART_ID": "1",
+    "ART_NAME": "DJ Marrow",
+    "ARTISTS": [
+     {
+      "ART_ID": "1",
+      "ART_NAME": "DJ Marrow"
+     },
+     {
+      "ART_ID": "2",
+      "ART_NAME": "Lowell"
+     }
+    ],
+    "ALB_ID": "1",
+    "ALB_TITLE": "Turn It Over",
+    "ALB_PICTURE": "1cd11cfa88993ec85a3d224c0860d314",
+    "TRACK_TOKEN": "sample-token",
+    "__TYPE__": "song"
+   },
+   {
+    "SNG_ID": "910002056",
+    "SNG_TITLE": "Sandcastle",
+    "VERSION": "(Live with Strings)",
+    "DURATION": "331",
+    "ART_ID": "1",
+    "ART_NAME": "Iron Meridian",
+    "ARTISTS": [
+     {
+      "ART_ID": "1",
+      "ART_NAME": "Iron Meridian"
+     }
+    ],
+    "ALB_ID": "1",
+    "ALB_TITLE": "Strings Attached",
+    "ALB_PICTURE": "a65e37341a8005f460de5ffd83d1f942",
+    "TRACK_TOKEN": "sample-token",
+    "__TYPE__": "song"
+   },
+   {
+    "SNG_ID": "910002193",
+    "SNG_TITLE": "Neon Parade",
+    "VERSION": "",
+    "DURATION": "253",
+    "ART_ID": "1",
+    "ART_NAME": "Sol Kwan",
+    "ARTISTS": [
+     {
+      "ART_ID": "1",
+      "ART_NAME": "Sol Kwan"
+     }
+    ],
+    "ALB_ID": "1",
+    "ALB_TITLE": "Parade",
+    "ALB_PICTURE": "d3f24a089ff722c69991489cbcde87ae",
+    "TRACK_TOKEN": "sample-token",
+    "__TYPE__": "song"
+   },
+   {
+    "SNG_ID": "910002330",
+    "SNG_TITLE": "What You Came Here For",
+    "VERSION": "",
+    "DURATION": "240",
+    "ART_ID": "1",
+    "ART_NAME": "Cal Harlow",
+    "ARTISTS": [
+     {
+      "ART_ID": "1",
+      "ART_NAME": "Cal Harlow"
+     },
+     {
+      "ART_ID": "2",
+      "ART_NAME": "Imani Rue"
+     }
+    ],
+    "ALB_ID": "1",
+    "ALB_TITLE": "Came Here For",
+    "ALB_PICTURE": "7c3a8f3e6e7dfe1cc609dcd572e32b2f",
+    "TRACK_TOKEN": "sample-token",
+    "__TYPE__": "song"
+   },
+   {
+    "SNG_ID": "910002467",
+    "SNG_TITLE": "Double Dutch",
+    "VERSION": "",
+    "DURATION": "263",
+    "ART_ID": "1",
+    "ART_NAME": "Jess Lorne",
+    "ARTISTS": [
+     {
+      "ART_ID": "1",
+      "ART_NAME": "Jess Lorne"
+     }
+    ],
+    "ALB_ID": "1",
+    "ALB_TITLE": "Playground",
+    "ALB_PICTURE": "ba972f2c76a777dfce50d1474d90e42b",
+    "TRACK_TOKEN": "sample-token",
+    "__TYPE__": "song"
+   },
+   {
+    "SNG_ID": "910002604",
+    "SNG_TITLE": "Backroom Birthday",
+    "VERSION": "",
+    "DURATION": "248",
+    "ART_ID": "1",
+    "ART_NAME": "Fable Street",
+    "ARTISTS": [
+     {
+      "ART_ID": "1",
+      "ART_NAME": "Fable Street"
+     }
+    ],
+    "ALB_ID": "1",
+    "ALB_TITLE": "Backroom",
+    "ALB_PICTURE": "91782b43d2bf32ff1fa85b93c6769a2b",
+    "TRACK_TOKEN": "sample-token",
+    "__TYPE__": "song"
    }
-  }
+  ],
+  "count": 14,
+  "total": 14
  }
 }

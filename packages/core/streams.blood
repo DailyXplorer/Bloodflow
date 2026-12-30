@@ -45,13 +45,13 @@ priv fn State.evict_id(s: State) -> str {
     ""
 }
 
-pub fn State.cache_stream(mut s: State, video_id: str, move info: StreamInfo) {
-    let _ = s.stream_cache.shift_remove(video_id)
+pub fn State.cache_stream(mut s: State, song_id: str, move info: StreamInfo) {
+    let _ = s.stream_cache.shift_remove(song_id)
     if s.stream_cache.len() >= MAX_STREAM_CACHE {
         let oldest = s.evict_id()
         let _ = s.stream_cache.shift_remove(oldest)
     }
-    s.stream_cache.insert(video_id.clone(), CachedStream { info, stored_s: s.wall_s })
+    s.stream_cache.insert(song_id.clone(), CachedStream { info, stored_s: s.wall_s })
 }
 
 fn State.use_stream(mut s: State, id: str) -> Option<StreamInfo> {
@@ -79,7 +79,7 @@ pub fn prefetch_upcoming(mut s: State) {
     let next = s.next_id()
     if next.is_empty() || next == s.now_id() || next == s.prefetch_id || s.kept_fresh(next) { return }
     s.prefetch_id = next.clone()
-    s.asks.push(.Prefetch { video_id: next })
+    s.asks.push(.Prefetch { song_id: next })
 }
 
 fn drop_stream(mut s: State) {

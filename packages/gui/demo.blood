@@ -14,7 +14,7 @@ priv fn every_other(ids: Vec<u32>, from: u64, step: u64) -> Vec<u32> {
 
 pub fn demo_state(dir: str) -> State needs { std.sys.Fs } {
     let s = State {}
-    let songs = innertube.parse_search(fixture(dir, "search.json").view_of()) ?? []
+    let songs = deezer.parse_open_songs(fixture(dir, "search.json").view_of()) ?? []
     let page = lanes.home_from_fixture(dir)
     core.on(mut s.core, .HomeLoaded { mood: "", moods: page.moods.clone(), shelves: page.shelves.clone() })
     let quick = intern_all(mut s, songs)
@@ -39,23 +39,19 @@ priv fn rest_on_first(mut s: State) {
     s.core.play.dur_ms = dur
 }
 
-pub fn demo_lyrics(mut s: State, dir: str) needs { std.sys.Fs } {
-    let id = if s.core.current_track() is .Some(t) { t.id.clone() } else { "" }
-    let text = innertube.parse_lyrics(fixture(dir, "lyrics.json").view_of()) ?? ""
-    core.on(mut s.core, .LyricsLoaded { result: core.LyricsResult { video_id: id, text, source: "YouTube Music" } })
-}
-
-pub fn demo_timed(mut s: State, dir: str) needs { std.sys.Fs } {
-    let result = innertube.parse_timed_lyrics(fixture(dir, "lyrics_timed.json").view_of()) ?? core.LyricsResult {}
-    result.video_id = if s.core.current_track() is .Some(t) { t.id.clone() } else { "" }
+priv fn sing(mut s: State, raw: Vec<u8>) {
+    let id = s.core.now_id()
+    let .Some(result) = deezer.parse_lyrics(raw.view_of(), id) else { return }
     core.on(mut s.core, .LyricsLoaded { result })
 }
 
-pub fn demo_playing(mut s: State, dir: str) needs { std.sys.Fs } {
+pub fn demo_lyrics(mut s: State, dir: str) needs { std.sys.Fs } { sing(mut s, fixture(dir, "lyrics.json")) }
+
+pub fn demo_timed(mut s: State, dir: str) needs { std.sys.Fs } { sing(mut s, fixture(dir, "lyrics_timed.json")) }
+
+pub fn demo_playing(mut s: State) {
     s.core.play.status = .Playing
     s.core.play.pos_ms = 48_000
     s.from = "playlist:0"
-    let id = if s.core.current_track() is .Some(t) { t.id.clone() } else { "" }
-    let .Some(info) = innertube.parse_player(fixture(dir, "player.json").view_of(), "") else { return }
-    s.core.cache_stream(id, move info)
+    s.core.cache_stream(s.core.now_id(), core.StreamInfo { mime: "audio/flac", bitrate: 900_000 })
 }

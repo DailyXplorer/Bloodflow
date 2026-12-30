@@ -1,1 +1,715 @@
-{"contents": {"singleColumnBrowseResultsRenderer": {"tabs": [{"tabRenderer": {"content": {"sectionListRenderer": {"contents": [{"musicCarouselShelfRenderer": {"header": {"musicCarouselShelfBasicHeaderRenderer": {"title": {"runs": [{"text": "Monday's workout"}]}, "strapline": {"runs": [{"text": "WORLD GYM RETURN DAY"}]}, "accessibilityData": {"accessibilityData": {"label": "WORLD GYM RETURN DAY Monday's workout"}}, "headerStyle": "MUSIC_CAROUSEL_SHELF_BASIC_HEADER_STYLE_DEFAULT"}}, "contents": [{"musicTwoRowItemRenderer": {"thumbnailRenderer": {"musicThumbnailRenderer": {"thumbnail": {"thumbnails": [{"url": "https://yt3.googleusercontent.com/kB5i2fvy9boXFXb0pqQYnCnQqgQsPb_ooGJRS1xIgQWS9qcX0NlmEbUDMabRQvcEUdRaVI8HmkVkYvWO=w226-h226-l90-rj", "width": 226, "height": 226}, {"url": "https://yt3.googleusercontent.com/kB5i2fvy9boXFXb0pqQYnCnQqgQsPb_ooGJRS1xIgQWS9qcX0NlmEbUDMabRQvcEUdRaVI8HmkVkYvWO=w544-h544-l90-rj", "width": 544, "height": 544}]}, "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED", "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"}}, "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE", "title": {"runs": [{"text": "Throwback Workout", "navigationEndpoint": {"browseEndpoint": {"browseId": "VLRDCLAK5uy_n7AeQQ7AO_YuS1kymCjW_OgEkplisOXoA", "params": "ggMEgALjBA%3D%3D", "browseEndpointContextSupportedConfigs": {"browseEndpointContextMusicConfig": {"pageType": "MUSIC_PAGE_TYPE_PLAYLIST"}}}}}]}, "subtitle": {"runs": [{"text": "Rihanna"}, {"text": ", "}, {"text": "P!nk"}, {"text": ", "}, {"text": "The Black Eyed Peas"}, {"text": ", "}, {"text": "Gwen Stefani"}]}, "navigationEndpoint": {"browseEndpoint": {"browseId": "VLRDCLAK5uy_n7AeQQ7AO_YuS1kymCjW_OgEkplisOXoA", "params": "ggMEgALjBA%3D%3D", "browseEndpointContextSupportedConfigs": {"browseEndpointContextMusicConfig": {"pageType": "MUSIC_PAGE_TYPE_PLAYLIST"}}}}, "menu": {"menuRenderer": {"items": [{"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Shuffle play"}]}, "icon": {"iconType": "MUSIC_SHUFFLE"}, "navigationEndpoint": {"watchPlaylistEndpoint": {"playlistId": "RDCLAK5uy_n7AeQQ7AO_YuS1kymCjW_OgEkplisOXoA", "params": "wAEB8gECGAE%3D"}}}}, {"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Start mix"}]}, "icon": {"iconType": "MIX"}, "navigationEndpoint": {"watchPlaylistEndpoint": {"playlistId": "RDAMPLRDCLAK5uy_n7AeQQ7AO_YuS1kymCjW_OgEkplisOXoA", "params": "wAEB"}}}}, {"menuServiceItemRenderer": {"text": {"runs": [{"text": "Play next"}]}, "icon": {"iconType": "QUEUE_PLAY_NEXT"}, "serviceEndpoint": {"queueAddEndpoint": {"queueTarget": {"playlistId": "RDCLAK5uy_n7AeQQ7AO_YuS1kymCjW_OgEkplisOXoA", "onEmptyQueue": {"watchEndpoint": {"playlistId": "RDCLAK5uy_n7AeQQ7AO_YuS1kymCjW_OgEkplisOXoA", "loggingContext": {"vssLoggingContext": {"serializedContextData": "GitSRENMQUs1dXlfbjdBZVFRN0FPX1l1UzFreW1DaldfT2dFa3BsaXNPWG9B"}}}}}, "queueInsertPosition": "INSERT_AFTER_CURRENT_VIDEO", "commands": [{"addToToastAction": {"item": {"notificationTextRenderer": {"successResponseText": {"runs": [{"text": "Playlist will play next"}]}}}}}]}}}}, {"menuServiceItemRenderer": {"text": {"runs": [{"text": "Add to queue"}]}, "icon": {"iconType": "ADD_TO_REMOTE_QUEUE"}, "serviceEndpoint": {"queueAddEndpoint": {"queueTarget": {"playlistId": "RDCLAK5uy_n7AeQQ7AO_YuS1kymCjW_OgEkplisOXoA", "onEmptyQueue": {"watchEndpoint": {"playlistId": "RDCLAK5uy_n7AeQQ7AO_YuS1kymCjW_OgEkplisOXoA", "loggingContext": {"vssLoggingContext": {"serializedContextData": "GitSRENMQUs1dXlfbjdBZVFRN0FPX1l1UzFreW1DaldfT2dFa3BsaXNPWG9B"}}}}}, "queueInsertPosition": "INSERT_AT_END", "commands": [{"addToToastAction": {"item": {"notificationTextRenderer": {"successResponseText": {"runs": [{"text": "Playlist added to queue"}]}}}}}]}}}}, {"toggleMenuServiceItemRenderer": {"defaultText": {"runs": [{"text": "Save playlist to library"}]}, "defaultIcon": {"iconType": "BOOKMARK_BORDER"}, "defaultServiceEndpoint": {"modalEndpoint": {"modal": {"modalWithTitleAndButtonRenderer": {"title": {"runs": [{"text": "Save this for later"}]}, "content": {"runs": [{"text": "Save favorites to your library after signing in"}]}, "button": {"buttonRenderer": {"style": "STYLE_BLUE_TEXT", "isDisabled": false, "text": {"runs": [{"text": "Sign in"}]}, "navigationEndpoint": {"signInEndpoint": {"hack": true}}}}}}}}, "toggledText": {"runs": [{"text": "Remove playlist from library"}]}, "toggledIcon": {"iconType": "BOOKMARK"}, "toggledServiceEndpoint": {"likeEndpoint": {"status": "INDIFFERENT", "target": {"playlistId": "RDCLAK5uy_n7AeQQ7AO_YuS1kymCjW_OgEkplisOXoA"}}}, "isToggled": false}}, {"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Save to playlist"}]}, "icon": {"iconType": "ADD_TO_PLAYLIST"}, "navigationEndpoint": {"modalEndpoint": {"modal": {"modalWithTitleAndButtonRenderer": {"title": {"runs": [{"text": "Save this for later"}]}, "content": {"runs": [{"text": "Make playlists and share them after signing in"}]}, "button": {"buttonRenderer": {"style": "STYLE_BLUE_TEXT", "isDisabled": false, "text": {"runs": [{"text": "Sign in"}]}, "navigationEndpoint": {"signInEndpoint": {"hack": true}}}}}}}}}}, {"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Share"}]}, "icon": {"iconType": "SHARE"}, "navigationEndpoint": {"shareEntityEndpoint": {"serializedShareEntity": "EitSRENMQUs1dXlfbjdBZVFRN0FPX1l1UzFreW1DaldfT2dFa3BsaXNPWG9B", "sharePanelType": "SHARE_PANEL_TYPE_UNIFIED_SHARE_PANEL"}}}}, {"menuServiceItemRenderer": {"text": {"runs": [{"text": "Not interested"}]}, "icon": {"iconType": "NOT_INTERESTED"}, "serviceEndpoint": {"feedbackEndpoint": {"feedbackToken": "sample", "actions": [{"hideEnclosingAction": {"hack": true}}, {"openPopupAction": {"popup": {"notificationActionRenderer": {"responseText": {"runs": [{"text": "Removed from Home"}]}, "actionButton": {"buttonRenderer": {"style": "STYLE_DEFAULT", "isDisabled": false, "text": {"simpleText": "Undo"}, "command": {"feedbackEndpoint": {"feedbackToken": "sample", "actions": [{"replaceEnclosingAction": {"targetId": "b532972a-7344-4c0a-b33d-6bd6996c8353"}}]}}}}}}, "popupType": "TOAST"}}]}}}}], "accessibility": {"accessibilityData": {"label": "Action menu"}}}}, "thumbnailOverlay": {"musicItemThumbnailOverlayRenderer": {"background": {"verticalGradient": {"gradientLayerColors": ["2147483648", "0", "0"]}}, "content": {"musicPlayButtonRenderer": {"playNavigationEndpoint": {"watchPlaylistEndpoint": {"playlistId": "RDCLAK5uy_n7AeQQ7AO_YuS1kymCjW_OgEkplisOXoA", "params": "wAEB"}}, "playIcon": {"iconType": "PLAY_ARROW"}, "pauseIcon": {"iconType": "PAUSE"}, "iconColor": 4294967295, "backgroundColor": 2566914048, "activeBackgroundColor": 4278190080, "loadingIndicatorColor": 14745645, "playingIcon": {"iconType": "VOLUME_UP"}, "iconLoadingColor": 1308622847, "activeScaleFactor": 1.2, "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_MEDIUM", "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF", "accessibilityPlayData": {"accessibilityData": {"label": "Play Throwback Workout"}}, "accessibilityPauseData": {"accessibilityData": {"label": "Pause Throwback Workout"}}}}, "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_BOTTOM_RIGHT", "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_HOVER"}}}}, {"musicTwoRowItemRenderer": {"thumbnailRenderer": {"musicThumbnailRenderer": {"thumbnail": {"thumbnails": [{"url": "https://yt3.googleusercontent.com/7PvuIQpXh-E9O2fN-EPUcN4JvYl95kbA2KgsLtqWs1snMEKst6kmUWGdvI1X7HZd0ZyZJyCxL1WSAbw=w226-h226-l90-rj", "width": 226, "height": 226}, {"url": "https://yt3.googleusercontent.com/7PvuIQpXh-E9O2fN-EPUcN4JvYl95kbA2KgsLtqWs1snMEKst6kmUWGdvI1X7HZd0ZyZJyCxL1WSAbw=w544-h544-l90-rj", "width": 544, "height": 544}]}, "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED", "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"}}, "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE", "title": {"runs": [{"text": "Cardio Pop", "navigationEndpoint": {"browseEndpoint": {"browseId": "VLRDCLAK5uy_kPqJ_FiGk-lbXtgM4IF42uokskSJZiVTI", "params": "ggMEgALjBA%3D%3D", "browseEndpointContextSupportedConfigs": {"browseEndpointContextMusicConfig": {"pageType": "MUSIC_PAGE_TYPE_PLAYLIST"}}}}}]}, "subtitle": {"runs": [{"text": "David Guetta"}, {"text": ", "}, {"text": "Dua Lipa"}, {"text": ", "}, {"text": "Ava Max"}, {"text": ", "}, {"text": "Ti\u00ebsto"}]}, "navigationEndpoint": {"browseEndpoint": {"browseId": "VLRDCLAK5uy_kPqJ_FiGk-lbXtgM4IF42uokskSJZiVTI", "params": "ggMEgALjBA%3D%3D", "browseEndpointContextSupportedConfigs": {"browseEndpointContextMusicConfig": {"pageType": "MUSIC_PAGE_TYPE_PLAYLIST"}}}}, "menu": {"menuRenderer": {"items": [{"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Shuffle play"}]}, "icon": {"iconType": "MUSIC_SHUFFLE"}, "navigationEndpoint": {"watchPlaylistEndpoint": {"playlistId": "RDCLAK5uy_kPqJ_FiGk-lbXtgM4IF42uokskSJZiVTI", "params": "wAEB8gECGAE%3D"}}}}, {"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Start mix"}]}, "icon": {"iconType": "MIX"}, "navigationEndpoint": {"watchPlaylistEndpoint": {"playlistId": "RDAMPLRDCLAK5uy_kPqJ_FiGk-lbXtgM4IF42uokskSJZiVTI", "params": "wAEB"}}}}, {"menuServiceItemRenderer": {"text": {"runs": [{"text": "Play next"}]}, "icon": {"iconType": "QUEUE_PLAY_NEXT"}, "serviceEndpoint": {"queueAddEndpoint": {"queueTarget": {"playlistId": "RDCLAK5uy_kPqJ_FiGk-lbXtgM4IF42uokskSJZiVTI", "onEmptyQueue": {"watchEndpoint": {"playlistId": "RDCLAK5uy_kPqJ_FiGk-lbXtgM4IF42uokskSJZiVTI", "loggingContext": {"vssLoggingContext": {"serializedContextData": "GitSRENMQUs1dXlfa1BxSl9GaUdrLWxiWHRnTTRJRjQydW9rc2tTSlppVlRJ"}}}}}, "queueInsertPosition": "INSERT_AFTER_CURRENT_VIDEO", "commands": [{"addToToastAction": {"item": {"notificationTextRenderer": {"successResponseText": {"runs": [{"text": "Playlist will play next"}]}}}}}]}}}}, {"menuServiceItemRenderer": {"text": {"runs": [{"text": "Add to queue"}]}, "icon": {"iconType": "ADD_TO_REMOTE_QUEUE"}, "serviceEndpoint": {"queueAddEndpoint": {"queueTarget": {"playlistId": "RDCLAK5uy_kPqJ_FiGk-lbXtgM4IF42uokskSJZiVTI", "onEmptyQueue": {"watchEndpoint": {"playlistId": "RDCLAK5uy_kPqJ_FiGk-lbXtgM4IF42uokskSJZiVTI", "loggingContext": {"vssLoggingContext": {"serializedContextData": "GitSRENMQUs1dXlfa1BxSl9GaUdrLWxiWHRnTTRJRjQydW9rc2tTSlppVlRJ"}}}}}, "queueInsertPosition": "INSERT_AT_END", "commands": [{"addToToastAction": {"item": {"notificationTextRenderer": {"successResponseText": {"runs": [{"text": "Playlist added to queue"}]}}}}}]}}}}, {"toggleMenuServiceItemRenderer": {"defaultText": {"runs": [{"text": "Save playlist to library"}]}, "defaultIcon": {"iconType": "BOOKMARK_BORDER"}, "defaultServiceEndpoint": {"modalEndpoint": {"modal": {"modalWithTitleAndButtonRenderer": {"title": {"runs": [{"text": "Save this for later"}]}, "content": {"runs": [{"text": "Save favorites to your library after signing in"}]}, "button": {"buttonRenderer": {"style": "STYLE_BLUE_TEXT", "isDisabled": false, "text": {"runs": [{"text": "Sign in"}]}, "navigationEndpoint": {"signInEndpoint": {"hack": true}}}}}}}}, "toggledText": {"runs": [{"text": "Remove playlist from library"}]}, "toggledIcon": {"iconType": "BOOKMARK"}, "toggledServiceEndpoint": {"likeEndpoint": {"status": "INDIFFERENT", "target": {"playlistId": "RDCLAK5uy_kPqJ_FiGk-lbXtgM4IF42uokskSJZiVTI"}}}, "isToggled": false}}, {"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Save to playlist"}]}, "icon": {"iconType": "ADD_TO_PLAYLIST"}, "navigationEndpoint": {"modalEndpoint": {"modal": {"modalWithTitleAndButtonRenderer": {"title": {"runs": [{"text": "Save this for later"}]}, "content": {"runs": [{"text": "Make playlists and share them after signing in"}]}, "button": {"buttonRenderer": {"style": "STYLE_BLUE_TEXT", "isDisabled": false, "text": {"runs": [{"text": "Sign in"}]}, "navigationEndpoint": {"signInEndpoint": {"hack": true}}}}}}}}}}, {"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Share"}]}, "icon": {"iconType": "SHARE"}, "navigationEndpoint": {"shareEntityEndpoint": {"serializedShareEntity": "EitSRENMQUs1dXlfa1BxSl9GaUdrLWxiWHRnTTRJRjQydW9rc2tTSlppVlRJ", "sharePanelType": "SHARE_PANEL_TYPE_UNIFIED_SHARE_PANEL"}}}}, {"menuServiceItemRenderer": {"text": {"runs": [{"text": "Not interested"}]}, "icon": {"iconType": "NOT_INTERESTED"}, "serviceEndpoint": {"feedbackEndpoint": {"feedbackToken": "sample", "actions": [{"hideEnclosingAction": {"hack": true}}, {"openPopupAction": {"popup": {"notificationActionRenderer": {"responseText": {"runs": [{"text": "Removed from Home"}]}, "actionButton": {"buttonRenderer": {"style": "STYLE_DEFAULT", "isDisabled": false, "text": {"simpleText": "Undo"}, "command": {"feedbackEndpoint": {"feedbackToken": "sample", "actions": [{"replaceEnclosingAction": {"targetId": "b532972a-7344-4c0a-b33d-6bd6996c8353"}}]}}}}}}, "popupType": "TOAST"}}]}}}}], "accessibility": {"accessibilityData": {"label": "Action menu"}}}}, "thumbnailOverlay": {"musicItemThumbnailOverlayRenderer": {"background": {"verticalGradient": {"gradientLayerColors": ["2147483648", "0", "0"]}}, "content": {"musicPlayButtonRenderer": {"playNavigationEndpoint": {"watchPlaylistEndpoint": {"playlistId": "RDCLAK5uy_kPqJ_FiGk-lbXtgM4IF42uokskSJZiVTI", "params": "wAEB"}}, "playIcon": {"iconType": "PLAY_ARROW"}, "pauseIcon": {"iconType": "PAUSE"}, "iconColor": 4294967295, "backgroundColor": 2566914048, "activeBackgroundColor": 4278190080, "loadingIndicatorColor": 14745645, "playingIcon": {"iconType": "VOLUME_UP"}, "iconLoadingColor": 1308622847, "activeScaleFactor": 1.2, "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_MEDIUM", "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF", "accessibilityPlayData": {"accessibilityData": {"label": "Play Cardio Pop"}}, "accessibilityPauseData": {"accessibilityData": {"label": "Pause Cardio Pop"}}}}, "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_BOTTOM_RIGHT", "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_HOVER"}}}}, {"musicTwoRowItemRenderer": {"thumbnailRenderer": {"musicThumbnailRenderer": {"thumbnail": {"thumbnails": [{"url": "https://yt3.googleusercontent.com/Mh0MBf7lQgIZqcXU_iS-kfbyWHGzsVjmWgWrIQfG0kYpAvWN8CSSVulYzIGspYyPdcQ6LQXAEE2pBQ4=w226-h226-l90-rj", "width": 226, "height": 226}, {"url": "https://yt3.googleusercontent.com/Mh0MBf7lQgIZqcXU_iS-kfbyWHGzsVjmWgWrIQfG0kYpAvWN8CSSVulYzIGspYyPdcQ6LQXAEE2pBQ4=w544-h544-l90-rj", "width": 544, "height": 544}]}, "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED", "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"}}, "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE", "title": {"runs": [{"text": "Upbeat Gospel ", "navigationEndpoint": {"browseEndpoint": {"browseId": "VLRDCLAK5uy_mWMFR0biJXoXxChuCZ_UaJgFwfwtJLxfs", "params": "ggMEgALjBA%3D%3D", "browseEndpointContextSupportedConfigs": {"browseEndpointContextMusicConfig": {"pageType": "MUSIC_PAGE_TYPE_PLAYLIST"}}}}}]}, "subtitle": {"runs": [{"text": "DJ PV"}, {"text": ", "}, {"text": "Dj Matheus Lazaretti"}, {"text": ", "}, {"text": "Gui Brazil"}, {"text": ", "}, {"text": "GV3"}]}, "navigationEndpoint": {"browseEndpoint": {"browseId": "VLRDCLAK5uy_mWMFR0biJXoXxChuCZ_UaJgFwfwtJLxfs", "params": "ggMEgALjBA%3D%3D", "browseEndpointContextSupportedConfigs": {"browseEndpointContextMusicConfig": {"pageType": "MUSIC_PAGE_TYPE_PLAYLIST"}}}}, "menu": {"menuRenderer": {"items": [{"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Shuffle play"}]}, "icon": {"iconType": "MUSIC_SHUFFLE"}, "navigationEndpoint": {"watchPlaylistEndpoint": {"playlistId": "RDCLAK5uy_mWMFR0biJXoXxChuCZ_UaJgFwfwtJLxfs", "params": "wAEB8gECGAE%3D"}}}}, {"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Start mix"}]}, "icon": {"iconType": "MIX"}, "navigationEndpoint": {"watchPlaylistEndpoint": {"playlistId": "RDAMPLRDCLAK5uy_mWMFR0biJXoXxChuCZ_UaJgFwfwtJLxfs", "params": "wAEB"}}}}, {"menuServiceItemRenderer": {"text": {"runs": [{"text": "Play next"}]}, "icon": {"iconType": "QUEUE_PLAY_NEXT"}, "serviceEndpoint": {"queueAddEndpoint": {"queueTarget": {"playlistId": "RDCLAK5uy_mWMFR0biJXoXxChuCZ_UaJgFwfwtJLxfs", "onEmptyQueue": {"watchEndpoint": {"playlistId": "RDCLAK5uy_mWMFR0biJXoXxChuCZ_UaJgFwfwtJLxfs", "loggingContext": {"vssLoggingContext": {"serializedContextData": "GitSRENMQUs1dXlfbVdNRlIwYmlKWG9YeENodUNaX1VhSmdGd2Z3dEpMeGZz"}}}}}, "queueInsertPosition": "INSERT_AFTER_CURRENT_VIDEO", "commands": [{"addToToastAction": {"item": {"notificationTextRenderer": {"successResponseText": {"runs": [{"text": "Playlist will play next"}]}}}}}]}}}}, {"menuServiceItemRenderer": {"text": {"runs": [{"text": "Add to queue"}]}, "icon": {"iconType": "ADD_TO_REMOTE_QUEUE"}, "serviceEndpoint": {"queueAddEndpoint": {"queueTarget": {"playlistId": "RDCLAK5uy_mWMFR0biJXoXxChuCZ_UaJgFwfwtJLxfs", "onEmptyQueue": {"watchEndpoint": {"playlistId": "RDCLAK5uy_mWMFR0biJXoXxChuCZ_UaJgFwfwtJLxfs", "loggingContext": {"vssLoggingContext": {"serializedContextData": "GitSRENMQUs1dXlfbVdNRlIwYmlKWG9YeENodUNaX1VhSmdGd2Z3dEpMeGZz"}}}}}, "queueInsertPosition": "INSERT_AT_END", "commands": [{"addToToastAction": {"item": {"notificationTextRenderer": {"successResponseText": {"runs": [{"text": "Playlist added to queue"}]}}}}}]}}}}, {"toggleMenuServiceItemRenderer": {"defaultText": {"runs": [{"text": "Save playlist to library"}]}, "defaultIcon": {"iconType": "BOOKMARK_BORDER"}, "defaultServiceEndpoint": {"modalEndpoint": {"modal": {"modalWithTitleAndButtonRenderer": {"title": {"runs": [{"text": "Save this for later"}]}, "content": {"runs": [{"text": "Save favorites to your library after signing in"}]}, "button": {"buttonRenderer": {"style": "STYLE_BLUE_TEXT", "isDisabled": false, "text": {"runs": [{"text": "Sign in"}]}, "navigationEndpoint": {"signInEndpoint": {"hack": true}}}}}}}}, "toggledText": {"runs": [{"text": "Remove playlist from library"}]}, "toggledIcon": {"iconType": "BOOKMARK"}, "toggledServiceEndpoint": {"likeEndpoint": {"status": "INDIFFERENT", "target": {"playlistId": "RDCLAK5uy_mWMFR0biJXoXxChuCZ_UaJgFwfwtJLxfs"}}}, "isToggled": false}}, {"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Save to playlist"}]}, "icon": {"iconType": "ADD_TO_PLAYLIST"}, "navigationEndpoint": {"modalEndpoint": {"modal": {"modalWithTitleAndButtonRenderer": {"title": {"runs": [{"text": "Save this for later"}]}, "content": {"runs": [{"text": "Make playlists and share them after signing in"}]}, "button": {"buttonRenderer": {"style": "STYLE_BLUE_TEXT", "isDisabled": false, "text": {"runs": [{"text": "Sign in"}]}, "navigationEndpoint": {"signInEndpoint": {"hack": true}}}}}}}}}}, {"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Share"}]}, "icon": {"iconType": "SHARE"}, "navigationEndpoint": {"shareEntityEndpoint": {"serializedShareEntity": "EitSRENMQUs1dXlfbVdNRlIwYmlKWG9YeENodUNaX1VhSmdGd2Z3dEpMeGZz", "sharePanelType": "SHARE_PANEL_TYPE_UNIFIED_SHARE_PANEL"}}}}, {"menuServiceItemRenderer": {"text": {"runs": [{"text": "Not interested"}]}, "icon": {"iconType": "NOT_INTERESTED"}, "serviceEndpoint": {"feedbackEndpoint": {"feedbackToken": "sample", "actions": [{"hideEnclosingAction": {"hack": true}}, {"openPopupAction": {"popup": {"notificationActionRenderer": {"responseText": {"runs": [{"text": "Removed from Home"}]}, "actionButton": {"buttonRenderer": {"style": "STYLE_DEFAULT", "isDisabled": false, "text": {"simpleText": "Undo"}, "command": {"feedbackEndpoint": {"feedbackToken": "sample", "actions": [{"replaceEnclosingAction": {"targetId": "b532972a-7344-4c0a-b33d-6bd6996c8353"}}]}}}}}}, "popupType": "TOAST"}}]}}}}], "accessibility": {"accessibilityData": {"label": "Action menu"}}}}, "thumbnailOverlay": {"musicItemThumbnailOverlayRenderer": {"background": {"verticalGradient": {"gradientLayerColors": ["2147483648", "0", "0"]}}, "content": {"musicPlayButtonRenderer": {"playNavigationEndpoint": {"watchPlaylistEndpoint": {"playlistId": "RDCLAK5uy_mWMFR0biJXoXxChuCZ_UaJgFwfwtJLxfs", "params": "wAEB"}}, "playIcon": {"iconType": "PLAY_ARROW"}, "pauseIcon": {"iconType": "PAUSE"}, "iconColor": 4294967295, "backgroundColor": 2566914048, "activeBackgroundColor": 4278190080, "loadingIndicatorColor": 14745645, "playingIcon": {"iconType": "VOLUME_UP"}, "iconLoadingColor": 1308622847, "activeScaleFactor": 1.2, "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_MEDIUM", "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF", "accessibilityPlayData": {"accessibilityData": {"label": "Play Upbeat Gospel"}}, "accessibilityPauseData": {"accessibilityData": {"label": "Pause Upbeat Gospel"}}}}, "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_BOTTOM_RIGHT", "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_HOVER"}}}}, {"musicTwoRowItemRenderer": {"thumbnailRenderer": {"musicThumbnailRenderer": {"thumbnail": {"thumbnails": [{"url": "https://yt3.googleusercontent.com/p_K-DOkHXwc76Xsbji0PLOJ9vifdcjD5pMTcDNllEXyCHaGm2GsoPwZZt6Ic9kKqNM6RuMludulqzXU=w226-h226-l90-rj", "width": 226, "height": 226}, {"url": "https://yt3.googleusercontent.com/p_K-DOkHXwc76Xsbji0PLOJ9vifdcjD5pMTcDNllEXyCHaGm2GsoPwZZt6Ic9kKqNM6RuMludulqzXU=w544-h544-l90-rj", "width": 544, "height": 544}]}, "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED", "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"}}, "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE", "title": {"runs": [{"text": "Pop Hits Brazil", "navigationEndpoint": {"browseEndpoint": {"browseId": "VLRDCLAK5uy_lZ32ZkoFX7w5em8lEGCKAB3aTkay7_mJc", "params": "ggMEgALjBA%3D%3D", "browseEndpointContextSupportedConfigs": {"browseEndpointContextMusicConfig": {"pageType": "MUSIC_PAGE_TYPE_PLAYLIST"}}}}}]}, "subtitle": {"runs": [{"text": "Lu\u00edsa Sonza"}, {"text": ", "}, {"text": "Ludmilla"}, {"text": ", "}, {"text": "Anitta"}, {"text": ", "}, {"text": "Pedro Sampaio"}]}, "navigationEndpoint": {"browseEndpoint": {"browseId": "VLRDCLAK5uy_lZ32ZkoFX7w5em8lEGCKAB3aTkay7_mJc", "params": "ggMEgALjBA%3D%3D", "browseEndpointContextSupportedConfigs": {"browseEndpointContextMusicConfig": {"pageType": "MUSIC_PAGE_TYPE_PLAYLIST"}}}}, "menu": {"menuRenderer": {"items": [{"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Shuffle play"}]}, "icon": {"iconType": "MUSIC_SHUFFLE"}, "navigationEndpoint": {"watchPlaylistEndpoint": {"playlistId": "RDCLAK5uy_lZ32ZkoFX7w5em8lEGCKAB3aTkay7_mJc", "params": "wAEB8gECGAE%3D"}}}}, {"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Start mix"}]}, "icon": {"iconType": "MIX"}, "navigationEndpoint": {"watchPlaylistEndpoint": {"playlistId": "RDAMPLRDCLAK5uy_lZ32ZkoFX7w5em8lEGCKAB3aTkay7_mJc", "params": "wAEB"}}}}, {"menuServiceItemRenderer": {"text": {"runs": [{"text": "Play next"}]}, "icon": {"iconType": "QUEUE_PLAY_NEXT"}, "serviceEndpoint": {"queueAddEndpoint": {"queueTarget": {"playlistId": "RDCLAK5uy_lZ32ZkoFX7w5em8lEGCKAB3aTkay7_mJc", "onEmptyQueue": {"watchEndpoint": {"playlistId": "RDCLAK5uy_lZ32ZkoFX7w5em8lEGCKAB3aTkay7_mJc", "loggingContext": {"vssLoggingContext": {"serializedContextData": "GitSRENMQUs1dXlfbFozMlprb0ZYN3c1ZW04bEVHQ0tBQjNhVGtheTdfbUpj"}}}}}, "queueInsertPosition": "INSERT_AFTER_CURRENT_VIDEO", "commands": [{"addToToastAction": {"item": {"notificationTextRenderer": {"successResponseText": {"runs": [{"text": "Playlist will play next"}]}}}}}]}}}}, {"menuServiceItemRenderer": {"text": {"runs": [{"text": "Add to queue"}]}, "icon": {"iconType": "ADD_TO_REMOTE_QUEUE"}, "serviceEndpoint": {"queueAddEndpoint": {"queueTarget": {"playlistId": "RDCLAK5uy_lZ32ZkoFX7w5em8lEGCKAB3aTkay7_mJc", "onEmptyQueue": {"watchEndpoint": {"playlistId": "RDCLAK5uy_lZ32ZkoFX7w5em8lEGCKAB3aTkay7_mJc", "loggingContext": {"vssLoggingContext": {"serializedContextData": "GitSRENMQUs1dXlfbFozMlprb0ZYN3c1ZW04bEVHQ0tBQjNhVGtheTdfbUpj"}}}}}, "queueInsertPosition": "INSERT_AT_END", "commands": [{"addToToastAction": {"item": {"notificationTextRenderer": {"successResponseText": {"runs": [{"text": "Playlist added to queue"}]}}}}}]}}}}, {"toggleMenuServiceItemRenderer": {"defaultText": {"runs": [{"text": "Save playlist to library"}]}, "defaultIcon": {"iconType": "BOOKMARK_BORDER"}, "defaultServiceEndpoint": {"modalEndpoint": {"modal": {"modalWithTitleAndButtonRenderer": {"title": {"runs": [{"text": "Save this for later"}]}, "content": {"runs": [{"text": "Save favorites to your library after signing in"}]}, "button": {"buttonRenderer": {"style": "STYLE_BLUE_TEXT", "isDisabled": false, "text": {"runs": [{"text": "Sign in"}]}, "navigationEndpoint": {"signInEndpoint": {"hack": true}}}}}}}}, "toggledText": {"runs": [{"text": "Remove playlist from library"}]}, "toggledIcon": {"iconType": "BOOKMARK"}, "toggledServiceEndpoint": {"likeEndpoint": {"status": "INDIFFERENT", "target": {"playlistId": "RDCLAK5uy_lZ32ZkoFX7w5em8lEGCKAB3aTkay7_mJc"}}}, "isToggled": false}}, {"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Save to playlist"}]}, "icon": {"iconType": "ADD_TO_PLAYLIST"}, "navigationEndpoint": {"modalEndpoint": {"modal": {"modalWithTitleAndButtonRenderer": {"title": {"runs": [{"text": "Save this for later"}]}, "content": {"runs": [{"text": "Make playlists and share them after signing in"}]}, "button": {"buttonRenderer": {"style": "STYLE_BLUE_TEXT", "isDisabled": false, "text": {"runs": [{"text": "Sign in"}]}, "navigationEndpoint": {"signInEndpoint": {"hack": true}}}}}}}}}}, {"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Share"}]}, "icon": {"iconType": "SHARE"}, "navigationEndpoint": {"shareEntityEndpoint": {"serializedShareEntity": "EitSRENMQUs1dXlfbFozMlprb0ZYN3c1ZW04bEVHQ0tBQjNhVGtheTdfbUpj", "sharePanelType": "SHARE_PANEL_TYPE_UNIFIED_SHARE_PANEL"}}}}, {"menuServiceItemRenderer": {"text": {"runs": [{"text": "Not interested"}]}, "icon": {"iconType": "NOT_INTERESTED"}, "serviceEndpoint": {"feedbackEndpoint": {"feedbackToken": "sample", "actions": [{"hideEnclosingAction": {"hack": true}}, {"openPopupAction": {"popup": {"notificationActionRenderer": {"responseText": {"runs": [{"text": "Removed from Home"}]}, "actionButton": {"buttonRenderer": {"style": "STYLE_DEFAULT", "isDisabled": false, "text": {"simpleText": "Undo"}, "command": {"feedbackEndpoint": {"feedbackToken": "sample", "actions": [{"replaceEnclosingAction": {"targetId": "b532972a-7344-4c0a-b33d-6bd6996c8353"}}]}}}}}}, "popupType": "TOAST"}}]}}}}], "accessibility": {"accessibilityData": {"label": "Action menu"}}}}, "thumbnailOverlay": {"musicItemThumbnailOverlayRenderer": {"background": {"verticalGradient": {"gradientLayerColors": ["2147483648", "0", "0"]}}, "content": {"musicPlayButtonRenderer": {"playNavigationEndpoint": {"watchPlaylistEndpoint": {"playlistId": "RDCLAK5uy_lZ32ZkoFX7w5em8lEGCKAB3aTkay7_mJc", "params": "wAEB"}}, "playIcon": {"iconType": "PLAY_ARROW"}, "pauseIcon": {"iconType": "PAUSE"}, "iconColor": 4294967295, "backgroundColor": 2566914048, "activeBackgroundColor": 4278190080, "loadingIndicatorColor": 14745645, "playingIcon": {"iconType": "VOLUME_UP"}, "iconLoadingColor": 1308622847, "activeScaleFactor": 1.2, "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_MEDIUM", "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF", "accessibilityPlayData": {"accessibilityData": {"label": "Play Pop Hits Brazil"}}, "accessibilityPauseData": {"accessibilityData": {"label": "Pause Pop Hits Brazil"}}}}, "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_BOTTOM_RIGHT", "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_HOVER"}}}}, {"musicTwoRowItemRenderer": {"thumbnailRenderer": {"musicThumbnailRenderer": {"thumbnail": {"thumbnails": [{"url": "https://yt3.googleusercontent.com/MFAN41oppU3iUzmQ9ZDAvxJ8ZT2CnMk5yEMoJTfrWWAjwW8vAZSBOxMduJ6dJUjghLqkTJ3TFQD7CV0j=w226-h226-l90-rj", "width": 226, "height": 226}, {"url": "https://yt3.googleusercontent.com/MFAN41oppU3iUzmQ9ZDAvxJ8ZT2CnMk5yEMoJTfrWWAjwW8vAZSBOxMduJ6dJUjghLqkTJ3TFQD7CV0j=w544-h544-l90-rj", "width": 544, "height": 544}]}, "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED", "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"}}, "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE", "title": {"runs": [{"text": "Trending Brazilian Funk", "navigationEndpoint": {"browseEndpoint": {"browseId": "VLRDCLAK5uy_mrFf8MOdXpsgjmDPmy9UrarANZUJv4IOw", "params": "ggMEgALjBA%3D%3D", "browseEndpointContextSupportedConfigs": {"browseEndpointContextMusicConfig": {"pageType": "MUSIC_PAGE_TYPE_PLAYLIST"}}}}}]}, "subtitle": {"runs": [{"text": "MC MENO K"}, {"text": ", "}, {"text": "MC RYAN SP"}, {"text": ", "}, {"text": "Mc Lele JP"}, {"text": ", "}, {"text": "MC Jvila"}]}, "navigationEndpoint": {"browseEndpoint": {"browseId": "VLRDCLAK5uy_mrFf8MOdXpsgjmDPmy9UrarANZUJv4IOw", "params": "ggMEgALjBA%3D%3D", "browseEndpointContextSupportedConfigs": {"browseEndpointContextMusicConfig": {"pageType": "MUSIC_PAGE_TYPE_PLAYLIST"}}}}, "menu": {"menuRenderer": {"items": [{"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Shuffle play"}]}, "icon": {"iconType": "MUSIC_SHUFFLE"}, "navigationEndpoint": {"watchPlaylistEndpoint": {"playlistId": "RDCLAK5uy_mrFf8MOdXpsgjmDPmy9UrarANZUJv4IOw", "params": "wAEB8gECGAE%3D"}}}}, {"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Start mix"}]}, "icon": {"iconType": "MIX"}, "navigationEndpoint": {"watchPlaylistEndpoint": {"playlistId": "RDAMPLRDCLAK5uy_mrFf8MOdXpsgjmDPmy9UrarANZUJv4IOw", "params": "wAEB"}}}}, {"menuServiceItemRenderer": {"text": {"runs": [{"text": "Play next"}]}, "icon": {"iconType": "QUEUE_PLAY_NEXT"}, "serviceEndpoint": {"queueAddEndpoint": {"queueTarget": {"playlistId": "RDCLAK5uy_mrFf8MOdXpsgjmDPmy9UrarANZUJv4IOw", "onEmptyQueue": {"watchEndpoint": {"playlistId": "RDCLAK5uy_mrFf8MOdXpsgjmDPmy9UrarANZUJv4IOw", "playerParams": "0gcJCbUBfxgHrFLt", "loggingContext": {"vssLoggingContext": {"serializedContextData": "GitSRENMQUs1dXlfbXJGZjhNT2RYcHNnam1EUG15OVVyYXJBTlpVSnY0SU93"}}}}}, "queueInsertPosition": "INSERT_AFTER_CURRENT_VIDEO", "commands": [{"addToToastAction": {"item": {"notificationTextRenderer": {"successResponseText": {"runs": [{"text": "Playlist will play next"}]}}}}}]}}}}, {"menuServiceItemRenderer": {"text": {"runs": [{"text": "Add to queue"}]}, "icon": {"iconType": "ADD_TO_REMOTE_QUEUE"}, "serviceEndpoint": {"queueAddEndpoint": {"queueTarget": {"playlistId": "RDCLAK5uy_mrFf8MOdXpsgjmDPmy9UrarANZUJv4IOw", "onEmptyQueue": {"watchEndpoint": {"playlistId": "RDCLAK5uy_mrFf8MOdXpsgjmDPmy9UrarANZUJv4IOw", "loggingContext": {"vssLoggingContext": {"serializedContextData": "GitSRENMQUs1dXlfbXJGZjhNT2RYcHNnam1EUG15OVVyYXJBTlpVSnY0SU93"}}}}}, "queueInsertPosition": "INSERT_AT_END", "commands": [{"addToToastAction": {"item": {"notificationTextRenderer": {"successResponseText": {"runs": [{"text": "Playlist added to queue"}]}}}}}]}}}}, {"toggleMenuServiceItemRenderer": {"defaultText": {"runs": [{"text": "Save playlist to library"}]}, "defaultIcon": {"iconType": "BOOKMARK_BORDER"}, "defaultServiceEndpoint": {"modalEndpoint": {"modal": {"modalWithTitleAndButtonRenderer": {"title": {"runs": [{"text": "Save this for later"}]}, "content": {"runs": [{"text": "Save favorites to your library after signing in"}]}, "button": {"buttonRenderer": {"style": "STYLE_BLUE_TEXT", "isDisabled": false, "text": {"runs": [{"text": "Sign in"}]}, "navigationEndpoint": {"signInEndpoint": {"hack": true}}}}}}}}, "toggledText": {"runs": [{"text": "Remove playlist from library"}]}, "toggledIcon": {"iconType": "BOOKMARK"}, "toggledServiceEndpoint": {"likeEndpoint": {"status": "INDIFFERENT", "target": {"playlistId": "RDCLAK5uy_mrFf8MOdXpsgjmDPmy9UrarANZUJv4IOw"}}}, "isToggled": false}}, {"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Save to playlist"}]}, "icon": {"iconType": "ADD_TO_PLAYLIST"}, "navigationEndpoint": {"modalEndpoint": {"modal": {"modalWithTitleAndButtonRenderer": {"title": {"runs": [{"text": "Save this for later"}]}, "content": {"runs": [{"text": "Make playlists and share them after signing in"}]}, "button": {"buttonRenderer": {"style": "STYLE_BLUE_TEXT", "isDisabled": false, "text": {"runs": [{"text": "Sign in"}]}, "navigationEndpoint": {"signInEndpoint": {"hack": true}}}}}}}}}}, {"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Share"}]}, "icon": {"iconType": "SHARE"}, "navigationEndpoint": {"shareEntityEndpoint": {"serializedShareEntity": "EitSRENMQUs1dXlfbXJGZjhNT2RYcHNnam1EUG15OVVyYXJBTlpVSnY0SU93", "sharePanelType": "SHARE_PANEL_TYPE_UNIFIED_SHARE_PANEL"}}}}, {"menuServiceItemRenderer": {"text": {"runs": [{"text": "Not interested"}]}, "icon": {"iconType": "NOT_INTERESTED"}, "serviceEndpoint": {"feedbackEndpoint": {"feedbackToken": "sample", "actions": [{"hideEnclosingAction": {"hack": true}}, {"openPopupAction": {"popup": {"notificationActionRenderer": {"responseText": {"runs": [{"text": "Removed from Home"}]}, "actionButton": {"buttonRenderer": {"style": "STYLE_DEFAULT", "isDisabled": false, "text": {"simpleText": "Undo"}, "command": {"feedbackEndpoint": {"feedbackToken": "sample", "actions": [{"replaceEnclosingAction": {"targetId": "b532972a-7344-4c0a-b33d-6bd6996c8353"}}]}}}}}}, "popupType": "TOAST"}}]}}}}], "accessibility": {"accessibilityData": {"label": "Action menu"}}}}, "thumbnailOverlay": {"musicItemThumbnailOverlayRenderer": {"background": {"verticalGradient": {"gradientLayerColors": ["2147483648", "0", "0"]}}, "content": {"musicPlayButtonRenderer": {"playNavigationEndpoint": {"watchPlaylistEndpoint": {"playlistId": "RDCLAK5uy_mrFf8MOdXpsgjmDPmy9UrarANZUJv4IOw", "params": "wAEB"}}, "playIcon": {"iconType": "PLAY_ARROW"}, "pauseIcon": {"iconType": "PAUSE"}, "iconColor": 4294967295, "backgroundColor": 2566914048, "activeBackgroundColor": 4278190080, "loadingIndicatorColor": 14745645, "playingIcon": {"iconType": "VOLUME_UP"}, "iconLoadingColor": 1308622847, "activeScaleFactor": 1.2, "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_MEDIUM", "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF", "accessibilityPlayData": {"accessibilityData": {"label": "Play Trending Brazilian Funk"}}, "accessibilityPauseData": {"accessibilityData": {"label": "Pause Trending Brazilian Funk"}}}}, "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_BOTTOM_RIGHT", "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_HOVER"}}}}], "itemSize": "COLLECTION_STYLE_ITEM_SIZE_MEDIUM", "shelfId": "b532972a-7344-4c0a-b33d-6bd6996c8353"}}, {"musicCarouselShelfRenderer": {"header": {"musicCarouselShelfBasicHeaderRenderer": {"title": {"runs": [{"text": "Today's biggest hits"}]}, "strapline": {"runs": [{"text": "ALL TODAY'S BIGGEST HITS"}]}, "accessibilityData": {"accessibilityData": {"label": "ALL TODAY'S BIGGEST HITS Today's biggest hits"}}, "headerStyle": "MUSIC_CAROUSEL_SHELF_BASIC_HEADER_STYLE_DEFAULT"}}, "contents": [{"musicTwoRowItemRenderer": {"thumbnailRenderer": {"musicThumbnailRenderer": {"thumbnail": {"thumbnails": [{"url": "https://yt3.googleusercontent.com/6AxQWs-KDzNH2OXq4HejONsKvy5mn4AzuDm7TkSNO8lKLLRsL0HYjdbrhJNCVUic7cq-F1PimGd_RWM=w226-h226-l90-rj", "width": 226, "height": 226}, {"url": "https://yt3.googleusercontent.com/6AxQWs-KDzNH2OXq4HejONsKvy5mn4AzuDm7TkSNO8lKLLRsL0HYjdbrhJNCVUic7cq-F1PimGd_RWM=w544-h544-l90-rj", "width": 544, "height": 544}]}, "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED", "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"}}, "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE", "title": {"runs": [{"text": "Topnejo", "navigationEndpoint": {"browseEndpoint": {"browseId": "VLRDCLAK5uy_k5faEHND0iXJljeASESqJ3A8UtRr2FL00", "params": "ggMEgALjBA%3D%3D", "browseEndpointContextSupportedConfigs": {"browseEndpointContextMusicConfig": {"pageType": "MUSIC_PAGE_TYPE_PLAYLIST"}}}}}]}, "subtitle": {"runs": [{"text": "Panda"}, {"text": ", "}, {"text": "MJ Records"}, {"text": ", "}, {"text": "Gusttavo Lima"}, {"text": ", "}, {"text": "\u00cdcaro e Gilmar"}]}, "navigationEndpoint": {"browseEndpoint": {"browseId": "VLRDCLAK5uy_k5faEHND0iXJljeASESqJ3A8UtRr2FL00", "params": "ggMEgALjBA%3D%3D", "browseEndpointContextSupportedConfigs": {"browseEndpointContextMusicConfig": {"pageType": "MUSIC_PAGE_TYPE_PLAYLIST"}}}}, "menu": {"menuRenderer": {"items": [{"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Shuffle play"}]}, "icon": {"iconType": "MUSIC_SHUFFLE"}, "navigationEndpoint": {"watchPlaylistEndpoint": {"playlistId": "RDCLAK5uy_k5faEHND0iXJljeASESqJ3A8UtRr2FL00", "params": "wAEB8gECGAE%3D"}}}}, {"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Start mix"}]}, "icon": {"iconType": "MIX"}, "navigationEndpoint": {"watchPlaylistEndpoint": {"playlistId": "RDAMPLRDCLAK5uy_k5faEHND0iXJljeASESqJ3A8UtRr2FL00", "params": "wAEB"}}}}, {"menuServiceItemRenderer": {"text": {"runs": [{"text": "Play next"}]}, "icon": {"iconType": "QUEUE_PLAY_NEXT"}, "serviceEndpoint": {"queueAddEndpoint": {"queueTarget": {"playlistId": "RDCLAK5uy_k5faEHND0iXJljeASESqJ3A8UtRr2FL00", "onEmptyQueue": {"watchEndpoint": {"playlistId": "RDCLAK5uy_k5faEHND0iXJljeASESqJ3A8UtRr2FL00", "loggingContext": {"vssLoggingContext": {"serializedContextData": "GitSRENMQUs1dXlfazVmYUVITkQwaVhKbGplQVNFU3FKM0E4VXRScjJGTDAw"}}}}}, "queueInsertPosition": "INSERT_AFTER_CURRENT_VIDEO", "commands": [{"addToToastAction": {"item": {"notificationTextRenderer": {"successResponseText": {"runs": [{"text": "Playlist will play next"}]}}}}}]}}}}, {"menuServiceItemRenderer": {"text": {"runs": [{"text": "Add to queue"}]}, "icon": {"iconType": "ADD_TO_REMOTE_QUEUE"}, "serviceEndpoint": {"queueAddEndpoint": {"queueTarget": {"playlistId": "RDCLAK5uy_k5faEHND0iXJljeASESqJ3A8UtRr2FL00", "onEmptyQueue": {"watchEndpoint": {"playlistId": "RDCLAK5uy_k5faEHND0iXJljeASESqJ3A8UtRr2FL00", "loggingContext": {"vssLoggingContext": {"serializedContextData": "GitSRENMQUs1dXlfazVmYUVITkQwaVhKbGplQVNFU3FKM0E4VXRScjJGTDAw"}}}}}, "queueInsertPosition": "INSERT_AT_END", "commands": [{"addToToastAction": {"item": {"notificationTextRenderer": {"successResponseText": {"runs": [{"text": "Playlist added to queue"}]}}}}}]}}}}, {"toggleMenuServiceItemRenderer": {"defaultText": {"runs": [{"text": "Save playlist to library"}]}, "defaultIcon": {"iconType": "BOOKMARK_BORDER"}, "defaultServiceEndpoint": {"modalEndpoint": {"modal": {"modalWithTitleAndButtonRenderer": {"title": {"runs": [{"text": "Save this for later"}]}, "content": {"runs": [{"text": "Save favorites to your library after signing in"}]}, "button": {"buttonRenderer": {"style": "STYLE_BLUE_TEXT", "isDisabled": false, "text": {"runs": [{"text": "Sign in"}]}, "navigationEndpoint": {"signInEndpoint": {"hack": true}}}}}}}}, "toggledText": {"runs": [{"text": "Remove playlist from library"}]}, "toggledIcon": {"iconType": "BOOKMARK"}, "toggledServiceEndpoint": {"likeEndpoint": {"status": "INDIFFERENT", "target": {"playlistId": "RDCLAK5uy_k5faEHND0iXJljeASESqJ3A8UtRr2FL00"}}}, "isToggled": false}}, {"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Save to playlist"}]}, "icon": {"iconType": "ADD_TO_PLAYLIST"}, "navigationEndpoint": {"modalEndpoint": {"modal": {"modalWithTitleAndButtonRenderer": {"title": {"runs": [{"text": "Save this for later"}]}, "content": {"runs": [{"text": "Make playlists and share them after signing in"}]}, "button": {"buttonRenderer": {"style": "STYLE_BLUE_TEXT", "isDisabled": false, "text": {"runs": [{"text": "Sign in"}]}, "navigationEndpoint": {"signInEndpoint": {"hack": true}}}}}}}}}}, {"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Share"}]}, "icon": {"iconType": "SHARE"}, "navigationEndpoint": {"shareEntityEndpoint": {"serializedShareEntity": "EitSRENMQUs1dXlfazVmYUVITkQwaVhKbGplQVNFU3FKM0E4VXRScjJGTDAw", "sharePanelType": "SHARE_PANEL_TYPE_UNIFIED_SHARE_PANEL"}}}}, {"menuServiceItemRenderer": {"text": {"runs": [{"text": "Not interested"}]}, "icon": {"iconType": "NOT_INTERESTED"}, "serviceEndpoint": {"feedbackEndpoint": {"feedbackToken": "sample", "actions": [{"hideEnclosingAction": {"hack": true}}, {"openPopupAction": {"popup": {"notificationActionRenderer": {"responseText": {"runs": [{"text": "Removed from Home"}]}, "actionButton": {"buttonRenderer": {"style": "STYLE_DEFAULT", "isDisabled": false, "text": {"simpleText": "Undo"}, "command": {"feedbackEndpoint": {"feedbackToken": "sample", "actions": [{"replaceEnclosingAction": {"targetId": "bc70e1a2-231d-4155-a23e-d503c83887c6"}}]}}}}}}, "popupType": "TOAST"}}]}}}}], "accessibility": {"accessibilityData": {"label": "Action menu"}}}}, "thumbnailOverlay": {"musicItemThumbnailOverlayRenderer": {"background": {"verticalGradient": {"gradientLayerColors": ["2147483648", "0", "0"]}}, "content": {"musicPlayButtonRenderer": {"playNavigationEndpoint": {"watchPlaylistEndpoint": {"playlistId": "RDCLAK5uy_k5faEHND0iXJljeASESqJ3A8UtRr2FL00", "params": "wAEB"}}, "playIcon": {"iconType": "PLAY_ARROW"}, "pauseIcon": {"iconType": "PAUSE"}, "iconColor": 4294967295, "backgroundColor": 2566914048, "activeBackgroundColor": 4278190080, "loadingIndicatorColor": 14745645, "playingIcon": {"iconType": "VOLUME_UP"}, "iconLoadingColor": 1308622847, "activeScaleFactor": 1.2, "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_MEDIUM", "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF", "accessibilityPlayData": {"accessibilityData": {"label": "Play Topnejo"}}, "accessibilityPauseData": {"accessibilityData": {"label": "Pause Topnejo"}}}}, "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_BOTTOM_RIGHT", "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_HOVER"}}}}, {"musicTwoRowItemRenderer": {"thumbnailRenderer": {"musicThumbnailRenderer": {"thumbnail": {"thumbnails": [{"url": "https://yt3.googleusercontent.com/A9r7xXiDEbFDHPXax2AT6-slqUdMM2-UE8puCUw-zeFCysFETMtr6iY2AqsATcujo1dP_-oIbH14nA=w226-h226-l90-rj", "width": 226, "height": 226}, {"url": "https://yt3.googleusercontent.com/A9r7xXiDEbFDHPXax2AT6-slqUdMM2-UE8puCUw-zeFCysFETMtr6iY2AqsATcujo1dP_-oIbH14nA=w544-h544-l90-rj", "width": 544, "height": 544}]}, "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED", "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"}}, "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE", "title": {"runs": [{"text": "Pegada do Piseiro", "navigationEndpoint": {"browseEndpoint": {"browseId": "VLRDCLAK5uy_mG0pfMdsKAWOI0rWrpddC2MePLEIcJBSA", "params": "ggMEgALjBA%3D%3D", "browseEndpointContextSupportedConfigs": {"browseEndpointContextMusicConfig": {"pageType": "MUSIC_PAGE_TYPE_PLAYLIST"}}}}}]}, "subtitle": {"runs": [{"text": "L\u00e9o Foguete"}, {"text": ", "}, {"text": "Tarc\u00edsio do Acordeon"}, {"text": ", "}, {"text": "Z\u00e9 Vaqueiro"}, {"text": ", "}, {"text": "Wesley Safad\u00e3o"}]}, "navigationEndpoint": {"browseEndpoint": {"browseId": "VLRDCLAK5uy_mG0pfMdsKAWOI0rWrpddC2MePLEIcJBSA", "params": "ggMEgALjBA%3D%3D", "browseEndpointContextSupportedConfigs": {"browseEndpointContextMusicConfig": {"pageType": "MUSIC_PAGE_TYPE_PLAYLIST"}}}}, "menu": {"menuRenderer": {"items": [{"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Shuffle play"}]}, "icon": {"iconType": "MUSIC_SHUFFLE"}, "navigationEndpoint": {"watchPlaylistEndpoint": {"playlistId": "RDCLAK5uy_mG0pfMdsKAWOI0rWrpddC2MePLEIcJBSA", "params": "wAEB8gECGAE%3D"}}}}, {"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Start mix"}]}, "icon": {"iconType": "MIX"}, "navigationEndpoint": {"watchPlaylistEndpoint": {"playlistId": "RDAMPLRDCLAK5uy_mG0pfMdsKAWOI0rWrpddC2MePLEIcJBSA", "params": "wAEB"}}}}, {"menuServiceItemRenderer": {"text": {"runs": [{"text": "Play next"}]}, "icon": {"iconType": "QUEUE_PLAY_NEXT"}, "serviceEndpoint": {"queueAddEndpoint": {"queueTarget": {"playlistId": "RDCLAK5uy_mG0pfMdsKAWOI0rWrpddC2MePLEIcJBSA", "onEmptyQueue": {"watchEndpoint": {"playlistId": "RDCLAK5uy_mG0pfMdsKAWOI0rWrpddC2MePLEIcJBSA", "loggingContext": {"vssLoggingContext": {"serializedContextData": "GitSRENMQUs1dXlfbUcwcGZNZHNLQVdPSTByV3JwZGRDMk1lUExFSWNKQlNB"}}}}}, "queueInsertPosition": "INSERT_AFTER_CURRENT_VIDEO", "commands": [{"addToToastAction": {"item": {"notificationTextRenderer": {"successResponseText": {"runs": [{"text": "Playlist will play next"}]}}}}}]}}}}, {"menuServiceItemRenderer": {"text": {"runs": [{"text": "Add to queue"}]}, "icon": {"iconType": "ADD_TO_REMOTE_QUEUE"}, "serviceEndpoint": {"queueAddEndpoint": {"queueTarget": {"playlistId": "RDCLAK5uy_mG0pfMdsKAWOI0rWrpddC2MePLEIcJBSA", "onEmptyQueue": {"watchEndpoint": {"playlistId": "RDCLAK5uy_mG0pfMdsKAWOI0rWrpddC2MePLEIcJBSA", "loggingContext": {"vssLoggingContext": {"serializedContextData": "GitSRENMQUs1dXlfbUcwcGZNZHNLQVdPSTByV3JwZGRDMk1lUExFSWNKQlNB"}}}}}, "queueInsertPosition": "INSERT_AT_END", "commands": [{"addToToastAction": {"item": {"notificationTextRenderer": {"successResponseText": {"runs": [{"text": "Playlist added to queue"}]}}}}}]}}}}, {"toggleMenuServiceItemRenderer": {"defaultText": {"runs": [{"text": "Save playlist to library"}]}, "defaultIcon": {"iconType": "BOOKMARK_BORDER"}, "defaultServiceEndpoint": {"modalEndpoint": {"modal": {"modalWithTitleAndButtonRenderer": {"title": {"runs": [{"text": "Save this for later"}]}, "content": {"runs": [{"text": "Save favorites to your library after signing in"}]}, "button": {"buttonRenderer": {"style": "STYLE_BLUE_TEXT", "isDisabled": false, "text": {"runs": [{"text": "Sign in"}]}, "navigationEndpoint": {"signInEndpoint": {"hack": true}}}}}}}}, "toggledText": {"runs": [{"text": "Remove playlist from library"}]}, "toggledIcon": {"iconType": "BOOKMARK"}, "toggledServiceEndpoint": {"likeEndpoint": {"status": "INDIFFERENT", "target": {"playlistId": "RDCLAK5uy_mG0pfMdsKAWOI0rWrpddC2MePLEIcJBSA"}}}, "isToggled": false}}, {"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Save to playlist"}]}, "icon": {"iconType": "ADD_TO_PLAYLIST"}, "navigationEndpoint": {"modalEndpoint": {"modal": {"modalWithTitleAndButtonRenderer": {"title": {"runs": [{"text": "Save this for later"}]}, "content": {"runs": [{"text": "Make playlists and share them after signing in"}]}, "button": {"buttonRenderer": {"style": "STYLE_BLUE_TEXT", "isDisabled": false, "text": {"runs": [{"text": "Sign in"}]}, "navigationEndpoint": {"signInEndpoint": {"hack": true}}}}}}}}}}, {"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Share"}]}, "icon": {"iconType": "SHARE"}, "navigationEndpoint": {"shareEntityEndpoint": {"serializedShareEntity": "EitSRENMQUs1dXlfbUcwcGZNZHNLQVdPSTByV3JwZGRDMk1lUExFSWNKQlNB", "sharePanelType": "SHARE_PANEL_TYPE_UNIFIED_SHARE_PANEL"}}}}, {"menuServiceItemRenderer": {"text": {"runs": [{"text": "Not interested"}]}, "icon": {"iconType": "NOT_INTERESTED"}, "serviceEndpoint": {"feedbackEndpoint": {"feedbackToken": "sample", "actions": [{"hideEnclosingAction": {"hack": true}}, {"openPopupAction": {"popup": {"notificationActionRenderer": {"responseText": {"runs": [{"text": "Removed from Home"}]}, "actionButton": {"buttonRenderer": {"style": "STYLE_DEFAULT", "isDisabled": false, "text": {"simpleText": "Undo"}, "command": {"feedbackEndpoint": {"feedbackToken": "sample", "actions": [{"replaceEnclosingAction": {"targetId": "bc70e1a2-231d-4155-a23e-d503c83887c6"}}]}}}}}}, "popupType": "TOAST"}}]}}}}], "accessibility": {"accessibilityData": {"label": "Action menu"}}}}, "thumbnailOverlay": {"musicItemThumbnailOverlayRenderer": {"background": {"verticalGradient": {"gradientLayerColors": ["2147483648", "0", "0"]}}, "content": {"musicPlayButtonRenderer": {"playNavigationEndpoint": {"watchPlaylistEndpoint": {"playlistId": "RDCLAK5uy_mG0pfMdsKAWOI0rWrpddC2MePLEIcJBSA", "params": "wAEB"}}, "playIcon": {"iconType": "PLAY_ARROW"}, "pauseIcon": {"iconType": "PAUSE"}, "iconColor": 4294967295, "backgroundColor": 2566914048, "activeBackgroundColor": 4278190080, "loadingIndicatorColor": 14745645, "playingIcon": {"iconType": "VOLUME_UP"}, "iconLoadingColor": 1308622847, "activeScaleFactor": 1.2, "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_MEDIUM", "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF", "accessibilityPlayData": {"accessibilityData": {"label": "Play Pegada do Piseiro"}}, "accessibilityPauseData": {"accessibilityData": {"label": "Pause Pegada do Piseiro"}}}}, "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_BOTTOM_RIGHT", "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_HOVER"}}}}, {"musicTwoRowItemRenderer": {"thumbnailRenderer": {"musicThumbnailRenderer": {"thumbnail": {"thumbnails": [{"url": "https://yt3.googleusercontent.com/Yof9tz_0IQqA6Xvn5W_1S21NJc4LMSMqc2eTqRLkJx8v-HmtIcc403ZymUqa4nsAm2GSNoqtrhay7u4p=w226-h226-l90-rj", "width": 226, "height": 226}, {"url": "https://yt3.googleusercontent.com/Yof9tz_0IQqA6Xvn5W_1S21NJc4LMSMqc2eTqRLkJx8v-HmtIcc403ZymUqa4nsAm2GSNoqtrhay7u4p=w544-h544-l90-rj", "width": 544, "height": 544}]}, "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED", "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"}}, "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE", "title": {"runs": [{"text": "Resenha Pagode", "navigationEndpoint": {"browseEndpoint": {"browseId": "VLRDCLAK5uy_l9Qw11eDkPAlLBB1xlZdxG-u0sXffJhy0", "params": "ggMEgALjBA%3D%3D", "browseEndpointContextSupportedConfigs": {"browseEndpointContextMusicConfig": {"pageType": "MUSIC_PAGE_TYPE_PLAYLIST"}}}}}]}, "subtitle": {"runs": [{"text": "Ferrugem"}, {"text": ", "}, {"text": "Grupo Menos \u00c9 Mais"}, {"text": ", "}, {"text": "Sorriso Maroto"}, {"text": ", "}, {"text": "Vitinho"}]}, "navigationEndpoint": {"browseEndpoint": {"browseId": "VLRDCLAK5uy_l9Qw11eDkPAlLBB1xlZdxG-u0sXffJhy0", "params": "ggMEgALjBA%3D%3D", "browseEndpointContextSupportedConfigs": {"browseEndpointContextMusicConfig": {"pageType": "MUSIC_PAGE_TYPE_PLAYLIST"}}}}, "menu": {"menuRenderer": {"items": [{"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Shuffle play"}]}, "icon": {"iconType": "MUSIC_SHUFFLE"}, "navigationEndpoint": {"watchPlaylistEndpoint": {"playlistId": "RDCLAK5uy_l9Qw11eDkPAlLBB1xlZdxG-u0sXffJhy0", "params": "wAEB8gECGAE%3D"}}}}, {"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Start mix"}]}, "icon": {"iconType": "MIX"}, "navigationEndpoint": {"watchPlaylistEndpoint": {"playlistId": "RDAMPLRDCLAK5uy_l9Qw11eDkPAlLBB1xlZdxG-u0sXffJhy0", "params": "wAEB"}}}}, {"menuServiceItemRenderer": {"text": {"runs": [{"text": "Play next"}]}, "icon": {"iconType": "QUEUE_PLAY_NEXT"}, "serviceEndpoint": {"queueAddEndpoint": {"queueTarget": {"playlistId": "RDCLAK5uy_l9Qw11eDkPAlLBB1xlZdxG-u0sXffJhy0", "onEmptyQueue": {"watchEndpoint": {"playlistId": "RDCLAK5uy_l9Qw11eDkPAlLBB1xlZdxG-u0sXffJhy0", "loggingContext": {"vssLoggingContext": {"serializedContextData": "GitSRENMQUs1dXlfbDlRdzExZURrUEFsTEJCMXhsWmR4Ry11MHNYZmZKaHkw"}}}}}, "queueInsertPosition": "INSERT_AFTER_CURRENT_VIDEO", "commands": [{"addToToastAction": {"item": {"notificationTextRenderer": {"successResponseText": {"runs": [{"text": "Playlist will play next"}]}}}}}]}}}}, {"menuServiceItemRenderer": {"text": {"runs": [{"text": "Add to queue"}]}, "icon": {"iconType": "ADD_TO_REMOTE_QUEUE"}, "serviceEndpoint": {"queueAddEndpoint": {"queueTarget": {"playlistId": "RDCLAK5uy_l9Qw11eDkPAlLBB1xlZdxG-u0sXffJhy0", "onEmptyQueue": {"watchEndpoint": {"playlistId": "RDCLAK5uy_l9Qw11eDkPAlLBB1xlZdxG-u0sXffJhy0", "loggingContext": {"vssLoggingContext": {"serializedContextData": "GitSRENMQUs1dXlfbDlRdzExZURrUEFsTEJCMXhsWmR4Ry11MHNYZmZKaHkw"}}}}}, "queueInsertPosition": "INSERT_AT_END", "commands": [{"addToToastAction": {"item": {"notificationTextRenderer": {"successResponseText": {"runs": [{"text": "Playlist added to queue"}]}}}}}]}}}}, {"toggleMenuServiceItemRenderer": {"defaultText": {"runs": [{"text": "Save playlist to library"}]}, "defaultIcon": {"iconType": "BOOKMARK_BORDER"}, "defaultServiceEndpoint": {"modalEndpoint": {"modal": {"modalWithTitleAndButtonRenderer": {"title": {"runs": [{"text": "Save this for later"}]}, "content": {"runs": [{"text": "Save favorites to your library after signing in"}]}, "button": {"buttonRenderer": {"style": "STYLE_BLUE_TEXT", "isDisabled": false, "text": {"runs": [{"text": "Sign in"}]}, "navigationEndpoint": {"signInEndpoint": {"hack": true}}}}}}}}, "toggledText": {"runs": [{"text": "Remove playlist from library"}]}, "toggledIcon": {"iconType": "BOOKMARK"}, "toggledServiceEndpoint": {"likeEndpoint": {"status": "INDIFFERENT", "target": {"playlistId": "RDCLAK5uy_l9Qw11eDkPAlLBB1xlZdxG-u0sXffJhy0"}}}, "isToggled": false}}, {"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Save to playlist"}]}, "icon": {"iconType": "ADD_TO_PLAYLIST"}, "navigationEndpoint": {"modalEndpoint": {"modal": {"modalWithTitleAndButtonRenderer": {"title": {"runs": [{"text": "Save this for later"}]}, "content": {"runs": [{"text": "Make playlists and share them after signing in"}]}, "button": {"buttonRenderer": {"style": "STYLE_BLUE_TEXT", "isDisabled": false, "text": {"runs": [{"text": "Sign in"}]}, "navigationEndpoint": {"signInEndpoint": {"hack": true}}}}}}}}}}, {"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Share"}]}, "icon": {"iconType": "SHARE"}, "navigationEndpoint": {"shareEntityEndpoint": {"serializedShareEntity": "EitSRENMQUs1dXlfbDlRdzExZURrUEFsTEJCMXhsWmR4Ry11MHNYZmZKaHkw", "sharePanelType": "SHARE_PANEL_TYPE_UNIFIED_SHARE_PANEL"}}}}, {"menuServiceItemRenderer": {"text": {"runs": [{"text": "Not interested"}]}, "icon": {"iconType": "NOT_INTERESTED"}, "serviceEndpoint": {"feedbackEndpoint": {"feedbackToken": "sample", "actions": [{"hideEnclosingAction": {"hack": true}}, {"openPopupAction": {"popup": {"notificationActionRenderer": {"responseText": {"runs": [{"text": "Removed from Home"}]}, "actionButton": {"buttonRenderer": {"style": "STYLE_DEFAULT", "isDisabled": false, "text": {"simpleText": "Undo"}, "command": {"feedbackEndpoint": {"feedbackToken": "sample", "actions": [{"replaceEnclosingAction": {"targetId": "bc70e1a2-231d-4155-a23e-d503c83887c6"}}]}}}}}}, "popupType": "TOAST"}}]}}}}], "accessibility": {"accessibilityData": {"label": "Action menu"}}}}, "thumbnailOverlay": {"musicItemThumbnailOverlayRenderer": {"background": {"verticalGradient": {"gradientLayerColors": ["2147483648", "0", "0"]}}, "content": {"musicPlayButtonRenderer": {"playNavigationEndpoint": {"watchPlaylistEndpoint": {"playlistId": "RDCLAK5uy_l9Qw11eDkPAlLBB1xlZdxG-u0sXffJhy0", "params": "wAEB"}}, "playIcon": {"iconType": "PLAY_ARROW"}, "pauseIcon": {"iconType": "PAUSE"}, "iconColor": 4294967295, "backgroundColor": 2566914048, "activeBackgroundColor": 4278190080, "loadingIndicatorColor": 14745645, "playingIcon": {"iconType": "VOLUME_UP"}, "iconLoadingColor": 1308622847, "activeScaleFactor": 1.2, "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_MEDIUM", "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF", "accessibilityPlayData": {"accessibilityData": {"label": "Play Resenha Pagode"}}, "accessibilityPauseData": {"accessibilityData": {"label": "Pause Resenha Pagode"}}}}, "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_BOTTOM_RIGHT", "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_HOVER"}}}}, {"musicTwoRowItemRenderer": {"thumbnailRenderer": {"musicThumbnailRenderer": {"thumbnail": {"thumbnails": [{"url": "https://yt3.googleusercontent.com/0rfyoVZZp21Yj270bSJ4jsTaP8Wow_jdpdRCVsfixsnewrdbhCIB8l05-bFaYWJlYwRMVQhlQhm_k50=w226-h226-l90-rj", "width": 226, "height": 226}, {"url": "https://yt3.googleusercontent.com/0rfyoVZZp21Yj270bSJ4jsTaP8Wow_jdpdRCVsfixsnewrdbhCIB8l05-bFaYWJlYwRMVQhlQhm_k50=w544-h544-l90-rj", "width": 544, "height": 544}]}, "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED", "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"}}, "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE", "title": {"runs": [{"text": "Quentura ", "navigationEndpoint": {"browseEndpoint": {"browseId": "VLRDCLAK5uy_n0COhN_xYbYY9RGEPF1oa3annopsPfkH0", "params": "ggMEgALjBA%3D%3D", "browseEndpointContextSupportedConfigs": {"browseEndpointContextMusicConfig": {"pageType": "MUSIC_PAGE_TYPE_PLAYLIST"}}}}}]}, "subtitle": {"runs": [{"text": "Z\u00e9 Vaqueiro"}, {"text": ", "}, {"text": "Wesley Safad\u00e3o"}, {"text": ", "}, {"text": "L\u00e9o Foguete"}, {"text": ", "}, {"text": "Natanzinho Lima"}]}, "navigationEndpoint": {"browseEndpoint": {"browseId": "VLRDCLAK5uy_n0COhN_xYbYY9RGEPF1oa3annopsPfkH0", "params": "ggMEgALjBA%3D%3D", "browseEndpointContextSupportedConfigs": {"browseEndpointContextMusicConfig": {"pageType": "MUSIC_PAGE_TYPE_PLAYLIST"}}}}, "menu": {"menuRenderer": {"items": [{"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Shuffle play"}]}, "icon": {"iconType": "MUSIC_SHUFFLE"}, "navigationEndpoint": {"watchPlaylistEndpoint": {"playlistId": "RDCLAK5uy_n0COhN_xYbYY9RGEPF1oa3annopsPfkH0", "params": "wAEB8gECGAE%3D"}}}}, {"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Start mix"}]}, "icon": {"iconType": "MIX"}, "navigationEndpoint": {"watchPlaylistEndpoint": {"playlistId": "RDAMPLRDCLAK5uy_n0COhN_xYbYY9RGEPF1oa3annopsPfkH0", "params": "wAEB"}}}}, {"menuServiceItemRenderer": {"text": {"runs": [{"text": "Play next"}]}, "icon": {"iconType": "QUEUE_PLAY_NEXT"}, "serviceEndpoint": {"queueAddEndpoint": {"queueTarget": {"playlistId": "RDCLAK5uy_n0COhN_xYbYY9RGEPF1oa3annopsPfkH0", "onEmptyQueue": {"watchEndpoint": {"playlistId": "RDCLAK5uy_n0COhN_xYbYY9RGEPF1oa3annopsPfkH0", "loggingContext": {"vssLoggingContext": {"serializedContextData": "GitSRENMQUs1dXlfbjBDT2hOX3hZYllZOVJHRVBGMW9hM2Fubm9wc1Bma0gw"}}}}}, "queueInsertPosition": "INSERT_AFTER_CURRENT_VIDEO", "commands": [{"addToToastAction": {"item": {"notificationTextRenderer": {"successResponseText": {"runs": [{"text": "Playlist will play next"}]}}}}}]}}}}, {"menuServiceItemRenderer": {"text": {"runs": [{"text": "Add to queue"}]}, "icon": {"iconType": "ADD_TO_REMOTE_QUEUE"}, "serviceEndpoint": {"queueAddEndpoint": {"queueTarget": {"playlistId": "RDCLAK5uy_n0COhN_xYbYY9RGEPF1oa3annopsPfkH0", "onEmptyQueue": {"watchEndpoint": {"playlistId": "RDCLAK5uy_n0COhN_xYbYY9RGEPF1oa3annopsPfkH0", "loggingContext": {"vssLoggingContext": {"serializedContextData": "GitSRENMQUs1dXlfbjBDT2hOX3hZYllZOVJHRVBGMW9hM2Fubm9wc1Bma0gw"}}}}}, "queueInsertPosition": "INSERT_AT_END", "commands": [{"addToToastAction": {"item": {"notificationTextRenderer": {"successResponseText": {"runs": [{"text": "Playlist added to queue"}]}}}}}]}}}}, {"toggleMenuServiceItemRenderer": {"defaultText": {"runs": [{"text": "Save playlist to library"}]}, "defaultIcon": {"iconType": "BOOKMARK_BORDER"}, "defaultServiceEndpoint": {"modalEndpoint": {"modal": {"modalWithTitleAndButtonRenderer": {"title": {"runs": [{"text": "Save this for later"}]}, "content": {"runs": [{"text": "Save favorites to your library after signing in"}]}, "button": {"buttonRenderer": {"style": "STYLE_BLUE_TEXT", "isDisabled": false, "text": {"runs": [{"text": "Sign in"}]}, "navigationEndpoint": {"signInEndpoint": {"hack": true}}}}}}}}, "toggledText": {"runs": [{"text": "Remove playlist from library"}]}, "toggledIcon": {"iconType": "BOOKMARK"}, "toggledServiceEndpoint": {"likeEndpoint": {"status": "INDIFFERENT", "target": {"playlistId": "RDCLAK5uy_n0COhN_xYbYY9RGEPF1oa3annopsPfkH0"}}}, "isToggled": false}}, {"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Save to playlist"}]}, "icon": {"iconType": "ADD_TO_PLAYLIST"}, "navigationEndpoint": {"modalEndpoint": {"modal": {"modalWithTitleAndButtonRenderer": {"title": {"runs": [{"text": "Save this for later"}]}, "content": {"runs": [{"text": "Make playlists and share them after signing in"}]}, "button": {"buttonRenderer": {"style": "STYLE_BLUE_TEXT", "isDisabled": false, "text": {"runs": [{"text": "Sign in"}]}, "navigationEndpoint": {"signInEndpoint": {"hack": true}}}}}}}}}}, {"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Share"}]}, "icon": {"iconType": "SHARE"}, "navigationEndpoint": {"shareEntityEndpoint": {"serializedShareEntity": "EitSRENMQUs1dXlfbjBDT2hOX3hZYllZOVJHRVBGMW9hM2Fubm9wc1Bma0gw", "sharePanelType": "SHARE_PANEL_TYPE_UNIFIED_SHARE_PANEL"}}}}, {"menuServiceItemRenderer": {"text": {"runs": [{"text": "Not interested"}]}, "icon": {"iconType": "NOT_INTERESTED"}, "serviceEndpoint": {"feedbackEndpoint": {"feedbackToken": "sample", "actions": [{"hideEnclosingAction": {"hack": true}}, {"openPopupAction": {"popup": {"notificationActionRenderer": {"responseText": {"runs": [{"text": "Removed from Home"}]}, "actionButton": {"buttonRenderer": {"style": "STYLE_DEFAULT", "isDisabled": false, "text": {"simpleText": "Undo"}, "command": {"feedbackEndpoint": {"feedbackToken": "sample", "actions": [{"replaceEnclosingAction": {"targetId": "bc70e1a2-231d-4155-a23e-d503c83887c6"}}]}}}}}}, "popupType": "TOAST"}}]}}}}], "accessibility": {"accessibilityData": {"label": "Action menu"}}}}, "thumbnailOverlay": {"musicItemThumbnailOverlayRenderer": {"background": {"verticalGradient": {"gradientLayerColors": ["2147483648", "0", "0"]}}, "content": {"musicPlayButtonRenderer": {"playNavigationEndpoint": {"watchPlaylistEndpoint": {"playlistId": "RDCLAK5uy_n0COhN_xYbYY9RGEPF1oa3annopsPfkH0", "params": "wAEB"}}, "playIcon": {"iconType": "PLAY_ARROW"}, "pauseIcon": {"iconType": "PAUSE"}, "iconColor": 4294967295, "backgroundColor": 2566914048, "activeBackgroundColor": 4278190080, "loadingIndicatorColor": 14745645, "playingIcon": {"iconType": "VOLUME_UP"}, "iconLoadingColor": 1308622847, "activeScaleFactor": 1.2, "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_MEDIUM", "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF", "accessibilityPlayData": {"accessibilityData": {"label": "Play Quentura"}}, "accessibilityPauseData": {"accessibilityData": {"label": "Pause Quentura"}}}}, "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_BOTTOM_RIGHT", "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_HOVER"}}}}, {"musicTwoRowItemRenderer": {"thumbnailRenderer": {"musicThumbnailRenderer": {"thumbnail": {"thumbnails": [{"url": "https://yt3.googleusercontent.com/krdmLZn9jrslbI9pA5-TMbnHOUDFEV7pZe87hP5tAwGlFJYr7RkJU9hsDlKPxC71E0E1F2X_JZ1vCbM=w226-h226-l90-rj", "width": 226, "height": 226}, {"url": "https://yt3.googleusercontent.com/krdmLZn9jrslbI9pA5-TMbnHOUDFEV7pZe87hP5tAwGlFJYr7RkJU9hsDlKPxC71E0E1F2X_JZ1vCbM=w544-h544-l90-rj", "width": 544, "height": 544}]}, "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED", "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"}}, "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE", "title": {"runs": [{"text": "Arrocha and Seresta", "navigationEndpoint": {"browseEndpoint": {"browseId": "VLRDCLAK5uy_kmXsZofrh1z9tS6GdFIQ7skesrZ67ye2k", "params": "ggMEgALjBA%3D%3D", "browseEndpointContextSupportedConfigs": {"browseEndpointContextMusicConfig": {"pageType": "MUSIC_PAGE_TYPE_PLAYLIST"}}}}}]}, "subtitle": {"runs": [{"text": "Netto Brito"}, {"text": ", "}, {"text": "Natanzinho Lima"}, {"text": ", "}, {"text": "Heitor Santos"}, {"text": ", "}, {"text": "Yasmin Sensa\u00e7\u00e3o"}]}, "navigationEndpoint": {"browseEndpoint": {"browseId": "VLRDCLAK5uy_kmXsZofrh1z9tS6GdFIQ7skesrZ67ye2k", "params": "ggMEgALjBA%3D%3D", "browseEndpointContextSupportedConfigs": {"browseEndpointContextMusicConfig": {"pageType": "MUSIC_PAGE_TYPE_PLAYLIST"}}}}, "menu": {"menuRenderer": {"items": [{"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Shuffle play"}]}, "icon": {"iconType": "MUSIC_SHUFFLE"}, "navigationEndpoint": {"watchPlaylistEndpoint": {"playlistId": "RDCLAK5uy_kmXsZofrh1z9tS6GdFIQ7skesrZ67ye2k", "params": "wAEB8gECGAE%3D"}}}}, {"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Start mix"}]}, "icon": {"iconType": "MIX"}, "navigationEndpoint": {"watchPlaylistEndpoint": {"playlistId": "RDAMPLRDCLAK5uy_kmXsZofrh1z9tS6GdFIQ7skesrZ67ye2k", "params": "wAEB"}}}}, {"menuServiceItemRenderer": {"text": {"runs": [{"text": "Play next"}]}, "icon": {"iconType": "QUEUE_PLAY_NEXT"}, "serviceEndpoint": {"queueAddEndpoint": {"queueTarget": {"playlistId": "RDCLAK5uy_kmXsZofrh1z9tS6GdFIQ7skesrZ67ye2k", "onEmptyQueue": {"watchEndpoint": {"playlistId": "RDCLAK5uy_kmXsZofrh1z9tS6GdFIQ7skesrZ67ye2k", "loggingContext": {"vssLoggingContext": {"serializedContextData": "GitSRENMQUs1dXlfa21Yc1pvZnJoMXo5dFM2R2RGSVE3c2tlc3JaNjd5ZTJr"}}}}}, "queueInsertPosition": "INSERT_AFTER_CURRENT_VIDEO", "commands": [{"addToToastAction": {"item": {"notificationTextRenderer": {"successResponseText": {"runs": [{"text": "Playlist will play next"}]}}}}}]}}}}, {"menuServiceItemRenderer": {"text": {"runs": [{"text": "Add to queue"}]}, "icon": {"iconType": "ADD_TO_REMOTE_QUEUE"}, "serviceEndpoint": {"queueAddEndpoint": {"queueTarget": {"playlistId": "RDCLAK5uy_kmXsZofrh1z9tS6GdFIQ7skesrZ67ye2k", "onEmptyQueue": {"watchEndpoint": {"playlistId": "RDCLAK5uy_kmXsZofrh1z9tS6GdFIQ7skesrZ67ye2k", "loggingContext": {"vssLoggingContext": {"serializedContextData": "GitSRENMQUs1dXlfa21Yc1pvZnJoMXo5dFM2R2RGSVE3c2tlc3JaNjd5ZTJr"}}}}}, "queueInsertPosition": "INSERT_AT_END", "commands": [{"addToToastAction": {"item": {"notificationTextRenderer": {"successResponseText": {"runs": [{"text": "Playlist added to queue"}]}}}}}]}}}}, {"toggleMenuServiceItemRenderer": {"defaultText": {"runs": [{"text": "Save playlist to library"}]}, "defaultIcon": {"iconType": "BOOKMARK_BORDER"}, "defaultServiceEndpoint": {"modalEndpoint": {"modal": {"modalWithTitleAndButtonRenderer": {"title": {"runs": [{"text": "Save this for later"}]}, "content": {"runs": [{"text": "Save favorites to your library after signing in"}]}, "button": {"buttonRenderer": {"style": "STYLE_BLUE_TEXT", "isDisabled": false, "text": {"runs": [{"text": "Sign in"}]}, "navigationEndpoint": {"signInEndpoint": {"hack": true}}}}}}}}, "toggledText": {"runs": [{"text": "Remove playlist from library"}]}, "toggledIcon": {"iconType": "BOOKMARK"}, "toggledServiceEndpoint": {"likeEndpoint": {"status": "INDIFFERENT", "target": {"playlistId": "RDCLAK5uy_kmXsZofrh1z9tS6GdFIQ7skesrZ67ye2k"}}}, "isToggled": false}}, {"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Save to playlist"}]}, "icon": {"iconType": "ADD_TO_PLAYLIST"}, "navigationEndpoint": {"modalEndpoint": {"modal": {"modalWithTitleAndButtonRenderer": {"title": {"runs": [{"text": "Save this for later"}]}, "content": {"runs": [{"text": "Make playlists and share them after signing in"}]}, "button": {"buttonRenderer": {"style": "STYLE_BLUE_TEXT", "isDisabled": false, "text": {"runs": [{"text": "Sign in"}]}, "navigationEndpoint": {"signInEndpoint": {"hack": true}}}}}}}}}}, {"menuNavigationItemRenderer": {"text": {"runs": [{"text": "Share"}]}, "icon": {"iconType": "SHARE"}, "navigationEndpoint": {"shareEntityEndpoint": {"serializedShareEntity": "EitSRENMQUs1dXlfa21Yc1pvZnJoMXo5dFM2R2RGSVE3c2tlc3JaNjd5ZTJr", "sharePanelType": "SHARE_PANEL_TYPE_UNIFIED_SHARE_PANEL"}}}}, {"menuServiceItemRenderer": {"text": {"runs": [{"text": "Not interested"}]}, "icon": {"iconType": "NOT_INTERESTED"}, "serviceEndpoint": {"feedbackEndpoint": {"feedbackToken": "sample", "actions": [{"hideEnclosingAction": {"hack": true}}, {"openPopupAction": {"popup": {"notificationActionRenderer": {"responseText": {"runs": [{"text": "Removed from Home"}]}, "actionButton": {"buttonRenderer": {"style": "STYLE_DEFAULT", "isDisabled": false, "text": {"simpleText": "Undo"}, "command": {"feedbackEndpoint": {"feedbackToken": "sample", "actions": [{"replaceEnclosingAction": {"targetId": "bc70e1a2-231d-4155-a23e-d503c83887c6"}}]}}}}}}, "popupType": "TOAST"}}]}}}}], "accessibility": {"accessibilityData": {"label": "Action menu"}}}}, "thumbnailOverlay": {"musicItemThumbnailOverlayRenderer": {"background": {"verticalGradient": {"gradientLayerColors": ["2147483648", "0", "0"]}}, "content": {"musicPlayButtonRenderer": {"playNavigationEndpoint": {"watchPlaylistEndpoint": {"playlistId": "RDCLAK5uy_kmXsZofrh1z9tS6GdFIQ7skesrZ67ye2k", "params": "wAEB"}}, "playIcon": {"iconType": "PLAY_ARROW"}, "pauseIcon": {"iconType": "PAUSE"}, "iconColor": 4294967295, "backgroundColor": 2566914048, "activeBackgroundColor": 4278190080, "loadingIndicatorColor": 14745645, "playingIcon": {"iconType": "VOLUME_UP"}, "iconLoadingColor": 1308622847, "activeScaleFactor": 1.2, "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_MEDIUM", "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF", "accessibilityPlayData": {"accessibilityData": {"label": "Play Arrocha and Seresta"}}, "accessibilityPauseData": {"accessibilityData": {"label": "Pause Arrocha and Seresta"}}}}, "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_BOTTOM_RIGHT", "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_HOVER"}}}}], "itemSize": "COLLECTION_STYLE_ITEM_SIZE_MEDIUM", "shelfId": "bc70e1a2-231d-4155-a23e-d503c83887c6"}}]}}}}]}}}
+{
+ "error": [],
+ "results": {
+  "title": "Home",
+  "sections": [
+   {
+    "layout": "filterable-grid",
+    "title": "Flow: play how you feel",
+    "items": [
+     {
+      "type": "flow",
+      "id": "default",
+      "title": "Flow",
+      "pictures": [
+       {
+        "md5": "179bce5ff70974f8302bfdcd045c6fc5",
+        "type": "cover"
+       }
+      ],
+      "data": {
+       "id": "default"
+      }
+     },
+     {
+      "type": "flow",
+      "id": "new_releases",
+      "title": "New releases",
+      "pictures": [
+       {
+        "md5": "939a313a812ed02f849d696233e26b9d",
+        "type": "cover"
+       }
+      ],
+      "data": {
+       "id": "new_releases"
+      }
+     },
+     {
+      "type": "flow",
+      "id": "happy",
+      "title": "Feel good",
+      "pictures": [
+       {
+        "md5": "e9630307d895a4be75ad66fb81502311",
+        "type": "cover"
+       }
+      ],
+      "data": {
+       "id": "happy"
+      }
+     },
+     {
+      "type": "flow",
+      "id": "motivation",
+      "title": "Motivation",
+      "pictures": [
+       {
+        "md5": "3b32a80bcc1411cdcba5a64605d7b59f",
+        "type": "cover"
+       }
+      ],
+      "data": {
+       "id": "motivation"
+      }
+     },
+     {
+      "type": "flow",
+      "id": "party",
+      "title": "Party",
+      "pictures": [
+       {
+        "md5": "a135969babf2320e1efb84de7e516dbf",
+        "type": "cover"
+       }
+      ],
+      "data": {
+       "id": "party"
+      }
+     },
+     {
+      "type": "flow",
+      "id": "chill",
+      "title": "Chill",
+      "pictures": [
+       {
+        "md5": "4073fdeb3c5de7eb609916e1d809509c",
+        "type": "cover"
+       }
+      ],
+      "data": {
+       "id": "chill"
+      }
+     },
+     {
+      "type": "flow",
+      "id": "melancholy",
+      "title": "Melancholy",
+      "pictures": [
+       {
+        "md5": "2065209cab422735b3174fce33ff68fb",
+        "type": "cover"
+       }
+      ],
+      "data": {
+       "id": "melancholy"
+      }
+     },
+     {
+      "type": "flow",
+      "id": "you_and_me",
+      "title": "You & me",
+      "pictures": [
+       {
+        "md5": "04cedbe08b19ab061322c40b44ba2c16",
+        "type": "cover"
+       }
+      ],
+      "data": {
+       "id": "you_and_me"
+      }
+     },
+     {
+      "type": "flow",
+      "id": "focus",
+      "title": "Focus",
+      "pictures": [
+       {
+        "md5": "8ee8e4d91ef151824cd967adf288a8a7",
+        "type": "cover"
+       }
+      ],
+      "data": {
+       "id": "focus"
+      }
+     },
+     {
+      "type": "flow",
+      "id": "genre-pop",
+      "title": "Pop",
+      "pictures": [
+       {
+        "md5": "bd65186fd2fbf3adcc0d2473b3e1a2b6",
+        "type": "cover"
+       }
+      ],
+      "data": {
+       "id": "genre-pop"
+      }
+     },
+     {
+      "type": "flow",
+      "id": "genre-rap",
+      "title": "Rap",
+      "pictures": [
+       {
+        "md5": "bd55063c93862f23742f9ba8b7618639",
+        "type": "cover"
+       }
+      ],
+      "data": {
+       "id": "genre-rap"
+      }
+     },
+     {
+      "type": "flow",
+      "id": "genre-rock",
+      "title": "Rock",
+      "pictures": [
+       {
+        "md5": "81ee1d3f86f91009216b6a51c27da414",
+        "type": "cover"
+       }
+      ],
+      "data": {
+       "id": "genre-rock"
+      }
+     },
+     {
+      "type": "flow",
+      "id": "genre-dance",
+      "title": "Dance & EDM",
+      "pictures": [
+       {
+        "md5": "c25a569e66b7d5a7eac19f7ca87cbf0a",
+        "type": "cover"
+       }
+      ],
+      "data": {
+       "id": "genre-dance"
+      }
+     },
+     {
+      "type": "flow",
+      "id": "genre-jazz",
+      "title": "Jazz",
+      "pictures": [
+       {
+        "md5": "b4fad508c53cc5979d6ebe154a0fee43",
+        "type": "cover"
+       }
+      ],
+      "data": {
+       "id": "genre-jazz"
+      }
+     }
+    ]
+   },
+   {
+    "layout": "horizontal-list",
+    "title": "Songs everyone plays",
+    "items": [
+     {
+      "type": "track",
+      "id": "910000823",
+      "title": "The Way We Drift",
+      "data": {
+       "SNG_ID": "910000823",
+       "SNG_TITLE": "The Way We Drift",
+       "VERSION": "",
+       "DURATION": "212",
+       "ART_ID": "1",
+       "ART_NAME": "Tessellate",
+       "ARTISTS": [
+        {
+         "ART_ID": "1",
+         "ART_NAME": "Tessellate"
+        }
+       ],
+       "ALB_ID": "1",
+       "ALB_TITLE": "Second Floor",
+       "ALB_PICTURE": "5e5230c2f1d9a7f8672d6d41f7dd44b4",
+       "TRACK_TOKEN": "sample-token",
+       "__TYPE__": "song"
+      }
+     },
+     {
+      "type": "track",
+      "id": "910000960",
+      "title": "Give Me Evenings (feat. Nadia Okoro)",
+      "data": {
+       "SNG_ID": "910000960",
+       "SNG_TITLE": "Give Me Evenings",
+       "VERSION": "(feat. Nadia Okoro)",
+       "DURATION": "267",
+       "ART_ID": "1",
+       "ART_NAME": "Pilot Light",
+       "ARTISTS": [
+        {
+         "ART_ID": "1",
+         "ART_NAME": "Pilot Light"
+        },
+        {
+         "ART_ID": "2",
+         "ART_NAME": "Nadia Okoro"
+        }
+       ],
+       "ALB_ID": "1",
+       "ALB_TITLE": "Evenings",
+       "ALB_PICTURE": "03c669c1cc9f76b8afe574e4b21d533c",
+       "TRACK_TOKEN": "sample-token",
+       "__TYPE__": "song"
+      }
+     },
+     {
+      "type": "track",
+      "id": "910001097",
+      "title": "Call Across the Water",
+      "data": {
+       "SNG_ID": "910001097",
+       "SNG_TITLE": "Call Across the Water",
+       "VERSION": "",
+       "DURATION": "292",
+       "ART_ID": "1",
+       "ART_NAME": "Marlow & Finch",
+       "ARTISTS": [
+        {
+         "ART_ID": "1",
+         "ART_NAME": "Marlow & Finch"
+        }
+       ],
+       "ALB_ID": "1",
+       "ALB_TITLE": "Ferry Songs",
+       "ALB_PICTURE": "c8083b1706cc0ae13660e21f8390cc3a",
+       "TRACK_TOKEN": "sample-token",
+       "__TYPE__": "song"
+      }
+     },
+     {
+      "type": "track",
+      "id": "910001234",
+      "title": "Empire of Small Rooms",
+      "data": {
+       "SNG_ID": "910001234",
+       "SNG_TITLE": "Empire of Small Rooms",
+       "VERSION": "",
+       "DURATION": "282",
+       "ART_ID": "1",
+       "ART_NAME": "Jonah Reyes",
+       "ARTISTS": [
+        {
+         "ART_ID": "1",
+         "ART_NAME": "Jonah Reyes"
+        }
+       ],
+       "ALB_ID": "1",
+       "ALB_TITLE": "Small Rooms",
+       "ALB_PICTURE": "ac5d663e95ea8cee603d622f22ff2f43",
+       "TRACK_TOKEN": "sample-token",
+       "__TYPE__": "song"
+      }
+     },
+     {
+      "type": "track",
+      "id": "910001371",
+      "title": "Good Feeling Machine",
+      "data": {
+       "SNG_ID": "910001371",
+       "SNG_TITLE": "Good Feeling Machine",
+       "VERSION": "",
+       "DURATION": "292",
+       "ART_ID": "1",
+       "ART_NAME": "The Paper Kings",
+       "ARTISTS": [
+        {
+         "ART_ID": "1",
+         "ART_NAME": "The Paper Kings"
+        }
+       ],
+       "ALB_ID": "1",
+       "ALB_TITLE": "Machine Hours",
+       "ALB_PICTURE": "8a7b49585266dce020143ce46c81c510",
+       "TRACK_TOKEN": "sample-token",
+       "__TYPE__": "song"
+      }
+     },
+     {
+      "type": "track",
+      "id": "910001508",
+      "title": "Tick Tock Boulevard",
+      "data": {
+       "SNG_ID": "910001508",
+       "SNG_TITLE": "Tick Tock Boulevard",
+       "VERSION": "",
+       "DURATION": "216",
+       "ART_ID": "1",
+       "ART_NAME": "Kessa Vale",
+       "ARTISTS": [
+        {
+         "ART_ID": "1",
+         "ART_NAME": "Kessa Vale"
+        }
+       ],
+       "ALB_ID": "1",
+       "ALB_TITLE": "Boulevard",
+       "ALB_PICTURE": "2e71eb3f50eaecf47dacf8fbb173ee4c",
+       "TRACK_TOKEN": "sample-token",
+       "__TYPE__": "song"
+      }
+     },
+     {
+      "type": "track",
+      "id": "910001645",
+      "title": "Quiet Kind of Trouble",
+      "data": {
+       "SNG_ID": "910001645",
+       "SNG_TITLE": "Quiet Kind of Trouble",
+       "VERSION": "",
+       "DURATION": "269",
+       "ART_ID": "1",
+       "ART_NAME": "Otis Lark",
+       "ARTISTS": [
+        {
+         "ART_ID": "1",
+         "ART_NAME": "Otis Lark"
+        }
+       ],
+       "ALB_ID": "1",
+       "ALB_TITLE": "Trouble EP",
+       "ALB_PICTURE": "df66bb78e433f85615c4f598b656580b",
+       "TRACK_TOKEN": "sample-token",
+       "__TYPE__": "song"
+      }
+     },
+     {
+      "type": "track",
+      "id": "910001782",
+      "title": "Sorry, Wrong Season",
+      "data": {
+       "SNG_ID": "910001782",
+       "SNG_TITLE": "Sorry, Wrong Season",
+       "VERSION": "",
+       "DURATION": "206",
+       "ART_ID": "1",
+       "ART_NAME": "June Bellamy",
+       "ARTISTS": [
+        {
+         "ART_ID": "1",
+         "ART_NAME": "June Bellamy"
+        }
+       ],
+       "ALB_ID": "1",
+       "ALB_TITLE": "Wrong Season",
+       "ALB_PICTURE": "03132f127a39f2f678a65459ffd093c9",
+       "TRACK_TOKEN": "sample-token",
+       "__TYPE__": "song"
+      }
+     },
+     {
+      "type": "track",
+      "id": "910001919",
+      "title": "Turn It Over",
+      "data": {
+       "SNG_ID": "910001919",
+       "SNG_TITLE": "Turn It Over",
+       "VERSION": "",
+       "DURATION": "217",
+       "ART_ID": "1",
+       "ART_NAME": "DJ Marrow",
+       "ARTISTS": [
+        {
+         "ART_ID": "1",
+         "ART_NAME": "DJ Marrow"
+        },
+        {
+         "ART_ID": "2",
+         "ART_NAME": "Lowell"
+        }
+       ],
+       "ALB_ID": "1",
+       "ALB_TITLE": "Turn It Over",
+       "ALB_PICTURE": "1cd11cfa88993ec85a3d224c0860d314",
+       "TRACK_TOKEN": "sample-token",
+       "__TYPE__": "song"
+      }
+     },
+     {
+      "type": "track",
+      "id": "910002056",
+      "title": "Sandcastle (Live with Strings)",
+      "data": {
+       "SNG_ID": "910002056",
+       "SNG_TITLE": "Sandcastle",
+       "VERSION": "(Live with Strings)",
+       "DURATION": "331",
+       "ART_ID": "1",
+       "ART_NAME": "Iron Meridian",
+       "ARTISTS": [
+        {
+         "ART_ID": "1",
+         "ART_NAME": "Iron Meridian"
+        }
+       ],
+       "ALB_ID": "1",
+       "ALB_TITLE": "Strings Attached",
+       "ALB_PICTURE": "a65e37341a8005f460de5ffd83d1f942",
+       "TRACK_TOKEN": "sample-token",
+       "__TYPE__": "song"
+      }
+     },
+     {
+      "type": "track",
+      "id": "910002193",
+      "title": "Neon Parade",
+      "data": {
+       "SNG_ID": "910002193",
+       "SNG_TITLE": "Neon Parade",
+       "VERSION": "",
+       "DURATION": "253",
+       "ART_ID": "1",
+       "ART_NAME": "Sol Kwan",
+       "ARTISTS": [
+        {
+         "ART_ID": "1",
+         "ART_NAME": "Sol Kwan"
+        }
+       ],
+       "ALB_ID": "1",
+       "ALB_TITLE": "Parade",
+       "ALB_PICTURE": "d3f24a089ff722c69991489cbcde87ae",
+       "TRACK_TOKEN": "sample-token",
+       "__TYPE__": "song"
+      }
+     },
+     {
+      "type": "track",
+      "id": "910002330",
+      "title": "What You Came Here For",
+      "data": {
+       "SNG_ID": "910002330",
+       "SNG_TITLE": "What You Came Here For",
+       "VERSION": "",
+       "DURATION": "240",
+       "ART_ID": "1",
+       "ART_NAME": "Cal Harlow",
+       "ARTISTS": [
+        {
+         "ART_ID": "1",
+         "ART_NAME": "Cal Harlow"
+        },
+        {
+         "ART_ID": "2",
+         "ART_NAME": "Imani Rue"
+        }
+       ],
+       "ALB_ID": "1",
+       "ALB_TITLE": "Came Here For",
+       "ALB_PICTURE": "7c3a8f3e6e7dfe1cc609dcd572e32b2f",
+       "TRACK_TOKEN": "sample-token",
+       "__TYPE__": "song"
+      }
+     },
+     {
+      "type": "track",
+      "id": "910002467",
+      "title": "Double Dutch",
+      "data": {
+       "SNG_ID": "910002467",
+       "SNG_TITLE": "Double Dutch",
+       "VERSION": "",
+       "DURATION": "263",
+       "ART_ID": "1",
+       "ART_NAME": "Jess Lorne",
+       "ARTISTS": [
+        {
+         "ART_ID": "1",
+         "ART_NAME": "Jess Lorne"
+        }
+       ],
+       "ALB_ID": "1",
+       "ALB_TITLE": "Playground",
+       "ALB_PICTURE": "ba972f2c76a777dfce50d1474d90e42b",
+       "TRACK_TOKEN": "sample-token",
+       "__TYPE__": "song"
+      }
+     },
+     {
+      "type": "track",
+      "id": "910002604",
+      "title": "Backroom Birthday",
+      "data": {
+       "SNG_ID": "910002604",
+       "SNG_TITLE": "Backroom Birthday",
+       "VERSION": "",
+       "DURATION": "248",
+       "ART_ID": "1",
+       "ART_NAME": "Fable Street",
+       "ARTISTS": [
+        {
+         "ART_ID": "1",
+         "ART_NAME": "Fable Street"
+        }
+       ],
+       "ALB_ID": "1",
+       "ALB_TITLE": "Backroom",
+       "ALB_PICTURE": "91782b43d2bf32ff1fa85b93c6769a2b",
+       "TRACK_TOKEN": "sample-token",
+       "__TYPE__": "song"
+      }
+     }
+    ]
+   },
+   {
+    "layout": "horizontal-grid",
+    "title": "Mixed for you",
+    "items": [
+     {
+      "type": "playlist",
+      "id": "700000",
+      "title": "Throwback Workout",
+      "pictures": [
+       {
+        "md5": "960787e764acc917e0e23016a17fb5b1",
+        "type": "playlist"
+       }
+      ],
+      "target": "/playlist/700000",
+      "data": {},
+      "description": "Kessa Vale, The Paper Kings, Jess Lorne, June Bellamy"
+     },
+     {
+      "type": "playlist",
+      "id": "700031",
+      "title": "Cardio Pop",
+      "pictures": [
+       {
+        "md5": "50347a8fff15960f272f40b86909eb6a",
+        "type": "playlist"
+       }
+      ],
+      "target": "/playlist/700031",
+      "data": {},
+      "description": "Cal Harlow, Imani Rue, Sol Kwan, Pilot Light"
+     },
+     {
+      "type": "smarttracklist",
+      "id": "700062",
+      "title": "Discovery",
+      "pictures": [
+       {
+        "md5": "aa59b34298856d4bceb6f87430ae7938",
+        "type": "misc"
+       }
+      ],
+      "target": "/smarttracklist/700062",
+      "data": {},
+      "description": "New songs picked for you"
+     },
+     {
+      "type": "playlist",
+      "id": "700093",
+      "title": "Harbor Hits",
+      "pictures": [
+       {
+        "md5": "daa063c7d95429c97a45677a9aea5245",
+        "type": "playlist"
+       }
+      ],
+      "target": "/playlist/700093",
+      "data": {},
+      "description": "Velvet Harbor, Marlow & Finch, Kitehouse"
+     },
+     {
+      "type": "album",
+      "id": "700124",
+      "title": "Low Tide",
+      "pictures": [
+       {
+        "md5": "e296b539aefaede3127f00fdde00cbc7",
+        "type": "cover"
+       }
+      ],
+      "target": "/album/700124",
+      "data": {},
+      "subtitle": "Velvet Harbor"
+     },
+     {
+      "type": "playlist",
+      "id": "700155",
+      "title": "Late Train Home",
+      "pictures": [
+       {
+        "md5": "49293063dfd9cae4aa1f0bf46a3a5c2e",
+        "type": "playlist"
+       }
+      ],
+      "target": "/playlist/700155",
+      "data": {},
+      "description": "Otis Lark, Edda Shore, Tessellate"
+     },
+     {
+      "type": "playlist",
+      "id": "700186",
+      "title": "Strings and Static",
+      "pictures": [
+       {
+        "md5": "836499cc035ca61add104c6b5b5b74da",
+        "type": "playlist"
+       }
+      ],
+      "target": "/playlist/700186",
+      "data": {},
+      "description": "Iron Meridian, The Halftones, Mira Solenne"
+     },
+     {
+      "type": "album",
+      "id": "700217",
+      "title": "Machine Hours",
+      "pictures": [
+       {
+        "md5": "8a7b49585266dce020143ce46c81c510",
+        "type": "cover"
+       }
+      ],
+      "target": "/album/700217",
+      "data": {},
+      "subtitle": "The Paper Kings"
+     },
+     {
+      "type": "playlist",
+      "id": "700248",
+      "title": "Backyard Sundown",
+      "pictures": [
+       {
+        "md5": "2fac0eef6f053489c333aaaa47321018",
+        "type": "playlist"
+       }
+      ],
+      "target": "/playlist/700248",
+      "data": {},
+      "description": "Fable Street, Jonah Reyes, Shay Mercer"
+     },
+     {
+      "type": "playlist",
+      "id": "700279",
+      "title": "Arcade After Dark",
+      "pictures": [
+       {
+        "md5": "667df8565017f9f30c34b9d89634c5ff",
+        "type": "playlist"
+       }
+      ],
+      "target": "/playlist/700279",
+      "data": {},
+      "description": "DJ Marrow, Lowell, Sol Kwan"
+     }
+    ]
+   },
+   {
+    "layout": "ads",
+    "title": "",
+    "items": []
+   }
+  ]
+ }
+}

@@ -1,4 +1,4 @@
-namespace bloodym
+namespace bloodflow
 
 test "renders layout, vein bar, and palette" {
     provide { std.sys.Host } {
@@ -7,7 +7,7 @@ test "renders layout, vein bar, and palette" {
         core.on(mut s, .AudioTick { take: s.play.take, status: .Playing, pos_ms: 60_000, dur_ms: 430_000 })
         let app = tui.TestApp.new<core.Msg>(120, 36)
         let _ = app.draw { mut v => draw_app(s, mut v) }
-        assert app.contains("Bloodym")
+        assert app.contains("Bloodflow")
         assert app.contains("Paper Lanterns")
         assert app.contains("QUEUE")
         assert app.contains("1:00 / 7:10")
@@ -39,7 +39,7 @@ test "renders cleanly on narrow terminal without drawer" {
         let s = seed_demo_state("fixtures")
         let app = tui.TestApp.new<core.Msg>(80, 24)
         let _ = app.draw { mut v => draw_app(s, mut v) }
-        assert app.contains("Bloodym")
+        assert app.contains("Bloodflow")
         assert app.contains("Paper Lanterns")
     }
 }
@@ -60,7 +60,7 @@ test "keyboard shortcuts map to core messages" {
     assert map_event(s, ev_back) == .Some(.SearchInput("pa"))
 }
 
-test "full headless replay exercises innertube, core, tui, and ffmpeg" {
+test "full headless replay exercises deezer, core, tui, and ffmpeg" {
     provide { std.sys.Host, audio.Native } {
         let rep = run_replay("fixtures")
         assert rep.tracks_loaded >= 6
@@ -68,24 +68,21 @@ test "full headless replay exercises innertube, core, tui, and ffmpeg" {
         assert rep.lyrics_len > 100
         assert rep.rendered_bytes > 500
         assert rep.frames_decoded >= 4800
-        assert rep.stream_is_opus
+        assert rep.stream_is_whole
     }
 }
 
 test "songs to play and songs ahead go to their own lanes, and the rest to the library" {
-    provide { std.sys.Host, std.tasks.PoolTasks, innertube.JscUnlock, innertube.SixLine.Canned("") } {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
         provide { http.Client.Stub(.empty()) } {
-            let format = "{\"url\":\"https://media.example.invalid/play?clen=5000\",\"mimeType\":\"audio/webm\",\"bitrate\":1000}"
-            http.ClientStubCtrl.on_post("/youtubei/v1/visitor_id", 200, "{\"responseContext\":{\"visitorData\":\"g1\"}}")
-            http.ClientStubCtrl.on_post("/youtubei/v1/player", 200, "{\"playabilityStatus\":{\"status\":\"OK\"},\"streamingData\":{\"adaptiveFormats\":[$format]}}")
-            http.ClientStubCtrl.on_get("/play", 206, "ab")
+            for id in ["p1", "p2"] { http.ClientStubCtrl.on_get("/track/$id", 200, "{\"preview\":\"https://media.example.invalid/play\"}") }
             let l = lanes.Lanes.open()
             defer l.release()
-            let s = core.State { asks: [.ResolveAndPlay { track_idx: 1, video_id: "p1" }, .Prefetch { video_id: "p2" }, .FetchNext { video_id: "p1" }] }
+            let s = core.State { asks: [.ResolveAndPlay { track_idx: 1, song_id: "p1" }, .Prefetch { song_id: "p2" }, .FetchNext { song_id: "p1" }] }
             flush_effects(mut s, l)
-            let desk = innertube.Desk {}
+            let desk = deezer.Desk {}
             assert (l.streams.now.next(mut desk) ?? [])[0] is .StreamResolved { track_idx: 1, .. }
-            assert (l.streams.ahead.next(mut desk) ?? [])[0] is .StreamResolved { video_id: "p2", .. }
+            assert (l.streams.ahead.next(mut desk) ?? [])[0] is .StreamResolved { song_id: "p2", .. }
             assert l.library.len() == 1
         }
     }
@@ -102,27 +99,27 @@ test "a like in the terminal is on disk before the session ends" {
     }
 }
 
-test "the live check tells a refusal of this network from a change at YouTube" {
-    assert judge(.Account { detail: "LOGIN_REQUIRED" }) == .Blocked
+test "the live check tells a refusal of this network from a change at Deezer" {
+    assert judge(.Account { detail: "signed out" }) == .Blocked
     assert judge(.Refused) == .Blocked
     assert judge(.Offline { detail: "" }) == .Blocked
     assert judge(.Unplayable { detail: "" }) == .Broken
-    assert judge(innertube.change_in("search")) == .Broken
+    assert judge(deezer.change_in("search")) == .Broken
     assert worst([.Good, .Blocked]) == .Blocked
     assert worst([.Blocked, .Broken, .Good]) == .Broken
     assert worst([.Good, .Good]).code() == 0
 }
 
 test "the terminal app names what it could not read and still ends its searches and lyrics" {
-    provide { std.sys.Host, std.os.Libc, terminal.HostSys, terminal.TermWakeCtlSys, terminal.TermWakeSys, http.Client.Stub(.empty()) } {
-        http.ClientStubCtrl.set_default_reply(.Some(.Ok { status: 200, body: std.bytes.of_str("{\"contents\":{\"renamedRenderer\":{}}}") }))
+    provide { std.sys.Host, std.os.Libc, std.tasks.PoolTasks, terminal.HostSys, terminal.TermWakeCtlSys, terminal.TermWakeSys, http.Client.Stub(.empty()) } {
+        http.ClientStubCtrl.set_default_reply(.Some(.Ok { status: 200, body: std.bytes.of_str("{\"results\":{\"checkForm\":\"t\",\"USER\":{\"OPTIONS\":{}},\"renamed\":{}}}") }))
         let wake = terminal.WakeChannel.open()
         defer terminal.WakeChannel.close(move wake)
         let l = lanes.Lanes.open()
         defer l.release()
         l.take(.Core(.Search { query: "a" }))
-        l.take(.Core(.FetchLyrics { video_id: "n1" }))
-        l.take(.Core(.FetchNext { video_id: "n1" }))
+        l.take(.Core(.FetchLyrics { song_id: "n1" }))
+        l.take(.Core(.FetchNext { song_id: "n1" }))
         l.take(.Core(.LoadHome { mood: "" }))
         l.close()
         provide { FromTerminal(wake.waker()) } {
@@ -134,7 +131,7 @@ test "the terminal app names what it could not read and still ends its searches 
         let _ = l.inbox.drain(mut heard)
         assert heard.len() == 6
         assert heard[0] is .SearchFailed(_) && heard[2] is .LyricsLoaded { .. }
-        for (at, part) in [(1u64, "search"), (3, "up next"), (4, "up next"), (5, "home")] {
+        for (at, part) in [(1u64, "search"), (3, "lyrics"), (4, "up next"), (5, "home")] {
             assert heard[at] is .NetworkError { detail } && detail.contains(part)
         }
     }

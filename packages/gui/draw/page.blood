@@ -170,7 +170,7 @@ priv fn draw_start(mut v: ui.View<Msg>, look: Covers, s: State, rows: Vec<u32>, 
 
 priv fn State.bare_words(s: State) -> (str, str, str) {
     match s.core.page {
-        .Search => ("", "search", if s.core.query.is_empty() { "Any song, artist or album on YouTube Music" } else { "Nothing found for “${s.core.query}”" })
+        .Search => ("", "search", if s.core.query.is_empty() { "Any song, artist or album on Deezer" } else { "Nothing found for “${s.core.query}”" })
         .Liked => ("Liked Songs", "hollow", s.likes_note())
         _ => (s.core.page_title(), "note", "Nothing in here yet")
     }

@@ -15,7 +15,7 @@ priv fn hit_keys(label: str) -> str {
     let table = [
         ("Play", "Space"), ("Pause", "Space"), ("Next track", "N"), ("Previous track", "P"), ("Shuffle on", "S"), ("Shuffle off", "S"), ("Cycle repeat", "R"),
         ("Like current track", "F"), ("Now playing", "I"), ("Queue drawer", "Q"), ("Lyrics drawer", "L"), ("Toggle sidebar", "B"), ("Mute / unmute", "M"),
-        ("Home", chord("1")), ("Search YouTube Music", chord("L")), ("Liked Songs", chord("2")), ("Quit", chord("Q")),
+        ("Home", chord("1")), ("Search Deezer", chord("L")), ("Liked Songs", chord("2")), ("Quit", chord("Q")),
     ]
     for (name, keys) in table { if name == label { return keys.clone() } }
     ""

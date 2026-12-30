@@ -43,7 +43,7 @@ priv fn Bench.click(mut b: Bench, x: f32, y: f32) {
 }
 
 priv fn Bench.chord(mut b: Bench, c: u8) {
-    let mods = if on_mac() { ui.Mods { cmd: true } } else { ui.Mods { ctrl: true } }
+    let mods = ui.Mods { cmd: true }
     b.send(.Key { key: .Char { ch: c.to_u32() }, mods })
 }
 
@@ -105,7 +105,7 @@ test "a restored home song resumes even when its duration arrives with the strea
         let s = State { core: core.State.load_dir("/cfg") }
         on(mut s, .Core(.TogglePlay), mut ui.Cmds.new<Msg>())
         let info = core.StreamInfo { url: "https://example.invalid/home", duration_ms: 180_000 }
-        hear(mut s, .StreamResolved { track_idx: id, video_id: "home", info })
+        hear(mut s, .StreamResolved { track_idx: id, song_id: "home", info })
         assert s.core.orders.contains(.SeekMs(45_000))
     }
 }
@@ -253,10 +253,10 @@ test "covers are asked for once, stand in for each other and are let go when the
 }
 
 test "cover addresses ask for the size that is drawn and share one name" {
-    let url = "https://lh3.googleusercontent.com/abc=w120-h120-l90-rj"
-    assert(sized_url(base_url(url), 208) == "https://lh3.googleusercontent.com/abc=w208-h208-l90-rj")
-    assert(sized_url(base_url("https://yt3.googleusercontent.com/own=s192"), 96) == "https://yt3.googleusercontent.com/own=w96-h96-l90-rj")
-    assert(cover_key(url) == cover_key("https://lh3.googleusercontent.com/abc=w544-h544-l90-rj"))
+    let url = "https://cdn-images.dzcdn.net/images/cover/abc/264x264-000000-80-0-0.jpg"
+    assert(sized_url(base_url(url), 208) == "https://cdn-images.dzcdn.net/images/cover/abc/208x208-000000-80-0-0.jpg")
+    assert(base_url(base_url(url)) == base_url(url) && base_url("https://x/1.jpg") == "https://x/1.jpg")
+    assert(cover_key(url) == cover_key("https://cdn-images.dzcdn.net/images/cover/abc/1000x1000-000000-80-0-0.jpg"))
 }
 
 test "signs have smooth edges, a clear corner and a solid middle" {
@@ -494,43 +494,48 @@ test "a folded sidebar can be opened again with the mouse" {
 }
 
 test "songs to play and songs ahead go to their own lanes, and the rest to the library" {
-    provide { std.sys.Host, std.sys.ProcSys, std.os.Libc, std.tasks.PoolTasks, innertube.JscUnlock, innertube.SixLine.Canned("") } {
+    provide { std.sys.Host, std.sys.ProcSys, std.os.Libc, std.tasks.PoolTasks } {
         provide { http.Client.Stub(.empty()) } {
-            let format = "{\"url\":\"https://media.example.invalid/play?clen=5000\",\"mimeType\":\"audio/webm\",\"bitrate\":1000}"
-            http.ClientStubCtrl.on_post("/youtubei/v1/visitor_id", 200, "{\"responseContext\":{\"visitorData\":\"g1\"}}")
-            http.ClientStubCtrl.on_post("/youtubei/v1/player", 200, "{\"playabilityStatus\":{\"status\":\"OK\"},\"streamingData\":{\"adaptiveFormats\":[$format]}}")
-            http.ClientStubCtrl.on_get("/play", 206, "ab")
+            for id in ["p1", "p2"] { http.ClientStubCtrl.on_get("/track/$id", 200, "{\"preview\":\"https://media.example.invalid/play\"}") }
             let l = Lines.open()
             defer l.release()
-            l.hand_out(.Core(.ResolveAndPlay { track_idx: 1, video_id: "p1" }))
-            l.hand_out(.Core(.Prefetch { video_id: "p2" }))
-            l.hand_out(.Core(.FetchNext { video_id: "p1" }))
-            let desk = innertube.Desk {}
+            l.hand_out(.Core(.ResolveAndPlay { track_idx: 1, song_id: "p1" }))
+            l.hand_out(.Core(.Prefetch { song_id: "p2" }))
+            l.hand_out(.Core(.FetchNext { song_id: "p1" }))
+            let desk = deezer.Desk {}
             assert((l.lanes.streams.now.next(mut desk) ?? [])[0] is .StreamResolved { track_idx: 1, .. })
-            assert((l.lanes.streams.ahead.next(mut desk) ?? [])[0] is .StreamResolved { video_id: "p2", .. })
+            assert((l.lanes.streams.ahead.next(mut desk) ?? [])[0] is .StreamResolved { song_id: "p2", .. })
             assert(l.lanes.library.len() == 1)
         }
     }
 }
 
+priv const MEMBER: str = r#"{"error":[],"results":{"checkForm":"t1","USER":{"USER_ID":"5","OPTIONS":{}}}}"#
+priv const FAULT: str = r#"{"error":{"REQUEST_ERROR":"no"},"results":{}}"#
+
+priv fn say(method: str, body: str) needs { http.ClientStubCtrl } { http.ClientStubCtrl.on_post("/$method", 200, body) }
+
 test "the likes desk loads every page, sends hearts between pages and reports a lost sign in" {
     provide { std.sys.Host } {
-        let first = std.sys.Fs.read_text("fixtures/likes.json")?
         provide { http.Client.Stub(.empty()) } {
-            http.ClientStubCtrl.on_post("/youtubei/v1/browse", 200, first)
-            http.ClientStubCtrl.on_post("/youtubei/v1/like/like", 200, "{}")
-            let desk = LikesDesk {}
-            let _ = desk.take(.Session(innertube.Account.from_cookie("SAPISID=k")))
-            assert(desk.resting())
-            let _ = desk.take(.Core(.LoadLikes { fresh: false }))
-            assert(!desk.resting())
-            assert(desk.turn_page() is .LikesLoaded { start: true, done: false, .. })
-            assert(desk.take(.Core(.Rate { video_id: "v1", liked: true })) == [core.Msg.LikeSaved { video_id: "v1", liked: true, ok: true }])
-            assert(!desk.resting())
-            assert(desk.turn_page() is .LikesLoaded { start: false, .. })
+            say("deezer.getUserData", MEMBER)
+            say("favorite_song.getList", std.sys.Fs.read_text("fixtures/likes.json")?)
+            say("favorite_song.add", r#"{"error":[],"results":true}"#)
+            say("favorite_song.remove", FAULT)
+            provide { deezer.ByMethod } {
+                let desk = LikesDesk {}
+                let _ = desk.take(.Session(deezer.Account.from_arl("k")))
+                assert(desk.resting())
+                let _ = desk.take(.Core(.LoadLikes { fresh: false }))
+                assert(!desk.resting())
+                assert(desk.turn_page() is .LikesLoaded { start: true, done: false, .. })
+                assert(desk.take(.Core(.Rate { song_id: "v1", liked: true })) == [core.Msg.LikeSaved { song_id: "v1", liked: true, ok: true }])
+                assert(desk.take(.Core(.Rate { song_id: "v1", liked: false })) == [core.Msg.LikeSaved { song_id: "v1", liked: false, ok: false }])
+                assert(!desk.resting())
+                assert(desk.turn_page() is .LikesLoaded { start: false, .. })
+            }
         }
         provide { http.Client.Stub(.empty()) } {
-            http.ClientStubCtrl.on_post("/youtubei/v1/browse", 401, "{}")
             let desk = LikesDesk {}
             let _ = desk.take(.Core(.LoadLikes { fresh: false }))
             assert(desk.turn_page() is .LikesFailed)
@@ -791,7 +796,7 @@ test "a cover is downloaded once, kept on disk, and the oldest are let go" {
         let cache = "out/test-covers-${std.sys.Clock.now()}"
         tidy_covers(cache, 8)
         defer { let _ = std.sys.Fs.remove_tree(cache) ?? {} }
-        let ahead = covers_ahead(.HomeMore { mood: "", shelves: lanes.home_from_fixture("fixtures").shelves.clone() }, 1.0)
+        let ahead = covers_ahead(.HomeLoaded { mood: "", moods: [], shelves: lanes.home_from_fixture("fixtures").shelves.clone() }, 1.0)
         assert(ahead.len() > 4 && ahead[0].grade == .Small && ahead[ahead.len() - 1].grade == .Big)
         let shown = [w.clone() for w in ahead if fixture_picture("fixtures", w) is .Some(_)]
         assert(!shown.is_empty())
@@ -901,7 +906,7 @@ test "the photo in the bar opens the big view and closes it again" {
         b.state.core.drawer = .Queue
         b.click(x, y)
         assert(b.state.staged())
-        assert(b.state.core.asks.is_empty() && b.state.errands.contains(.Core(.FetchLyrics { video_id: b.state.core.now_id() })))
+        assert(b.state.core.asks.is_empty() && b.state.errands.contains(.Core(.FetchLyrics { song_id: b.state.core.now_id() })))
         b.click(x, y)
         assert(b.state.core.drawer == .Queue)
         b.click(x, y)
@@ -918,26 +923,25 @@ test "the photo in the bar opens the big view and closes it again" {
 
 test "a long playlist arrives page by page and its queue grows with it" {
     provide { std.sys.Host } {
-        let first = std.sys.Fs.read_text("fixtures/likes.json")?
-        let more = std.sys.Fs.read_text("fixtures/likes_more.json")?
         let desk = lanes.MixDesk {}
         let s = demo_state("fixtures")
-        s.pending = "PL1"
-        s.core.lib.mix = core.Mix { card: core.Card { id: "PL1" }, loading: true }
+        s.pending = "playlist:1"
+        s.core.lib.mix = core.Mix { card: core.Card { id: "playlist:1" }, loading: true }
         provide { http.Client.Stub(.empty()) } {
-            http.ClientStubCtrl.on_post("/youtubei/v1/browse", 200, first)
-            for msg in desk.open("PL1") { hear(mut s, msg.clone()) }
+            say("deezer.getUserData", MEMBER)
+            say("playlist.getSongs", std.sys.Fs.read_text("fixtures/likes.json")?)
+            provide { deezer.ByMethod } { for msg in desk.open("playlist:1") { hear(mut s, msg.clone()) } }
         }
         assert(!desk.resting())
-        assert(s.from == "PL1" && s.core.queue.items.len() == 3)
+        assert(s.from == "playlist:1" && s.core.queue.items.len() == 3)
         provide { http.Client.Stub(.empty()) } {
-            http.ClientStubCtrl.on_post("/youtubei/v1/browse", 200, more)
-            for msg in desk.turn_page() { hear(mut s, msg.clone()) }
+            say("playlist.getSongs", std.sys.Fs.read_text("fixtures/likes_more.json")?)
+            provide { deezer.ByMethod } { for msg in desk.turn_page() { hear(mut s, msg.clone()) } }
         }
         assert(desk.resting())
         assert(s.core.lib.mix.tracks.len() == 6 && s.core.queue.items.len() == 5)
         provide { http.Client.Stub(.empty()) } {
-            let hit = desk.open("PL1")
+            let hit = desk.open("playlist:1")
             assert(http.ClientStubCtrl.requests().is_empty())
             assert(hit.len() == 1 && hit[0] is .MixLoaded { tracks, .. } && tracks.len() == 6)
         }
@@ -994,36 +998,41 @@ test "a mood asks for its own home and a second click goes back" {
         let b = Bench.open()
         defer b.close()
         let mood = b.state.core.lib.moods[1].key.clone()
-        b.click(440.0, 177.0)
+        b.click(396.0, 177.0)
         assert(b.state.core.mood == mood && b.state.core.lib.shelves.is_empty())
         assert(b.state.errands.contains(.Core(.LoadHome { mood: mood.clone() })))
-        b.click(440.0, 177.0)
+        b.click(396.0, 177.0)
         assert(b.state.core.mood.is_empty())
         assert(b.state.errands.contains(.Core(.LoadHome { mood: "" })))
     }
 }
 
-test "the home desk brings every page in turn and ends with the last" {
+test "an expired session leaves a guest at the door and says so" {
+    provide { std.sys.Host, std.sys.ProcSys, std.os.Libc, http.Client.Stub(.empty()) } {
+        say("deezer.getUserData", r#"{"error":[],"results":{"checkForm":"t1","USER":{"USER_ID":0,"OPTIONS":{}}}}"#)
+        provide { deezer.ByMethod } {
+            let l = Lines.open()
+            defer l.release()
+            enter(deezer.Account.from_arl("old"), l)
+            let news: Vec<core.Msg> = []
+            let _ = l.lanes.inbox.drain(mut news)
+            assert(news.len() == 1 && news[0] is .NetworkError { detail } && detail.contains("Sign in again"))
+            assert(l.lanes.library.try_recv().ok() == .Some(lanes.Call.Session(deezer.Account {})))
+        }
+    }
+}
+
+test "the badge says what is heard" {
     provide { std.sys.Host } {
-        let first = std.sys.Fs.read_text("fixtures/home_own.json")?
-        let more = std.sys.Fs.read_text("fixtures/home_more.json")?
-        let desk = lanes.HomeDesk {}
-        let s = State {}
-        provide { http.Client.Stub(.empty()) } {
-            http.ClientStubCtrl.on_post("/youtubei/v1/browse", 200, first)
-            for msg in desk.open("") { hear(mut s, msg.clone()) }
-        }
-        assert(!desk.resting() && s.core.lib.shelves.len() == 3)
-        provide { http.Client.Stub(.empty()) } {
-            http.ClientStubCtrl.on_post("/youtubei/v1/browse", 200, more)
-            for msg in desk.turn_page() { hear(mut s, msg.clone()) }
-        }
-        assert(desk.resting() && s.core.lib.shelves.len() == 4)
-        assert(s.core.lib.shelves[3].title == "Velvet Harbor" && s.core.lib.shelves[3].note == "Similar to")
-        provide { http.Client.Stub(.empty()) } {
-            http.ClientStubCtrl.on_post("/youtubei/v1/browse", 500, "{}")
-            assert(desk.open("")[0] is .NetworkError { .. })
-            assert(desk.resting())
+        let s = demo_state("fixtures")
+        assert(s.badge() == "Deezer")
+        for (info, says) in [
+            (core.StreamInfo { mime: "audio/flac", bitrate: 912_345 }, "FLAC 912 kbps"),
+            (core.StreamInfo { mime: "audio/mpeg", bitrate: 320_000 }, "MP3 320 kbps"),
+            (core.StreamInfo { mime: "audio/mpeg", bitrate: 128_000, preview: true }, "Preview, 30 seconds"),
+        ] {
+            s.core.cache_stream(s.core.now_id(), info.clone())
+            assert(s.badge() == says)
         }
     }
 }
@@ -1057,7 +1066,7 @@ test "changing display scale releases old sign textures" {
 test "a prepared song that starts to sound is told at once and shown as news" {
     let h = lanes.Heard { take: 3, state: .Playing }
     assert(h.hear(5) && h.take == 5 && !h.hear(5))
-    h.follow(.PlayUrl { take: 6, url: "", user_agent: "" })
+    h.follow(.PlayUrl { take: 6, url: "", seal: "" })
     assert(!h.hear(0) && h.take == 6)
     let s = core.State {}
     s.play.status = .Playing
@@ -1079,7 +1088,7 @@ priv fn found_feed(title: str, mark: str, count: u64) -> core.Feed {
     core.Feed { title: title.clone(), shape: .Cards, picks: [core.Pick.Card(core.Card { id: "$mark$i", title: "$mark $i" }) for i in 0..count] }
 }
 
-priv fn both_feeds() -> Vec<core.Feed> { [found_feed("Artists and albums", "UC", 12), found_feed("Playlists", "PL", 12)] }
+priv fn both_feeds() -> Vec<core.Feed> { [found_feed("Artists and albums", "artist:", 12), found_feed("Playlists", "PL", 12)] }
 
 priv fn on_page(name: str) -> ui.Id {
     ui.key("window").child("all").child("up").child("main").child("sheet").child("page").child(name)

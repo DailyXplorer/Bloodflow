@@ -156,7 +156,7 @@ priv fn rewind(mut s: State, msg: core.Msg) { if msg is .HomeLoaded { .. } && !s
 
 priv fn door_news(door: Door, account: core.Account) -> str {
     match door {
-        .Entering => if account == .In { "Signed in to YouTube Music" } else { "Sign-in did not finish. You are still a guest" }
+        .Entering => if account == .In { "Signed in to Deezer" } else { "Sign-in did not finish. You are still a guest" }
         .Leaving => if account == .Out { "Signed out. You are a guest now" } else { "Sign-out did not finish. Try again" }
         _ => ""
     }

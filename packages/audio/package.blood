@@ -2,9 +2,9 @@ Package {
     name: "audio"
     version: "0.1.0"
     ffi: Ffi {
-        symbols: ["bym_*"]
+        symbols: ["bfl_*"]
         common: Link {
-            c_sources: ["c/engine.c", "c/chunk_io.c"]
+            c_sources: ["c/engine.c", "c/chunk_io.c", "c/stripe.c"]
             include_dirs: ["c"]
             c_flags: ["-std=c17", "-O2", "-Wall", "-Wextra"]
         }

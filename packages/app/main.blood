@@ -1,15 +1,15 @@
-namespace bloodym
+namespace bloodflow
 
 priv fn config_dir() -> str needs { std.sys.Env } {
     if std.sys.Env.var("XDG_CONFIG_HOME") is .Some(xdg) && !xdg.is_empty() {
-        return "$xdg/bloodym"
+        return "$xdg/bloodflow"
     }
     let home = std.sys.Env.var("HOME") ?? "/tmp"
-    "$home/.config/bloodym"
+    "$home/.config/bloodflow"
 }
 
 priv fn run_cli_search(query: str) -> u8 needs { http.Client, std.sys.Stdio } {
-    let res = try innertube.search_songs(query)
+    let res = try deezer.search_songs(query)
     let .Ok(tracks) = move res else {
         std.sys.Stdio.eprintln("search failed")
         return 1
@@ -23,9 +23,9 @@ priv fn run_cli_search(query: str) -> u8 needs { http.Client, std.sys.Stdio } {
 }
 
 priv fn run_tui_session(move initial: core.State, live: bool, save_path: str) -> u8 needs {
-    std.sys.Host, std.os.Libc, std.os.ExitCleanup, terminal.HostSys, terminal.TermWakeCtlSys, terminal.TermWakeSys, http.Client, audio.Native, innertube.JscUnlock, innertube.SixLine, std.tasks.Tasks
+    std.sys.Host, std.os.Libc, std.os.ExitCleanup, terminal.HostSys, terminal.TermWakeCtlSys, terminal.TermWakeSys, http.Client, audio.Native, std.tasks.Tasks
 } {
-    let config = tui.RunConfig { title: "Bloodym", mouse: true }
+    let config = tui.RunConfig { title: "Bloodflow", mouse: true }
     let rt = tui.Runtime.new<core.Msg>(120, 36, ui.tokens.Theme.Dark, terminal.caps_from_env(), config)
     rt.set_theme(blood_theme())
     let wake = terminal.WakeChannel.open()
@@ -43,8 +43,8 @@ priv fn run_tui_session(move initial: core.State, live: bool, save_path: str) ->
             let library = fork { lanes.library_worker("", l) }
             let fast = fork { lanes.fast_worker("", l) }
             let words = fork { lanes.words_worker(l) }
-            let now = fork { lanes.stream_worker(innertube.Lock {}, l.streams.now, live, l.inbox) }
-            let ahead = fork { lanes.stream_worker(innertube.Lock {}, l.streams.ahead, false, l.inbox) }
+            let now = fork { lanes.stream_worker("", l.streams.now, false, l.inbox) }
+            let ahead = fork { lanes.stream_worker("", l.streams.ahead, true, l.inbox) }
             let sound = fork { lanes.audio_worker(false, l) }
             status = tui.run(
                 mut rt, mut state, config, wake, l.inbox,
@@ -67,7 +67,7 @@ priv fn run_tui_session(move initial: core.State, live: bool, save_path: str) ->
 priv fn prepare(mut s: core.State) {
     core.on(mut s, .LoadHome)
     let restored = s.now_id()
-    if !restored.is_empty() { s.asks.push(.Prefetch { video_id: restored }) }
+    if !restored.is_empty() { s.asks.push(.Prefetch { song_id: restored }) }
 }
 
 priv fn handle_msg(mut s: core.State, move msg: core.Msg, l: lanes.Lanes, save: str) -> tui.Action needs { std.sys.Clock, std.sys.Fs } {
@@ -109,20 +109,20 @@ priv fn is_headless_flag(flag: str) -> bool {
 }
 
 priv fn dispatch_flag(args: Vec<str>) -> u8 needs {
-    std.sys.Host, std.os.Libc, std.os.ExitCleanup, terminal.HostSys, terminal.TermWakeCtlSys, terminal.TermWakeSys, http.Client, audio.Native, innertube.JscUnlock, innertube.SixLine, std.tasks.Tasks
+    std.sys.Host, std.os.Libc, std.os.ExitCleanup, terminal.HostSys, terminal.TermWakeCtlSys, terminal.TermWakeSys, http.Client, audio.Native, std.tasks.Tasks
 } {
     if is_headless_flag(args[0]) { return run_headless_cmd(args) }
     if args[0] == "--demo" {
         let dir = if args.len() > 1 { args[1].clone() } else { "fixtures" }
         return run_tui_session(seed_demo_state(dir), false, "")
     }
-    if args[0] == "--live-check" { return run_live_check(if args.len() > 1 { args[1].clone() } else { "" }) }
+    if args[0] == "--live-check" { return run_live_check() }
     if args[0] == "--search" && args.len() > 1 { return run_cli_search(args[1]) }
     1
 }
 
 priv fn dispatch_args(args: Vec<str>) -> u8 needs {
-    std.sys.Host, std.os.Libc, std.os.ExitCleanup, terminal.HostSys, terminal.TermWakeCtlSys, terminal.TermWakeSys, http.Client, audio.Native, innertube.JscUnlock, innertube.SixLine, std.tasks.Tasks
+    std.sys.Host, std.os.Libc, std.os.ExitCleanup, terminal.HostSys, terminal.TermWakeCtlSys, terminal.TermWakeSys, http.Client, audio.Native, std.tasks.Tasks
 } {
     if args.is_empty() {
         let cfg = config_dir()
@@ -143,8 +143,6 @@ pub fn main() -> u8 {
         terminal.TermWakeCtlSys,
         terminal.TermWakeSys,
         audio.Native,
-        innertube.JscUnlock,
-        innertube.SixLine.Live,
     } {
         provide { http.HostLookup.CachedWithKey(dns_key, 300_000_000_000u64) } {
             provide { http.Client.Live } {

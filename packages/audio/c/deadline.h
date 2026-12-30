@@ -1,10 +1,10 @@
-#ifndef BLOODYM_DEADLINE_H
-#define BLOODYM_DEADLINE_H
+#ifndef BLOODFLOW_DEADLINE_H
+#define BLOODFLOW_DEADLINE_H
 
 #include <stdint.h>
 #include <time.h>
 
-static inline struct timespec bym_deadline(int64_t ms) {
+static inline struct timespec bfl_deadline(int64_t ms) {
     struct timespec at;
     clock_gettime(CLOCK_REALTIME, &at);
     int64_t ns = at.tv_nsec + ms * 1000000;

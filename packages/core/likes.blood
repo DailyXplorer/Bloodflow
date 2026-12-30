@@ -15,7 +15,7 @@ priv fn on_list(mut s: State, move msg: Msg) {
         .AccountChanged(account) => on_account(mut s, account)
         .LikesLoaded { tracks, start, done } => on_page(mut s, move tracks, start, done)
         .LikesFresh { tracks } => on_fresh(mut s, move tracks)
-        .LikeSaved { video_id, liked, ok } => on_saved(mut s, video_id, liked, ok)
+        .LikeSaved { song_id, liked, ok } => on_saved(mut s, song_id, liked, ok)
         _ => on_failed(mut s)
     }
 }
@@ -54,7 +54,7 @@ priv fn on_plan(mut s: State, plan: Plan) {
     let playing = s.now_id()
     let kept = s.stream_cache.remove(playing)
     s.stream_cache = Map.new()
-    if kept is .Some(entry) { s.stream_cache.insert(playing, move entry) }
+    if kept is .Some(entry) && !entry.info.preview { s.stream_cache.insert(playing, move entry) }
     if plan != .Unknown { prefetch_upcoming(mut s) }
 }
 
@@ -93,21 +93,21 @@ priv fn on_fresh(mut s: State, move tracks: Vec<Track>) {
     s.lib.liked = move next
 }
 
-priv fn on_saved(mut s: State, video_id: str, liked: bool, ok: bool) {
-    let .Some(idx) = s.lib.by_id.lookup(video_id) else { return }
-    let .Some(rating) = s.lib.ratings.remove(video_id) else { return }
+priv fn on_saved(mut s: State, song_id: str, liked: bool, ok: bool) {
+    let .Some(idx) = s.lib.by_id.lookup(song_id) else { return }
+    let .Some(rating) = s.lib.ratings.remove(song_id) else { return }
     rating.waiting -= 1
     if ok { rating.confirmed = liked }
-    if rating.waiting > 0 { return s.lib.ratings.insert(video_id.clone(), move rating) }
+    if rating.waiting > 0 { return s.lib.ratings.insert(song_id.clone(), move rating) }
     s.lib.set_like(idx, rating.confirmed)
     if s.page == .Liked { s.clamp_selection() }
-    if rating.confirmed != liked { s.toast = "YouTube Music did not save that. Try again" }
+    if rating.confirmed != liked { s.toast = "Deezer did not save that. Try again" }
 }
 
 priv fn on_failed(mut s: State) {
     if s.lib.likes == .Local { return }
     s.lib.likes = .Failed
-    s.toast = "Your YouTube Music likes would not load"
+    s.toast = "Your Deezer likes would not load"
 }
 
 pub fn Library.is_liked(lib: Library, idx: u32) -> bool {
@@ -133,10 +133,10 @@ priv fn Library.note_edit(mut lib: Library, idx: u32, on: bool) {
     lib.unsaved = true
 }
 
-priv fn Library.expect_rating(mut lib: Library, video_id: str, liked: bool) {
-    let rating = lib.ratings.remove(video_id) ?? Rating { confirmed: !liked }
+priv fn Library.expect_rating(mut lib: Library, song_id: str, liked: bool) {
+    let rating = lib.ratings.remove(song_id) ?? Rating { confirmed: !liked }
     rating.waiting += 1
-    lib.ratings.insert(video_id.clone(), move rating)
+    lib.ratings.insert(song_id.clone(), move rating)
 }
 
 pub fn Library.toggle_like(mut lib: Library, idx: u32) -> bool {
@@ -151,14 +151,14 @@ pub fn Library.local_likes(lib: Library) -> Vec<u32> {
 
 pub fn press_like(mut s: State, idx: u32) {
     let .Some(t) = s.lib.tracks.get_view(idx.to_u64()) else { return }
-    let video_id = t.id.clone()
+    let song_id = t.id.clone()
     let liked = s.lib.toggle_like(idx)
     if s.page == .Liked { s.clamp_selection() }
     if s.lib.likes == .Local {
         s.toast = if liked { "Added to Liked Songs" } else { "Removed from Liked Songs" }
     } else {
-        s.toast = if liked { "Liked on YouTube Music" } else { "Like removed on YouTube Music" }
-        s.lib.expect_rating(video_id, liked)
-        s.asks.push(.Rate { video_id, liked })
+        s.toast = if liked { "Liked on Deezer" } else { "Like removed on Deezer" }
+        s.lib.expect_rating(song_id, liked)
+        s.asks.push(.Rate { song_id, liked })
     }
 }

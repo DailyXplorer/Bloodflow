@@ -63,9 +63,9 @@ test "state transitions drive search, play, like, and cache" {
     assert s.play.status == .Loading
     on(mut s, .ToggleLikeNow)
     assert s.lib.is_liked(0u32)
-    on(mut s, .StreamResolved { track_idx: 0u32, video_id: "vid1", info: StreamInfo { url: "https://example.invalid/a", mime: "audio/webm", duration_ms: 430_000 } })
+    on(mut s, .StreamResolved { track_idx: 0u32, song_id: "vid1", info: StreamInfo { url: "https://example.invalid/a", mime: "audio/webm", duration_ms: 430_000 } })
     assert s.stream_cache.contains("vid1")
-    assert s.orders == [Order.Stop, Order.PlayUrl { take: s.play.take, url: "https://example.invalid/a", user_agent: "" }]
+    assert s.orders == [Order.Stop, Order.PlayUrl { take: s.play.take, url: "https://example.invalid/a", seal: "" }]
 }
 
 test "cards open a mix, skip ahead in it, and take absolute levels" {
@@ -115,7 +115,7 @@ test "state persists and restores cleanly over MemFs" {
         assert restored.lib.is_liked(0u32)
         assert restored.lib.tracks[0].title == "Paper Lanterns"
         on(mut restored, .TogglePlay)
-        assert restored.asks.contains(.ResolveAndPlay { track_idx: id, video_id: "vid1" })
+        assert restored.asks.contains(.ResolveAndPlay { track_idx: id, song_id: "vid1" })
         resolve(mut restored, "vid1")
         assert restored.orders.contains(.SeekMs(12_000))
     }
@@ -131,7 +131,7 @@ priv fn playing(idx: u64) -> State {
 }
 
 priv fn resolve(mut s: State, id: str) {
-    on(mut s, .StreamResolved { track_idx: 0, video_id: id.clone(), info: StreamInfo { url: "https://example.invalid/$id" } })
+    on(mut s, .StreamResolved { track_idx: 0, song_id: id.clone(), info: StreamInfo { url: "https://example.invalid/$id" } })
 }
 
 priv fn tick(mut s: State, status: PlayStatus, pos_ms: u64) {
@@ -144,7 +144,7 @@ test "a cut off stream is picked up once where it stopped, then waits for play" 
     tick(mut s, .Playing, 50_000)
     s.asks = []
     tick(mut s, .Failed, 50_000)
-    assert s.play.status == .Loading && s.asks == [Ask.ResolveAndPlay { track_idx: 0, video_id: "vid1" }]
+    assert s.play.status == .Loading && s.asks == [Ask.ResolveAndPlay { track_idx: 0, song_id: "vid1" }]
     s.orders = []
     resolve(mut s, "vid1")
     assert s.orders.len() == 2 && s.orders[1] == Order.SeekMs(50_000)
@@ -160,7 +160,7 @@ test "a cut off stream resumes from where the player was, not from the last time
     let s = State {}
     let idx = s.lib.intern(sample_tracks()[0].clone())
     on(mut s, .PlayTrack(idx))
-    on(mut s, .StreamResolved { track_idx: idx, video_id: s.now_id(), info: StreamInfo { url: "http://a" } })
+    on(mut s, .StreamResolved { track_idx: idx, song_id: s.now_id(), info: StreamInfo { url: "http://a" } })
     on(mut s, .AudioTick { take: s.play.take, status: .Playing, pos_ms: 40_000, dur_ms: 200_000 })
     on(mut s, .AudioTick { take: s.play.take, status: .Failed, pos_ms: 57_000, dur_ms: 200_000 })
     assert s.play.pos_ms == 57_000
@@ -176,7 +176,7 @@ test "news from the song before never touches the song that was asked for" {
     on(mut s, .AudioTick { take: old, status: .Playing, pos_ms: 91_000, dur_ms: 430_000 })
     on(mut s, .AudioTick { take: old, status: .Ended, pos_ms: 430_000, dur_ms: 430_000 })
     assert s.play.track == .Some(1u32) && s.play.pos_ms == 0 && s.play.status == .Loading
-    on(mut s, .NextLoaded { video_id: "vid1", tracks: [Track { id: "radio", title: "Radio" }] })
+    on(mut s, .NextLoaded { song_id: "vid1", tracks: [Track { id: "radio", title: "Radio" }] })
     assert s.queue.items.len() == 3
 }
 
@@ -205,15 +205,15 @@ test "the next song is resolved once even when selected during prefetch" {
     let s = playing(0)
     s.asks = []
     prefetch_upcoming(mut s)
-    on(mut s, .NextLoaded { video_id: "vid1", tracks: [] })
-    assert s.asks == [Ask.Prefetch { video_id: "vid2" }]
+    on(mut s, .NextLoaded { song_id: "vid1", tracks: [] })
+    assert s.asks == [Ask.Prefetch { song_id: "vid2" }]
     s.asks = []
     on(mut s, .Next)
-    assert s.asks == [Ask.ResolveAndPlay { track_idx: 1, video_id: "vid2" }, Ask.FetchNext { video_id: "vid2" }]
+    assert s.asks == [Ask.ResolveAndPlay { track_idx: 1, song_id: "vid2" }, Ask.FetchNext { song_id: "vid2" }]
     s.asks = []
     resolve(mut s, "vid2")
     assert s.orders[s.orders.len() - 1] is .PlayUrl { .. }
-    assert s.asks == [Ask.Prefetch { video_id: "vid3" }]
+    assert s.asks == [Ask.Prefetch { song_id: "vid3" }]
 }
 
 test "a failed prefetch of the song that waits is asked again, and playing something kept drops it" {
@@ -222,18 +222,18 @@ test "a failed prefetch of the song that waits is asked again, and playing somet
     on(mut s, .Next)
     s.asks = []
     on(mut s, .PrefetchFailed("vid2"))
-    assert s.asks == [Ask.ResolveAndPlay { track_idx: 1, video_id: "vid2" }, Ask.Prefetch { video_id: "vid3" }]
+    assert s.asks == [Ask.ResolveAndPlay { track_idx: 1, song_id: "vid2" }, Ask.Prefetch { song_id: "vid3" }]
     s.asks = []
     s.cache_stream("vid1", StreamInfo { url: "kept", expires_at_s: 600 })
     on(mut s, .Prev)
-    assert s.asks.contains(.DropStream) && s.asks.contains(.Prefetch { video_id: "vid2" }) && !s.play.asked
+    assert s.asks.contains(.DropStream) && s.asks.contains(.Prefetch { song_id: "vid2" }) && !s.play.asked
 }
 
 test "the song that waits is asked again even when its lost prefetch is no longer tracked" {
     let s = playing(0)
     s.asks = []
     on(mut s, .PrefetchFailed("vid1"))
-    assert s.asks.contains(.ResolveAndPlay { track_idx: 0, video_id: "vid1" })
+    assert s.asks.contains(.ResolveAndPlay { track_idx: 0, song_id: "vid1" })
     resolve(mut s, "vid1")
     s.asks = []
     on(mut s, .PrefetchFailed("vid1"))
@@ -254,8 +254,8 @@ test "links about to expire are refreshed before playback and prefetch" {
     for id in ["vid1", "vid2"] { s.cache_stream(id, StreamInfo { url: "old", expires_at_s: 5 }) }
     s.asks = []
     on(mut s, .PlayListAt { tracks: [0, 1], at: 0 })
-    assert s.asks.contains(.ResolveAndPlay { track_idx: 0, video_id: "vid1" })
-    assert s.asks.contains(.Prefetch { video_id: "vid2" })
+    assert s.asks.contains(.ResolveAndPlay { track_idx: 0, song_id: "vid1" })
+    assert s.asks.contains(.Prefetch { song_id: "vid2" })
 }
 
 test "skipping the last loading song cancels playback" {
@@ -270,11 +270,11 @@ test "skipping the last loading song cancels playback" {
 test "returning to cached lyrics with the drawer closed clears the pending song" {
     let s = playing(0)
     on(mut s, .ToggleDrawer(.Lyrics))
-    on(mut s, .LyricsLoaded { result: LyricsResult { video_id: "vid1", text: "words" } })
+    on(mut s, .LyricsLoaded { result: LyricsResult { song_id: "vid1", text: "words" } })
     on(mut s, .Next)
     on(mut s, .ToggleDrawer(.Lyrics))
     on(mut s, .Prev)
-    on(mut s, .LyricsLoaded { result: LyricsResult { video_id: "vid2", text: "other" } })
+    on(mut s, .LyricsLoaded { result: LyricsResult { song_id: "vid2", text: "other" } })
     on(mut s, .ToggleDrawer(.Lyrics))
     assert !s.lyrics_loading && s.lyrics.text == "words"
 }
@@ -404,7 +404,7 @@ test "a found plan drops the older links, keeps the song that plays and gets the
         on(mut s, .PlanFound(plan))
         assert s.plan == plan
         assert s.stream_cache.contains("vid1") && !s.stream_cache.contains("vid2")
-        assert s.asks == [Ask.Prefetch { video_id: "vid2" }]
+        assert s.asks == [Ask.Prefetch { song_id: "vid2" }]
         s.asks = []
         on(mut s, .PlanFound(plan))
         assert s.asks.is_empty()
@@ -418,12 +418,12 @@ test "a heart is sent to the account, comes first and is undone when it is refus
     on(mut s, .LikesLoaded { tracks: sample_tracks(), start: true, done: true })
     s.asks = []
     on(mut s, .ToggleLike(0))
-    assert s.asks == [Ask.Rate { video_id: "old", liked: true }]
+    assert s.asks == [Ask.Rate { song_id: "old", liked: true }]
     assert s.lib.liked[0] == 0u32
-    on(mut s, .LikeSaved { video_id: "old", liked: true, ok: false })
+    on(mut s, .LikeSaved { song_id: "old", liked: true, ok: false })
     assert !s.lib.is_liked(0u32)
     on(mut s, .ToggleLike(1))
-    on(mut s, .LikeSaved { video_id: "vid1", liked: false, ok: true })
+    on(mut s, .LikeSaved { song_id: "vid1", liked: false, ok: true })
     assert !s.lib.is_liked(1u32)
 }
 
@@ -455,19 +455,18 @@ test "songs that arrive late are queued before the radio" {
     assert q.upcoming(9) == [3, 4, 5, 8, 9]
 }
 
-test "home keeps the order of its shelves and of what is in them, page after page" {
+test "home keeps the order of its shelves and of what is in them, and a late answer for another mood is dropped" {
     let s = State {}
     let songs = sample_tracks()
     let mixed = Feed { title: "First", picks: [.Card(Card { id: "a", title: "A" }), .Song(songs[1].clone()), .Card(Card { id: "b", title: "B" })] }
-    on(mut s, .HomeLoaded { mood: "", moods: [Mood { name: "Party", key: "p1" }], shelves: [mixed] })
-    on(mut s, .HomeMore { mood: "", shelves: [songs_feed("Second", songs), Feed { title: "Nothing" }] })
+    on(mut s, .HomeLoaded { mood: "", moods: [Mood { name: "Party", key: "p1" }], shelves: [mixed, songs_feed("Second", songs), Feed { title: "Nothing" }] })
     assert s.lib.shelves.len() == 2 && s.lib.shelves[1].title == "Second"
     assert s.lib.shelves[0].items[1] == .Song(0) && s.lib.shelves[0].items[2] is .Card(_)
     assert s.lib.shelves[1].songs() == [1u32, 0u32, 2u32]
     on(mut s, .ChooseMood("p1"))
     assert s.mood == "p1" && s.lib.shelves.is_empty() && s.home_loading
     assert s.asks.contains(.LoadHome { mood: "p1" })
-    on(mut s, .HomeMore { mood: "", shelves: [songs_feed("Late", sample_tracks())] })
+    on(mut s, .HomeLoaded { mood: "", moods: [], shelves: [songs_feed("Late", sample_tracks())] })
     assert s.lib.shelves.is_empty()
     on(mut s, .HomeLoaded { mood: "p1", moods: [], shelves: [songs_feed("Party songs", sample_tracks())] })
     assert s.lib.shelves.len() == 1 && s.lib.moods.len() == 1 && !s.home_loading
@@ -553,14 +552,14 @@ test "a refused heart goes back to what the account confirmed, and only the newe
     on(mut s, .AccountChanged(.In))
     on(mut s, .LikesLoaded { tracks: [], start: true, done: true })
     for _ in 0..2 { on(mut s, .ToggleLike(idx)) }
-    on(mut s, .LikeSaved { video_id: "a", liked: true, ok: false })
-    on(mut s, .LikeSaved { video_id: "a", liked: false, ok: false })
+    on(mut s, .LikeSaved { song_id: "a", liked: true, ok: false })
+    on(mut s, .LikeSaved { song_id: "a", liked: false, ok: false })
     assert !s.lib.is_liked(idx)
     for _ in 0..3 { on(mut s, .ToggleLike(idx)) }
-    on(mut s, .LikeSaved { video_id: "a", liked: true, ok: true })
-    on(mut s, .LikeSaved { video_id: "a", liked: false, ok: true })
+    on(mut s, .LikeSaved { song_id: "a", liked: true, ok: true })
+    on(mut s, .LikeSaved { song_id: "a", liked: false, ok: true })
     assert s.lib.is_liked(idx)
-    on(mut s, .LikeSaved { video_id: "a", liked: true, ok: false })
+    on(mut s, .LikeSaved { song_id: "a", liked: true, ok: false })
     assert !s.lib.is_liked(idx)
 }
 
@@ -580,4 +579,20 @@ test "artists and albums are awaited until the active query is answered, even wi
     assert s.finding && s.lib.found.is_empty()
     on(mut s, .SearchFound { query: "abc", shelves: [], fault: "No answer" })
     assert !s.finding && s.toast == "No answer"
+}
+
+test "a preview is explained once, starts from its beginning and gives way to the whole song after a sign-in" {
+    let s = State {}
+    let idx = s.lib.intern(Track { id: "p1", title: "One" })
+    s.queue.start([idx], 0)
+    s.play.track = .Some(idx)
+    s.play.pos_ms = 90_000
+    s.play.asked = true
+    on(mut s, .StreamResolved { track_idx: idx, song_id: "p1", info: StreamInfo { url: "part", duration_ms: 30_000, expires_at_s: 600, preview: true } })
+    assert s.play.pos_ms == 0 && s.play.preview && s.toast.contains("Sign in")
+    s.toast = ""
+    settle_preview(mut s, true)
+    assert s.toast.is_empty()
+    on(mut s, .PlanFound(.Premium))
+    assert s.stream_cache.is_empty()
 }

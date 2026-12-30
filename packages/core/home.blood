@@ -18,30 +18,23 @@ priv fn shelve(mut s: State, move feeds: Vec<Feed>) -> Vec<Shelf> {
     out
 }
 
-priv fn add_shelves(mut s: State, move feeds: Vec<Feed>) {
-    for shelf in shelve(mut s, move feeds) { s.lib.shelves.push(shelf.clone()) }
-    s.clamp_selection()
-}
-
-pub fn is_home_msg(msg: Msg) -> bool { msg is .HomeLoaded { .. } | .HomeMore { .. } | .ChooseMood(_) | .LoadHome }
+pub fn is_home_msg(msg: Msg) -> bool { msg is .HomeLoaded { .. } | .ChooseMood(_) | .LoadHome }
 
 priv fn open_home(mut s: State, move moods: Vec<Mood>, move shelves: Vec<Feed>) {
     s.home_loading = false
     if !moods.is_empty() { s.lib.moods = move moods }
-    s.lib.shelves = []
-    add_shelves(mut s, move shelves)
+    s.lib.shelves = shelve(mut s, move shelves)
+    s.clamp_selection()
 }
 
 pub fn State.is_late(s: State, msg: Msg) -> bool {
-    if msg is .HomeLoaded { mood, .. } { return mood != s.mood }
-    msg is .HomeMore { mood, .. } && mood != s.mood
+    msg is .HomeLoaded { mood, .. } && mood != s.mood
 }
 
 pub fn on_home(mut s: State, move msg: Msg) {
     if s.is_late(msg) { return }
     match move msg {
         .HomeLoaded { moods, shelves, .. } => open_home(mut s, move moods, move shelves)
-        .HomeMore { shelves, .. } => add_shelves(mut s, move shelves)
         .ChooseMood(key) => choose_mood(mut s, key)
         _ => load_home(mut s)
     }

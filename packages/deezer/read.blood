@@ -1,0 +1,78 @@
+namespace deezer
+
+fn opt_obj(c: std.json.Cursor, key: str) -> Option<std.json.Cursor> {
+    (try c.opt_field(key)).ok() ?? .None
+}
+
+fn read_str(c: std.json.Cursor, key: str) -> str {
+    ((try c.opt_str(key)).ok() ?? .None) ?? ""
+}
+
+fn read_count(c: std.json.Cursor, key: str) -> u64 {
+    let .Some(at) = opt_obj(c, key) else { return 0 }
+    if (try at.as_u64()).ok() is .Some(n) { return n }
+    (try std.num.parse_u64(read_str(c, key))).ok() ?? 0
+}
+
+fn read_flag(c: std.json.Cursor, key: str) -> bool { ((try c.opt_bool(key)).ok() ?? .None) ?? false }
+
+fn read_id(c: std.json.Cursor, key: str) -> str {
+    let text = read_str(c, key)
+    if !text.is_empty() { return if text == "0" { "" } else { text } }
+    let n = read_count(c, key)
+    if n > 0 { "$n" } else { "" }
+}
+
+fn document(raw: [u8]) -> Option<std.json.Cursor> from { raw } {
+    let root = std.json.Cursor.new(raw)
+    if (try root.raw()).ok() is .None { return .None }
+    .Some(root)
+}
+
+fn opt_list(c: std.json.Cursor, key: str) -> Option<std.json.Cursor> {
+    let .Some(at) = opt_obj(c, key) else { return .None }
+    if (try at.kind()).ok() == .Some(.Array) { opt_obj(c, key) } else { .None }
+}
+
+fn reach_in(c: std.json.Cursor, path: str) -> Option<std.json.Cursor> {
+    let .Some(cut) = (try path.find(".")).ok() else { return opt_obj(c, path) }
+    let .Some(inner) = opt_obj(c, path[0..cut]) else { return .None }
+    reach_in(inner, path[cut + 1..path.len()])
+}
+
+fn results(raw: [u8]) -> Option<std.json.Cursor> from { raw } {
+    let .Some(root) = document(raw) else { return .None }
+    let .Some(at) = opt_obj(root, "results") else { return .None }
+    if (try at.kind()).ok() == .Some(.Object) { .Some(at) } else { .None }
+}
+
+struct Fault { code: str = "", note: str = "" }
+
+fn fault_in(raw: [u8]) -> Option<Fault> {
+    let .Some(root) = document(raw) else { return .None }
+    let .Some(at) = opt_obj(root, "error") else { return .None }
+    if (try at.kind()).ok() != .Some(.Object) { return .None }
+    let .Some(first) = (try at.next_field()).ok() ?? .None else { return .None }
+    let code = std.text.from_utf8_lossy(first.key_raw)
+    .Some(Fault { note: (try first.value.as_str()).ok() ?? "", code })
+}
+
+struct Rows<T> {
+    found: Vec<T> = []
+    seen: u64 = 0
+    odd: bool = false
+}
+
+fn Rows.settle<T>(move r: Rows<T>) -> Option<Vec<T>> {
+    if r.found.is_empty() && r.odd { .None } else { .Some(move r.found) }
+}
+
+fn read_rows<T>(list: std.json.Cursor, read: (std.json.Cursor) -> Option<T>) -> Rows<T> {
+    let out = Rows<T> {}
+    let cur = list
+    while ((try cur.next_elem()).ok() ?? .None) is .Some(el) {
+        out.seen += 1
+        if read(el) is .Some(x) { out.found.push(move x) } else { out.odd = true }
+    }
+    move out
+}

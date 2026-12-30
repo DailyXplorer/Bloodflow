@@ -1,15 +1,17 @@
-#ifndef BLOODYM_CHUNK_IO_H
-#define BLOODYM_CHUNK_IO_H
+#ifndef BLOODFLOW_CHUNK_IO_H
+#define BLOODFLOW_CHUNK_IO_H
 
 #include <libavformat/avformat.h>
 #include <stdint.h>
 
-typedef struct BymChunkIo BymChunkIo;
+#define BFL_AGENT "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
-int32_t bym_needs_chunk_io(const char *url);
-BymChunkIo *bym_chunk_io_open(const char *url, const char *ua, AVIOInterruptCB stop, AVFormatContext **out_fmt);
-void bym_chunk_io_poke(BymChunkIo *io);
-int32_t bym_chunk_io_failed(BymChunkIo *io);
-void bym_chunk_io_close(BymChunkIo *io);
+typedef struct BflChunkIo BflChunkIo;
+
+int32_t bfl_needs_chunk_io(const char *seal);
+BflChunkIo *bfl_chunk_io_open(const char *url, const char *seal, AVIOInterruptCB stop, AVFormatContext **out_fmt);
+void bfl_chunk_io_poke(BflChunkIo *io);
+int32_t bfl_chunk_io_failed(BflChunkIo *io);
+void bfl_chunk_io_close(BflChunkIo *io);
 
 #endif

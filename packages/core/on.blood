@@ -45,18 +45,17 @@ pub enum Msg {
     LikesLoaded { tracks: Vec<Track>, start: bool, done: bool },
     LikesFresh { tracks: Vec<Track> },
     LikesFailed,
-    LikeSaved { video_id: str, liked: bool, ok: bool },
+    LikeSaved { song_id: str, liked: bool, ok: bool },
     LibraryLoaded { cards: Vec<Card> },
     HomeLoaded { mood: str, moods: Vec<Mood>, shelves: Vec<Feed> },
     ChooseMood(str),
     LoadHome,
-    HomeMore { mood: str, shelves: Vec<Feed> },
     SearchLoaded { query: str, tracks: Vec<Track> },
     SearchFailed(str),
     SearchFound { query: str, shelves: Vec<Feed>, fault: str },
-    NextLoaded { video_id: str, tracks: Vec<Track> },
+    NextLoaded { song_id: str, tracks: Vec<Track> },
     LyricsLoaded { result: LyricsResult },
-    StreamResolved { track_idx: u32, video_id: str, info: StreamInfo },
+    StreamResolved { track_idx: u32, song_id: str, info: StreamInfo },
     StreamFailed { track_idx: u32, reason: str },
     PrefetchFailed(str),
     AudioError { take: u64, pos_ms: u64, detail: str },
@@ -84,25 +83,34 @@ priv fn show_track(mut s: State, idx: u32, at_ms: u64) -> Option<str> {
 }
 
 priv fn ask_about(mut s: State, vid: str) {
-    s.asks.push(.FetchNext { video_id: vid.clone() })
+    s.asks.push(.FetchNext { song_id: vid.clone() })
     s.lyrics_loading = false
     request_lyrics(mut s, vid)
 }
 
-priv fn play_url(mut s: State, url: str, user_agent: str) {
+priv fn play_url(mut s: State, url: str, seal: str) {
     begin_take(mut s)
     s.play.status = .Loading
     s.play.asked = false
-    s.orders.push(.PlayUrl { take: s.play.take, url: url.clone(), user_agent: user_agent.clone() })
+    s.orders.push(.PlayUrl { take: s.play.take, url: url.clone(), seal: seal.clone() })
     if s.play.pos_ms > 0 { s.orders.push(.SeekMs(s.play.pos_ms)) }
+}
+
+fn settle_preview(mut s: State, preview: bool) {
+    s.play.preview = preview
+    if !preview { return }
+    if s.play.pos_ms >= s.play.dur_ms { s.play.pos_ms = 0 }
+    if s.play.preview_told { return }
+    s.play.preview_told = true
+    s.toast = if s.plan == .Unknown { "Guests hear 30-second previews. Sign in with a paid Deezer plan for whole songs" } else if s.plan == .Free { "Deezer Free plays 30-second previews here. Whole songs need a paid plan" } else { "Deezer has only a 30-second preview of this song" }
 }
 
 priv fn find_sound(mut s: State, idx: u32, vid: str) {
     if s.use_stream(vid) is .Some(info) {
         if s.play.asked { drop_stream(mut s) }
         if info.duration_ms > 0 { s.play.dur_ms = info.duration_ms }
-        s.play.using_fallback = info.from_fallback
-        play_url(mut s, info.url, info.user_agent)
+        settle_preview(mut s, info.preview)
+        play_url(mut s, info.url, info.seal)
     } else {
         ask_for_sound(mut s, idx, vid)
     }
@@ -113,7 +121,7 @@ priv fn ask_for_sound(mut s: State, idx: u32, vid: str) {
     s.play.status = .Loading
     s.play.asked = true
     s.orders.push(.Stop)
-    s.asks.push(.ResolveAndPlay { track_idx: idx, video_id: vid.clone() })
+    s.asks.push(.ResolveAndPlay { track_idx: idx, song_id: vid.clone() })
 }
 
 pub fn State.now_id(s: State) -> str { if s.current_track() is .Some(t) { t.id.clone() } else { "" } }
@@ -145,9 +153,9 @@ priv fn toggle_drawer(mut s: State, d: Drawer) {
 
 priv fn request_lyrics(mut s: State, vid: str) {
     if !s.drawer.wants_words() || s.lyrics_loading { return }
-    if vid.is_empty() || s.lyrics.video_id == vid { return }
+    if vid.is_empty() || s.lyrics.song_id == vid { return }
     s.lyrics_loading = true
-    s.asks.push(.FetchLyrics { video_id: vid.clone() })
+    s.asks.push(.FetchLyrics { song_id: vid.clone() })
 }
 
 priv fn move_selection(mut s: State, delta: i64) {
@@ -406,26 +414,26 @@ priv fn on_search_failed(mut s: State, query: str) {
     s.toast = "Search failed"
 }
 
-priv fn on_next_loaded(mut s: State, video_id: str, move tracks: Vec<Track>) {
-    if video_id != s.now_id() || s.queue.repeat != .Off { return }
+priv fn on_next_loaded(mut s: State, song_id: str, move tracks: Vec<Track>) {
+    if song_id != s.now_id() || s.queue.repeat != .Off { return }
     let ids: Vec<u32> = []
     for t in move tracks { ids.push(s.lib.intern(move t)) }
     s.queue.append_radio(ids)
     prefetch_upcoming(mut s)
 }
 
-priv fn on_stream_resolved(mut s: State, video_id: str, move info: StreamInfo) {
-    let ahead = video_id == s.prefetch_id
+priv fn on_stream_resolved(mut s: State, song_id: str, move info: StreamInfo) {
+    let ahead = song_id == s.prefetch_id
     if ahead { s.prefetch_id = "" }
     let url = info.url.clone()
-    let ua = info.user_agent.clone()
-    let fb = info.from_fallback
+    let seal = info.seal.clone()
+    let fb = info.preview
     let dur = info.duration_ms
-    s.cache_stream(video_id, move info)
-    if s.play.asked && video_id == s.now_id() {
+    s.cache_stream(song_id, move info)
+    if s.play.asked && song_id == s.now_id() {
         if dur > 0 { s.play.dur_ms = dur }
-        s.play.using_fallback = fb
-        play_url(mut s, url, ua)
+        settle_preview(mut s, fb)
+        play_url(mut s, url, seal)
     }
     if ahead { prefetch_upcoming(mut s) }
 }
@@ -433,7 +441,7 @@ priv fn on_stream_resolved(mut s: State, video_id: str, move info: StreamInfo) {
 priv fn on_prefetch_failed(mut s: State, id: str) {
     if id == s.prefetch_id { s.prefetch_id = "" }
     if s.play.asked && s.now_id() == id && s.play.track is .Some(idx) {
-        s.asks.push(.ResolveAndPlay { track_idx: idx, video_id: id.clone() })
+        s.asks.push(.ResolveAndPlay { track_idx: idx, song_id: id.clone() })
         prefetch_upcoming(mut s)
     }
 }
@@ -441,7 +449,7 @@ priv fn on_prefetch_failed(mut s: State, id: str) {
 priv fn follow_ahead(mut s: State, take: u64) {
     let .Some(a) = take_ahead(mut s, take) else { return step_queue(mut s, false, true) }
     s.play.take = take
-    s.play.using_fallback = a.info.from_fallback
+    settle_preview(mut s, a.info.preview)
     if show_track(mut s, a.track, 0) is .Some(vid) { ask_about(mut s, vid) }
     prefetch_upcoming(mut s)
 }
@@ -502,7 +510,7 @@ priv fn on_stream_failed(mut s: State, track_idx: u32, move reason: str) {
 
 priv fn on_worker_net(mut s: State, move msg: Msg) {
     match move msg {
-        .NextLoaded { video_id, tracks } => on_next_loaded(mut s, video_id, move tracks)
+        .NextLoaded { song_id, tracks } => on_next_loaded(mut s, song_id, move tracks)
         .LyricsLoaded { result } => on_lyrics_loaded(mut s, move result)
         other => on_search_news(mut s, move other)
     }
@@ -518,14 +526,14 @@ priv fn on_search_news(mut s: State, move msg: Msg) {
 }
 
 priv fn on_lyrics_loaded(mut s: State, move result: LyricsResult) {
-    if result.video_id != s.now_id() { return }
+    if result.song_id != s.now_id() { return }
     s.lyrics_loading = false
     s.lyrics = move result
 }
 
 priv fn on_worker_media(mut s: State, move msg: Msg) {
     match move msg {
-        .StreamResolved { video_id, info, .. } => on_stream_resolved(mut s, video_id, move info)
+        .StreamResolved { song_id, info, .. } => on_stream_resolved(mut s, song_id, move info)
         .StreamFailed { track_idx, reason } => on_stream_failed(mut s, track_idx, move reason)
         .PrefetchFailed(id) => on_prefetch_failed(mut s, id)
         .NetworkError { detail } => on_net_error(mut s, move detail)

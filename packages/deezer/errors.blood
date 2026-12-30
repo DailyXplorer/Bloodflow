@@ -1,0 +1,61 @@
+namespace deezer
+
+@derive(Eq, Show)
+pub enum Error {
+    Http { detail: str },
+    Unplayable { detail: str },
+    Offline { detail: str },
+    Account { detail: str },
+    Changed { part: str },
+    Refused,
+    TimedOut,
+    Cancelled,
+}
+
+pub fn Error.message(e: Error) -> str {
+    match e {
+        .Unplayable { .. } => "This song is not available"
+        .Account { .. } => "Your Deezer session has ended. Sign in again"
+        .Refused => "Deezer asked for a pause. Try again in a moment"
+        .Changed { part } => "Bloodflow could not read $part. Deezer may have changed"
+        _ => e.advice()
+    }
+}
+
+priv fn Error.advice(e: Error) -> str {
+    if e == .Cancelled { "" } else { "${e.trouble()}. Press play to retry" }
+}
+
+pub fn Error.explain(e: Error, otherwise: str) -> str {
+    if e is .Changed { .. } | .Account { .. } { e.message() } else { otherwise.clone() }
+}
+
+pub fn Error.warning(e: Error) -> Vec<core.Msg> {
+    if e is .Changed { .. } { [.NetworkError { detail: e.message() }] } else { [] }
+}
+
+pub fn change_in(part: str) -> Error { .Changed { part: part.clone() } }
+
+priv fn Error.trouble(e: Error) -> str {
+    match e {
+        .Offline { .. } => "No connection to Deezer"
+        .TimedOut => "Deezer took too long to answer"
+        _ => "Deezer had a problem"
+    }
+}
+
+priv fn fault_of_request(kind: http.RequestError) -> Error {
+    match kind {
+        .Timeout { .. } => .TimedOut
+        .Cancelled => .Cancelled
+        .Connect { detail } | .Dns { detail, .. } | .Tls { detail, .. } | .Transport { detail } | .BodyRead { detail } => .Offline { detail: detail.clone() }
+        _ => .Http { detail: "request refused" }
+    }
+}
+
+fn fault_of(e: http.ClientError) -> Error {
+    match e {
+        .Request { kind, .. } => fault_of_request(kind)
+        .Response { status, .. } => if status == 403 || status == 429 { .Refused } else { .Http { detail: "status $status" } }
+    }
+}

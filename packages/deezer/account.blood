@@ -1,0 +1,203 @@
+namespace deezer
+
+pub const SITE: str = "https://www.deezer.com"
+pub const WEB_UA: str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+
+priv const ACCOUNT_PART: str = "your account"
+priv const SIGNED_OUT: str = "signed out"
+priv const MOST_BYTES: u64 = 16 * 1024 * 1024
+
+@derive(Eq)
+pub struct Session {
+    sid: str = ""
+    token: str = ""
+    user_id: str = ""
+    loved: str = ""
+    license: str = ""
+    high: bool = false
+    lossless: bool = false
+    profile: core.Profile = core.Profile {}
+}
+
+@derive(Eq)
+pub struct Account {
+    pub arl: str = ""
+    pub page_id: str = ""
+    session: Session = Session {}
+}
+
+pub fn Account.from_arl(arl: str) -> Account {
+    let clean = arl.trim()
+    if clean.contains(";") || clean.contains("\n") { Account {} } else { Account { arl: clean } }
+}
+
+pub fn Account.signed_in(a: Account) -> bool { !a.arl.is_empty() }
+
+pub fn Account.same_as(a: Account, b: Account) -> bool { a.arl == b.arl && a.page_id == b.page_id }
+
+pub fn Account.is_open(a: Account) -> bool { !a.session.token.is_empty() }
+
+pub fn Account.plan(a: Account) -> core.Plan {
+    if !a.signed_in() || !a.is_open() { return .Unknown }
+    if a.session.high || a.session.lossless { .Premium } else { .Free }
+}
+
+pub fn Account.profile(a: Account) -> core.Profile { a.session.profile.clone() }
+
+priv fn Account.cookie(a: Account) -> str {
+    let parts: Vec<str> = []
+    if a.signed_in() { parts.push("arl=${a.arl}") }
+    if !a.session.sid.is_empty() { parts.push("sid=${a.session.sid}") }
+    std.text.join(parts, "; ")
+}
+
+fn dress(move req: http.ClientRequest) -> http.ClientRequest fails { http.InvalidHeader } {
+    req.with_header("User-Agent", WEB_UA)?
+        .with_timeout(http.ClientTimeout { total_ms: 15_000 })
+        .with_max_response_bytes(MOST_BYTES)
+}
+
+fn run(req: http.ClientRequest) -> http.ClientResponse needs { http.Client } fails { Error } {
+    match try { http.Client.execute(req)?.filter_status_ok()? } {
+        .Ok(resp) => resp
+        .Err(e) => fail fault_of(e)
+    }
+}
+
+fn fetch(url: str) -> Vec<u8> needs { http.Client } fails { Error } {
+    let req = try { dress(http.ClientRequest.get(url))? } catch { _ => fail Error.Http { detail: "invalid header" } }
+    run(req)?.body
+}
+
+struct Query {
+    method: str
+    body: str = "{}"
+    page: bool = false
+}
+
+priv fn Account.request(a: Account, q: Query) -> http.ClientRequest fails { http.InvalidHeader } {
+    let url = "$SITE/ajax/gw-light.php?method=${q.method}&input=3&api_version=1.0&api_token=${a.session.token}"
+    let req = if q.page {
+        url.push("&gateway_input=")
+        std.enc.push_percent(mut url, q.body, .Component)
+        dress(http.ClientRequest.get(url))?
+    } else {
+        dress(http.ClientRequest.post(url).with_json_body(q.body))?
+    }
+    let cookie = a.cookie()
+    if cookie.is_empty() { move req } else { req.with_header("Cookie", cookie)? }
+}
+
+priv fn sid_in(resp: http.ClientResponse) -> str {
+    let sid = ""
+    for line in resp.headers.get_all("Set-Cookie") {
+        if line.starts_with("sid=") { sid = line.split(";")[0].split("=")[1].clone() }
+    }
+    sid
+}
+
+priv fn Account.send(mut a: Account, q: Query) -> Vec<u8> needs { http.Client } fails { Error } {
+    let req = try { a.request(q)? } catch { _ => fail Error.Http { detail: "invalid header" } }
+    let resp = run(req)?
+    let sid = sid_in(resp)
+    if !sid.is_empty() { a.session.sid = sid }
+    resp.body
+}
+
+priv fn read_session(at: std.json.Cursor) -> Option<Session> {
+    let token = read_str(at, "checkForm")
+    let .Some(user) = opt_obj(at, "USER") else { return .None }
+    let .Some(gets) = opt_obj(user, "OPTIONS") else { return .None }
+    if token.is_empty() { return .None }
+    let name = read_str(user, "BLOG_NAME")
+    .Some(Session {
+        token,
+        user_id: read_id(user, "USER_ID"),
+        loved: read_id(user, "LOVEDTRACKS_ID"),
+        license: read_str(gets, "license_token"),
+        high: read_flag(gets, "web_hq") || read_flag(gets, "mobile_hq"),
+        lossless: read_flag(gets, "web_lossless") || read_flag(gets, "mobile_lossless"),
+        profile: core.Profile { name, photo_url: picture("user", read_str(user, "USER_PICTURE")) },
+    })
+}
+
+priv fn Account.visit(mut a: Account) needs { http.Client } fails { Error } {
+    a.session.token = ""
+    let raw = a.send(Query { method: "deezer.getUserData" })?
+    let .Some(at) = results(raw.view_of()) else { fail change_in(ACCOUNT_PART) }
+    let .Some(found) = read_session(at) else { fail change_in(ACCOUNT_PART) }
+    if a.signed_in() && found.user_id.is_empty() { fail Error.Account { detail: SIGNED_OUT } }
+    found.sid = a.session.sid.clone()
+    a.session = move found
+}
+
+@derive(std.Json)
+priv struct EnterAsk { account_id: str }
+
+pub fn Account.open(mut a: Account) needs { http.Client } fails { Error } {
+    a.visit()?
+    if a.page_id.is_empty() || a.page_id == a.session.user_id { return }
+    let _ = a.send(Query { method: "user.loginMulti", body: std.json.encode(EnterAsk { account_id: a.page_id.clone() }) })?
+    a.visit()?
+    if a.page_id == a.session.user_id { return }
+    a.session = Session {}
+    fail Error.Account { detail: "profile refused" }
+}
+
+pub fn Account.has_ended(mut a: Account) -> bool needs { http.Client } {
+    a.signed_in() && (try a.open()) == .Err(.Account { detail: SIGNED_OUT })
+}
+
+pub fn Account.ready(mut a: Account) needs { http.Client } fails { Error } {
+    if !a.is_open() { a.open()? }
+}
+
+priv fn is_stale(raw: [u8]) -> bool {
+    let .Some(fault) = fault_in(raw) else { return false }
+    fault.code == "VALID_TOKEN_REQUIRED" || fault.code == "NEED_USER_AUTH_REQUIRED" || fault.note.contains("invalid api token")
+}
+
+fn Account.call(mut a: Account, q: Query) -> Vec<u8> needs { http.Client } fails { Error } {
+    a.ready()?
+    let first = a.send(q)?
+    if !is_stale(first.view_of()) { return first }
+    a.open()?
+    let second = a.send(q)?
+    if is_stale(second.view_of()) { fail Error.Account { detail: "token refused" } }
+    second
+}
+
+priv fn read_child(el: std.json.Cursor) -> Option<core.Channel> {
+    let page_id = read_id(el, "USER_ID")
+    let name = read_str(el, "BLOG_NAME")
+    if page_id.is_empty() || name.is_empty() { return .None }
+    .Some(core.Channel { page_id, who: core.Profile { name, handle: "Family profile", photo_url: picture("user", read_str(el, "USER_PICTURE")) } })
+}
+
+priv fn may_enter(el: std.json.Cursor) -> bool {
+    if reach_in(el, "EXTRA_FAMILY") is .Some(at) { read_flag(at, "IS_LOGGABLE_AS") } else { false }
+}
+
+pub fn parse_channels(raw: [u8], main: core.Channel, user_id: str) -> Vec<core.Channel> {
+    let found: Vec<core.Channel> = [main.clone()]
+    let .Some(root) = document(raw) else { return found }
+    let .Some(cur) = opt_list(root, "results") else { return found }
+    while ((try cur.next_elem()).ok() ?? .None) is .Some(el) {
+        let .Some(child) = read_child(el) else { continue }
+        if may_enter(el) && child.page_id != user_id { found.push(move child) }
+    }
+    found
+}
+
+pub fn parse_profile(raw: [u8]) -> Option<core.Profile> {
+    let .Some(at) = results(raw) else { return .None }
+    let .Some(found) = read_session(at) else { return .None }
+    .Some(found.profile)
+}
+
+pub fn fetch_channels(account: Account) -> Vec<core.Channel> needs { http.Client } fails { Error } {
+    let whole = if account.page_id.is_empty() { account.clone() } else { Account.from_arl(account.arl) }
+    whole.ready()?
+    let raw = whole.call(Query { method: "deezer.getChildAccounts" })?
+    parse_channels(raw.view_of(), core.Channel { who: whole.profile() }, whole.session.user_id)
+}

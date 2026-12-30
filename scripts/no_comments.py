@@ -33,7 +33,7 @@ DIRECTIVES = {
 CASES = [
     ("trail.js", "let x = 1; // leftover\n", True),
     ("block.ts", "let x = 1;\n/*\n * hidden\n */\n", True),
-    ("str.blood", 'let s = "https://music.youtube.com"\nlet c = \'/\'\n', False),
+    ("str.blood", 'let s = "https://www.deezer.com"\nlet c = \'/\'\n', False),
     ("bad.blood", "let x = 1 // comment\n", True),
     ("doc.blood", "/// doc comment\nfn f() {}\n", True),
     ("raw.blood", 'let r = r#"// not a comment"#\n', False),

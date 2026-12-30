@@ -9,7 +9,7 @@ enum { ORDERS_KEPT = 16 };
 
 static struct {
     pthread_mutex_t lock;
-    BymNowOrder orders[ORDERS_KEPT];
+    BflNowOrder orders[ORDERS_KEPT];
     uint32_t count, allows;
     int32_t wake_fd;
 } desk = { .lock = PTHREAD_MUTEX_INITIALIZER, .wake_fd = -1 };
@@ -21,7 +21,7 @@ static BOOL push_order(uint32_t kind, uint32_t needs, uint64_t pos_ms) {
     pthread_mutex_lock(&desk.lock);
     BOOL taken = desk.wake_fd >= 0 && (desk.allows & needs) && desk.count < ORDERS_KEPT;
     if (taken) {
-        desk.orders[desk.count++] = (BymNowOrder){ .pos_ms = pos_ms, .kind = kind };
+        desk.orders[desk.count++] = (BflNowOrder){ .pos_ms = pos_ms, .kind = kind };
         ssize_t rung = write(desk.wake_fd, "", 1);
         (void)rung;
     }
@@ -50,7 +50,7 @@ static void wire_plain(MPRemoteCommand *command, uint32_t kind, uint32_t needs) 
 
 static MPRemoteCommandHandlerStatus seek_to(NSTimeInterval at) {
     if (!isfinite(at) || at < 0 || at > 1e9) return MPRemoteCommandHandlerStatusCommandFailed;
-    return answer(push_order(BYM_ORDER_SEEK, BYM_CAN_SEEK, (uint64_t)llround(at * 1000)));
+    return answer(push_order(BFL_ORDER_SEEK, BFL_CAN_SEEK, (uint64_t)llround(at * 1000)));
 }
 
 static void set_wake(int32_t fd) {
@@ -66,22 +66,22 @@ static void set_allows(uint32_t allows) {
     desk.allows = allows;
     pthread_mutex_unlock(&desk.lock);
     MPRemoteCommandCenter *commands = MPRemoteCommandCenter.sharedCommandCenter;
-    commands.nextTrackCommand.enabled = (allows & BYM_CAN_NEXT) != 0;
-    commands.previousTrackCommand.enabled = (allows & BYM_CAN_PREV) != 0;
-    commands.changePlaybackPositionCommand.enabled = (allows & BYM_CAN_SEEK) != 0;
+    commands.nextTrackCommand.enabled = (allows & BFL_CAN_NEXT) != 0;
+    commands.previousTrackCommand.enabled = (allows & BFL_CAN_PREV) != 0;
+    commands.changePlaybackPositionCommand.enabled = (allows & BFL_CAN_SEEK) != 0;
 }
 
-int32_t bym_now_open(int32_t wake_fd) {
+int32_t bfl_now_open(int32_t wake_fd) {
     @autoreleasepool {
-        bym_now_close();
+        bfl_now_close();
         set_wake(wake_fd);
         removals = [NSMutableArray array];
         MPRemoteCommandCenter *commands = MPRemoteCommandCenter.sharedCommandCenter;
-        wire_plain(commands.playCommand, BYM_ORDER_PLAY, BYM_CAN_PLAY);
-        wire_plain(commands.pauseCommand, BYM_ORDER_PAUSE, BYM_CAN_PLAY);
-        wire_plain(commands.togglePlayPauseCommand, BYM_ORDER_TOGGLE, BYM_CAN_PLAY);
-        wire_plain(commands.nextTrackCommand, BYM_ORDER_NEXT, BYM_CAN_NEXT);
-        wire_plain(commands.previousTrackCommand, BYM_ORDER_PREV, BYM_CAN_PREV);
+        wire_plain(commands.playCommand, BFL_ORDER_PLAY, BFL_CAN_PLAY);
+        wire_plain(commands.pauseCommand, BFL_ORDER_PAUSE, BFL_CAN_PLAY);
+        wire_plain(commands.togglePlayPauseCommand, BFL_ORDER_TOGGLE, BFL_CAN_PLAY);
+        wire_plain(commands.nextTrackCommand, BFL_ORDER_NEXT, BFL_CAN_NEXT);
+        wire_plain(commands.previousTrackCommand, BFL_ORDER_PREV, BFL_CAN_PREV);
         wire(commands.changePlaybackPositionCommand, ^(MPRemoteCommandEvent *event) {
             return seek_to(((MPChangePlaybackPositionCommandEvent *)event).positionTime);
         });
@@ -100,7 +100,7 @@ static void clear_center(void) {
     center.playbackState = MPNowPlayingPlaybackStateStopped;
 }
 
-void bym_now_close(void) {
+void bfl_now_close(void) {
     @autoreleasepool {
         if (!removals) return;
         set_wake(-1);
@@ -116,22 +116,22 @@ static NSString *text_of(const uint8_t *bytes, size_t len) {
 }
 
 static MPNowPlayingPlaybackState playback_of(uint32_t state) {
-    return state == BYM_NOW_PAUSED ? MPNowPlayingPlaybackStatePaused : MPNowPlayingPlaybackStatePlaying;
+    return state == BFL_NOW_PAUSED ? MPNowPlayingPlaybackStatePaused : MPNowPlayingPlaybackStatePlaying;
 }
 
-void bym_now_show(const uint8_t *title, size_t title_len, const uint8_t *artist, size_t artist_len,
-                  const uint8_t *album, size_t album_len, const BymNowFacts *facts) {
+void bfl_now_show(const uint8_t *title, size_t title_len, const uint8_t *artist, size_t artist_len,
+                  const uint8_t *album, size_t album_len, const BflNowFacts *facts) {
     @autoreleasepool {
         if (!removals) return;
         set_allows(facts->allows);
-        if (facts->state == BYM_NOW_STOPPED) return clear_center();
+        if (facts->state == BFL_NOW_STOPPED) return clear_center();
         NSMutableDictionary<NSString *, id> *info = [@{
             MPNowPlayingInfoPropertyMediaType : @(MPNowPlayingInfoMediaTypeAudio),
             MPMediaItemPropertyTitle : text_of(title, title_len),
             MPMediaItemPropertyArtist : text_of(artist, artist_len),
             MPMediaItemPropertyAlbumTitle : text_of(album, album_len),
             MPNowPlayingInfoPropertyElapsedPlaybackTime : @(facts->pos_ms / 1000.0),
-            MPNowPlayingInfoPropertyPlaybackRate : @(facts->state == BYM_NOW_PLAYING ? 1.0 : 0.0),
+            MPNowPlayingInfoPropertyPlaybackRate : @(facts->state == BFL_NOW_PLAYING ? 1.0 : 0.0),
             MPNowPlayingInfoPropertyDefaultPlaybackRate : @1.0,
         } mutableCopy];
         if (facts->dur_ms) info[MPMediaItemPropertyPlaybackDuration] = @(facts->dur_ms / 1000.0);
@@ -154,7 +154,7 @@ static NSImage *image_of(const uint8_t *rgba, uint32_t side) {
     return image;
 }
 
-void bym_now_art(const uint8_t *rgba, size_t len, uint32_t side) {
+void bfl_now_art(const uint8_t *rgba, size_t len, uint32_t side) {
     @autoreleasepool {
         artwork = nil;
         if (!side || len != (size_t)side * side * 4) return;
@@ -168,12 +168,12 @@ void bym_now_art(const uint8_t *rgba, size_t len, uint32_t side) {
     }
 }
 
-int32_t bym_now_take(BymNowOrder *out) {
+int32_t bfl_now_take(BflNowOrder *out) {
     pthread_mutex_lock(&desk.lock);
     BOOL any = desk.count > 0;
     if (any) {
         *out = desk.orders[0];
-        memmove(desk.orders, desk.orders + 1, --desk.count * sizeof(BymNowOrder));
+        memmove(desk.orders, desk.orders + 1, --desk.count * sizeof(BflNowOrder));
     }
     pthread_mutex_unlock(&desk.lock);
     return any;

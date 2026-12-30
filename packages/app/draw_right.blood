@@ -1,4 +1,4 @@
-namespace bloodym
+namespace bloodflow
 
 priv fn draw_now_drawer(mut v: tui.View<core.Msg>, s: core.State) {
     v.text("NOW PLAYING", tui.TextOptions { foreground: c_blood(), bold: true })
@@ -13,7 +13,7 @@ priv fn draw_now_drawer(mut v: tui.View<core.Msg>, s: core.State) {
         v.text_untrusted(t.album, tui.TextOptions { foreground: c_faint(), wrap: true })
     }
     v.spacer(.Fill, .Fixed { cells: 1 })
-    let src = if s.play.using_fallback { "yt-dlp → FFmpeg" } else { "InnerTube → FFmpeg" }
+    let src = if s.play.preview { "Preview → FFmpeg" } else { "Deezer → FFmpeg" }
     v.text("Engine: $src", tui.TextOptions { foreground: c_faint() })
 }
 

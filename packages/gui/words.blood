@@ -53,7 +53,7 @@ priv fn State.hear_place(mut s: State) -> bool {
 priv fn State.words_goal(s: State) -> f32 { if s.words.verse == 0 { 0.0 } else { (s.words.verse - 1).to_f32() } }
 
 priv fn State.open_words(mut s: State) -> bool {
-    let id = if s.sings() { s.core.lyrics.video_id.clone() } else { "" }
+    let id = if s.sings() { s.core.lyrics.song_id.clone() } else { "" }
     if id == s.words.shown { return false }
     s.words.shown = id
     true

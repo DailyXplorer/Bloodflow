@@ -1,0 +1,37 @@
+{
+ "error": [],
+ "results": [
+  {
+   "USER_ID": "1001",
+   "BLOG_NAME": "Sample Listener",
+   "USER_PICTURE": "",
+   "EXTRA_FAMILY": {
+    "IS_LOGGABLE_AS": true
+   }
+  },
+  {
+   "USER_ID": "1002",
+   "BLOG_NAME": "Living Room",
+   "USER_PICTURE": "",
+   "EXTRA_FAMILY": {
+    "IS_LOGGABLE_AS": true
+   }
+  },
+  {
+   "USER_ID": "1003",
+   "BLOG_NAME": "Kid",
+   "USER_PICTURE": "",
+   "EXTRA_FAMILY": {
+    "IS_LOGGABLE_AS": true
+   }
+  },
+  {
+   "USER_ID": "1004",
+   "BLOG_NAME": "Locked",
+   "USER_PICTURE": "",
+   "EXTRA_FAMILY": {
+    "IS_LOGGABLE_AS": false
+   }
+  }
+ ]
+}

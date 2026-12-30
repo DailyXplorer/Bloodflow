@@ -4,9 +4,9 @@
 #include <libproc.h>
 #include <unistd.h>
 
-static NSString *const kService = @"bloodym";
-static NSString *const kAccount = @"youtube-music";
-static NSString *const kStart = @"https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fmusic.youtube.com%2F";
+static NSString *const kService = @"bloodflow";
+static NSString *const kAccount = @"deezer";
+static NSString *const kStart = @"https://www.deezer.com/login";
 
 static NSDictionary *vault_key(void) {
     return @{
@@ -25,7 +25,7 @@ static BOOL vault_save(NSString *cookie) {
     if (!vault_clear()) return NO;
     NSMutableDictionary *item = [vault_key() mutableCopy];
     item[(__bridge id)kSecValueData] = [cookie dataUsingEncoding:NSUTF8StringEncoding];
-    item[(__bridge id)kSecAttrLabel] = @"Bloodym YouTube Music session";
+    item[(__bridge id)kSecAttrLabel] = @"Bloodflow Deezer session";
     return SecItemAdd((__bridge CFDictionaryRef)item, NULL) == errSecSuccess;
 }
 
@@ -42,9 +42,9 @@ static NSString *path_of(pid_t pid) {
     return proc_pidpath(pid, path, sizeof(path)) > 0 ? @(path) : @"";
 }
 
-static BOOL asked_by_bloodym(void) {
+static BOOL asked_by_bloodflow(void) {
     NSString *home = path_of(getpid()).stringByDeletingLastPathComponent;
-    return [path_of(getppid()) isEqualToString:[home stringByAppendingPathComponent:@"bloodym-gui"]];
+    return [path_of(getppid()) isEqualToString:[home stringByAppendingPathComponent:@"bloodflow-gui"]];
 }
 
 static int hand_over(NSString *cookie) {
@@ -53,22 +53,17 @@ static int hand_over(NSString *cookie) {
     return fflush(stdout) == 0 ? 0 : 1;
 }
 
-static BOOL is_youtube(NSString *domain) {
-    return [domain isEqualToString:@"youtube.com"] || [domain hasSuffix:@".youtube.com"];
+static BOOL is_deezer(NSString *domain) {
+    return [domain isEqualToString:@"deezer.com"] || [domain hasSuffix:@".deezer.com"];
 }
 
 static NSString *session_from(NSArray<NSHTTPCookie *> *cookies) {
-    NSMutableArray<NSString *> *pairs = [NSMutableArray array];
-    BOOL signed_in = NO;
-    for (NSHTTPCookie *c in cookies) {
-        if (!is_youtube(c.domain)) continue;
-        [pairs addObject:[NSString stringWithFormat:@"%@=%@", c.name, c.value]];
-        if ([c.name isEqualToString:@"SAPISID"]) signed_in = YES;
-    }
-    return signed_in ? [pairs componentsJoinedByString:@"; "] : nil;
+    for (NSHTTPCookie *c in cookies)
+        if (is_deezer(c.domain) && [c.name isEqualToString:@"arl"] && c.value.length) return c.value;
+    return nil;
 }
 
-@interface SignIn : NSObject <NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate>
+@interface SignIn : NSObject <NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate, WKHTTPCookieStoreObserver>
 @property(nonatomic) NSWindow *window;
 @property(nonatomic) WKWebView *web;
 @property(nonatomic) dispatch_source_t parent;
@@ -124,10 +119,11 @@ static NSString *session_from(NSArray<NSHTTPCookie *> *cookies) {
     self.web = [[WKWebView alloc] initWithFrame:frame configuration:config];
     self.web.navigationDelegate = self;
     self.web.UIDelegate = self;
+    [config.websiteDataStore.httpCookieStore addObserver:self];
     NSWindowStyleMask style = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskResizable;
     self.window = [[NSWindow alloc] initWithContentRect:frame styleMask:style backing:NSBackingStoreBuffered defer:NO];
     self.window.releasedWhenClosed = NO;
-    self.window.title = @"Sign in to YouTube Music";
+    self.window.title = @"Sign in to Deezer";
     self.window.contentView = self.web;
     self.window.delegate = self;
     self.window.level = NSFloatingWindowLevel;
@@ -146,14 +142,19 @@ static NSString *session_from(NSArray<NSHTTPCookie *> *cookies) {
     self.window.subtitle = web.URL.host ?: @"";
 }
 
-- (void)webView:(WKWebView *)web didFinishNavigation:(WKNavigation *)nav {
-    if (![web.URL.host isEqualToString:@"music.youtube.com"]) return;
-    [web.configuration.websiteDataStore.httpCookieStore getAllCookies:^(NSArray<NSHTTPCookie *> *cookies) {
+- (void)lookIn:(WKHTTPCookieStore *)store {
+    [store getAllCookies:^(NSArray<NSHTTPCookie *> *cookies) {
         NSString *session = session_from(cookies);
         if (!session) return;
         if (!vault_save(session)) fputs("the Keychain did not keep the session\n", stderr);
         exit(hand_over(session));
     }];
+}
+
+- (void)cookiesDidChangeInCookieStore:(WKHTTPCookieStore *)store { [self lookIn:store]; }
+
+- (void)webView:(WKWebView *)web didFinishNavigation:(WKNavigation *)nav {
+    [self lookIn:web.configuration.websiteDataStore.httpCookieStore];
 }
 
 - (void)webView:(WKWebView *)web didFailProvisionalNavigation:(WKNavigation *)nav withError:(NSError *)error {
@@ -177,16 +178,19 @@ static int run_window(void) {
     return 1;
 }
 
+static int answer(NSString *verb) {
+    if ([verb isEqualToString:@"signin"]) return run_window();
+    if ([verb isEqualToString:@"session"]) return hand_over(vault_load());
+    if ([verb isEqualToString:@"signout"]) return vault_clear() ? 0 : 1;
+    return 2;
+}
+
 int main(int argc, const char **argv) {
     @autoreleasepool {
-        if (argc != 2 || !asked_by_bloodym()) {
-            fputs("bloodym-signin is started by bloodym\n", stderr);
+        if (argc != 2 || !asked_by_bloodflow()) {
+            fputs("bloodflow-signin is started by bloodflow\n", stderr);
             return 2;
         }
-        NSString *verb = @(argv[1]);
-        if ([verb isEqualToString:@"signin"]) return run_window();
-        if ([verb isEqualToString:@"session"]) return hand_over(vault_load());
-        if ([verb isEqualToString:@"signout"]) return vault_clear() ? 0 : 1;
-        return 2;
+        return answer(@(argv[1]));
     }
 }

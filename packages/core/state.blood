@@ -4,20 +4,20 @@ namespace core
 pub enum Ask {
     LoadHome { mood: str },
     Search { query: str },
-    FetchNext { video_id: str },
-    FetchLyrics { video_id: str },
-    ResolveAndPlay { track_idx: u32, video_id: str },
-    Prefetch { video_id: str },
+    FetchNext { song_id: str },
+    FetchLyrics { song_id: str },
+    ResolveAndPlay { track_idx: u32, song_id: str },
+    Prefetch { song_id: str },
     DropStream,
     LoadLikes { fresh: bool },
-    Rate { video_id: str, liked: bool },
+    Rate { song_id: str, liked: bool },
     EnterChannel { page_id: str },
 }
 
 @derive(Eq)
 pub enum Order {
-    PlayUrl { take: u64, url: str, user_agent: str },
-    Prepare { take: u64, url: str, user_agent: str },
+    PlayUrl { take: u64, url: str, seal: str },
+    Prepare { take: u64, url: str, seal: str },
     Unprepare,
     SetPaused(bool),
     Stop,
@@ -63,7 +63,8 @@ pub struct PlayState {
     pub take: u64 = 0
     pub asked: bool = false
     pub retried: bool = false
-    pub using_fallback: bool = false
+    pub preview: bool = false
+    pub preview_told: bool = false
 }
 
 @derive(Eq)

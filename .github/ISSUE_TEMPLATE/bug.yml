@@ -6,7 +6,7 @@ body:
     id: what
     attributes:
       label: What happened, and what did you expect?
-      description: Add the steps to repeat it. Never paste cookies or stream addresses.
+      description: Add the steps to repeat it. Never paste cookies (above all `arl`) or stream addresses.
     validations:
       required: true
   - type: dropdown
@@ -19,7 +19,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Bloodym version and system
-      placeholder: Bloodym 1.0.0, macOS 15.5
+      label: Bloodflow version and system
+      placeholder: Bloodflow 0.1.0, macOS 15.5
     validations:
       required: true

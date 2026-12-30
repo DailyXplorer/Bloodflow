@@ -1,46 +1,52 @@
-# Bloodym
+# Bloodflow
 
-**YouTube Music without the browser.** A fast native player for Mac and Linux, with a desktop window, a terminal interface and its own audio engine.
+**Deezer without the browser.** A fast native player for Mac and Linux, with a desktop window, a terminal interface and its own audio engine.
 
-[![Watch the Bloodym launch video](docs/images/video.jpg)](https://github.com/gusquadri/bloodym/releases/download/v1.0.0/bloodym-launch.mp4)
+![Bloodflow's home page](docs/images/home.png)
 
-[Watch the launch video](https://github.com/gusquadri/bloodym/releases/download/v1.0.0/bloodym-launch.mp4): 44 seconds, with sound.
-
-![Bloodym's home page](docs/images/home.png)
-
-- **Fast.** The app opens and draws its home page in about 0.1 seconds, and a skip silences the old song at once.
+- **Fast.** The app is one native program. A skip silences the old song at once, and a jump inside a song asks only for the part it plays.
 - **An audio engine that keeps playing.** It rides out dropped connections and lost speakers, and carries on from where you last heard it.
-- **Your music, as you left it.** Sign in to get your own home page, playlists, likes and Premium quality, or just listen as a guest.
+- **Your music, as you left it.** Sign in to get your own home page, Flow and its moods, playlists, albums and loved songs, in the quality your plan allows, up to FLAC.
 - **Lyrics that follow the song**, in the side drawer or on a full Now Playing page.
 - **Built for the keyboard.** `⌘K` finds any song, playlist or command.
 - **At home on the Mac.** Media keys and macOS's Now Playing controls work, and your session stays in the Keychain.
-- **Small.** The Mac download is about 5 MB. No Electron, and no web page behind the player.
+- **Small.** The Linux download is 6.3 MB, with both players in it. No Electron, and no web page behind the player.
 
 | Now Playing | Playlist and lyrics |
 | --- | --- |
 | ![Now Playing page with lyrics](docs/images/stage.png) | ![Playlist with the lyrics drawer](docs/images/lyrics.png) |
 
-The covers in these pictures are samples.
+The songs, artists and covers in these pictures are invented samples.
 
-## Speed
-
-Measured on an Apple M4 with `scripts/perf-desktop`, the middle of three runs:
+## What you hear
 
 | | |
 | --- | --- |
-| Start the app, draw the home page and save a picture of it | 103 ms |
-| First sound of a song, from a server 40 ms away | 53 ms |
-| Engine stopped after a skip or stop | 0.13 ms |
-| Jump to another part of the song, from the same server | 122 ms |
-| Memory while opening, at its highest | 116 MB |
+| Guest | The home page, search, charts and Deezer's own 30-second previews |
+| Deezer Free | Your library, and 30-second previews |
+| A paid plan | Whole songs, in the best quality your plan includes |
 
-The test uses local samples and a simulated sound device, so YouTube's response time and the delay of your speakers come on top.
+Bloodflow only plays. It saves no songs, and it never asks for a better quality than your plan includes. Songs played with a paid plan are reported to Deezer, so they count in your history.
+
+## Speed
+
+Measured in a Linux cloud machine with 4 cores at 2.1 GHz and no graphics card, with sample data:
+
+| | |
+| --- | --- |
+| Start the app, draw the home page in software and save a picture of it | 0.6 s |
+| Start the terminal player, load a session and draw it | 28 ms |
+| First sound of a song, from a server 40 ms away | 45 ms |
+| Engine stopped after a skip or stop | 0.6 ms |
+| Jump to another part of an MP3 / a FLAC, from the same server | 60 ms / 0.5 s |
+
+Deezer's response time and the delay of your speakers come on top. A computer with a graphics card draws much faster. `scripts/perf-desktop` measures the same on a Mac.
 
 ## The audio engine
 
-Bloodym does not hand playback to a browser or a media player. Its engine is under 2,000 lines of C: FFmpeg decodes, and everything around it is written for streaming music.
+Bloodflow does not hand playback to a browser or a media player. Its engine is about 2,000 lines of C: FFmpeg decodes, and everything around it is written for streaming music.
 
-- **Plays early, then reads ahead.** Sound starts while the song is still arriving. After that it keeps up to 2 MB ready, about a minute at Premium's 256 kbps.
+- **Plays early, then reads ahead.** Sound starts while the song is still arriving. After that it keeps up to 2 MB ready.
 - **Looks up the next song early**, so its address is ready when this one ends.
 - **Survives a bad network.** A lost connection resumes at the exact byte with growing pauses between tries, while the music already loaded keeps playing.
 - **Survives a lost speaker.** If the sound output fails, it opens the output again and replays from the last moment you heard.
@@ -51,32 +57,34 @@ It plays straight to AudioToolbox on the Mac and PulseAudio or PipeWire on Linux
 
 ## Install
 
-**Mac** (Apple Silicon, macOS 15 or later): download `Bloodym.dmg` from the [latest release](https://github.com/gusquadri/bloodym/releases/latest), open it and drag Bloodym to Applications.
+**Mac** (Apple Silicon, macOS 15 or later): download `Bloodflow.dmg` from the [latest release](https://github.com/DailyXplorer/bloodflow/releases/latest), open it and drag Bloodflow to Applications.
 
-The Mac app updates itself. It asks GitHub for a newer version when it opens and every hour after that, and a button above your account downloads it and restarts the app when you say so. It installs only versions signed by the same developer. The request says nothing about you or your music.
+These builds are not signed with an Apple developer certificate, so macOS stops the first start. Open **System Settings → Privacy & Security**, scroll down and choose **Open Anyway**. You need to do this once per version.
 
-**Linux** (Ubuntu 24.04 or later, Debian 13 or later): download the file for your processor from the [latest release](https://github.com/gusquadri/bloodym/releases/latest), `Bloodym-amd64.deb` for Intel and AMD with AVX2 or `Bloodym-arm64.deb` for Armv8.2 with dot product, such as a Raspberry Pi 5. Then install it:
+**Linux** (Ubuntu 24.04 or later, Debian 13 or later): download the file for your processor from the [latest release](https://github.com/DailyXplorer/bloodflow/releases/latest), `Bloodflow-amd64.deb` for Intel and AMD with AVX2 or `Bloodflow-arm64.deb` for Armv8.2 with dot product, such as a Raspberry Pi 5. Then install it:
 
 ```sh
-sudo apt install ./Bloodym-*.deb
+sudo apt install ./Bloodflow-*.deb
 ```
 
-Bloodym is then in your applications menu, and `bloodym` starts the terminal version. The app asks GitHub for a newer version when it opens and every hour after that, and a button above your account opens the download page. Install the newer file the same way, then reopen Bloodym. On other systems, build it from source as described below.
+Bloodflow is then in your applications menu, and `bloodflow` starts the terminal version. On other systems, build it from source as described below.
+
+The app asks GitHub for a newer version when it opens and every hour after that, and a button above your account opens the download page. The request says nothing about you or your music. It finds nothing while this repository is private.
 
 ## Build from source
 
-Bloodym is written in [Blood](https://blood-lang.org) `0.0.25`.
+Bloodflow is written in [Blood](https://blood-lang.org) `0.0.25`.
 
 ### Mac
 
 Install Blood, the Xcode Command Line Tools and FFmpeg (`brew install ffmpeg`), then:
 
 ```sh
-blood build gui.main --opt 3 -o out/bloodym-gui && ./out/bloodym-gui
-blood build bloodym.main --opt 3 -o out/bloodym && ./out/bloodym
+blood build gui.main --opt 3 -o out/bloodflow-gui && ./out/bloodflow-gui
+blood build bloodflow.main --opt 3 -o out/bloodflow && ./out/bloodflow
 ```
 
-The first line is the desktop app, the second the terminal one. Signing in needs the packaged app: `scripts/package-macos` builds it as `out/Bloodym.dmg`.
+The first line is the desktop app, the second the terminal one. Signing in needs the packaged app: `scripts/package-macos` builds it as `out/Bloodflow.dmg`.
 
 ### Linux
 
@@ -84,27 +92,25 @@ The dev container has everything needed:
 
 ```sh
 devcontainer up --workspace-folder .
-devcontainer exec --workspace-folder . blood build gui.main --opt 3 -o out/bloodym-gui
-devcontainer exec --workspace-folder . ./out/bloodym-gui
+devcontainer exec --workspace-folder . blood build gui.main --opt 3 -o out/bloodflow-gui
+devcontainer exec --workspace-folder . ./out/bloodflow-gui
 ```
 
-Use `bloodym.main` and `out/bloodym` for the terminal version.
+Use `bloodflow.main` and `out/bloodflow` for the terminal version.
 
-Signing in needs `bloodym-signin` next to the desktop app, and a desktop session with a keyring, so run the app outside the container. Premium's 256 kbps streams need `bloodym-unlock` next to it too:
+Signing in needs `bloodflow-signin` next to the desktop app, and a desktop session with a keyring, so run the app outside the container:
 
 ```sh
 sudo apt install python3-gi gir1.2-gtk-3.0 gir1.2-webkit2-4.1 gir1.2-secret-1
-install -m 755 linux/bloodym-signin linux/bloodym-unlock out/
-./out/bloodym-gui
+install -m 755 linux/bloodflow-signin out/
+./out/bloodflow-gui
 ```
 
-The package names are for Ubuntu and Debian. The session is kept in your keyring. Without `bloodym-signin` the app opens as a guest.
-
-If [yt-dlp](https://github.com/yt-dlp/yt-dlp) is installed, Bloodym falls back to it for songs it cannot open itself.
+The package names are for Ubuntu and Debian. The session is kept in your keyring. Without `bloodflow-signin` the app opens as a guest.
 
 ### Try it offline
 
-`--demo fixtures` opens either interface with sample data. `./out/bloodym --search "clair de lune"` prints search results and exits.
+`--demo fixtures` opens either interface with sample data. `./out/bloodflow --search "clair de lune"` prints search results and exits.
 
 ## Keys
 
@@ -115,6 +121,8 @@ In the desktop app, `⌘` on a Mac is `Ctrl` on Linux:
 | `⌘K` / `⌘L` | Command palette / search |
 | `⌘1` / `⌘2` | Home / Liked Songs |
 | `⌘[` / `⌘]` | Back / forward |
+| `⌘←` / `⌘→` | Previous / next track |
+| `⌘↑` / `⌘↓` | Volume ±5% |
 | `I` | Now Playing page |
 | `Q` / `L` | Queue / lyrics drawer |
 
@@ -123,7 +131,7 @@ In the desktop app, `⌘` on a Mac is `Ctrl` on Linux:
 | Key | Action |
 | --- | --- |
 | `Ctrl+K` | Command palette |
-| `/` | Search YouTube Music |
+| `/` | Search Deezer |
 | `j` / `k` or `↑` / `↓` | Move selection |
 | `Enter` | Play the selected track, or open the selected playlist, album or artist |
 | `Esc` | Close the search box or palette, or go back to Home |
@@ -148,15 +156,20 @@ scripts/quality
 blood test
 ```
 
-`scripts/test-macos` tests the Mac helpers, `scripts/perf` measures speed, and `scripts/live-check` searches YouTube Music and plays a few seconds of a real song without sound. `./out/bloodym-gui --shot out/shots` saves pictures of the main screens.
+`scripts/test-macos` tests the Mac helpers, `scripts/perf` measures speed, and `scripts/live-check` searches Deezer and plays a preview of a real song without sound. `./out/bloodflow-gui --shot out/shots` saves pictures of the main screens.
 
 - [Architecture](docs/architecture.md): how the packages fit together
-- [Releasing](docs/releasing.md): how a signed Mac release is made
+- [Releasing](docs/releasing.md): how a release is made
+
+## Thanks
+
+- [Bloodym](https://github.com/gusquadri/bloodym) by Gustavo Quadri, the YouTube Music player Bloodflow started from. The interface, the core and most of the audio engine are Bloodym's work.
+- [OpenDeezer](https://github.com/Cycl0o0/OpenDeezer), an open-source Deezer app that showed how Deezer's private interfaces behave. Bloodflow contains none of its code.
 
 ## License
 
-[MIT](LICENSE). Parts by others are listed in [THIRD-PARTY.md](THIRD-PARTY.md). To report a security problem, see [SECURITY.md](SECURITY.md).
+[MIT](LICENSE), like Bloodym. Parts by others are listed in [THIRD-PARTY.md](THIRD-PARTY.md). To report a security problem, see [SECURITY.md](SECURITY.md).
 
-## Not affiliated with YouTube
+## Not affiliated with Deezer
 
-Bloodym is an independent project. It is not made, endorsed or supported by YouTube or Google, and YouTube Music is a trademark of Google LLC. It uses YouTube's private interfaces, which can change or stop working at any time.
+Bloodflow is an independent project. It is not made, endorsed or supported by Deezer, and Deezer is a trademark of Deezer S.A. It uses Deezer's private interfaces, which can change or stop working at any time. Playing through an unofficial app is likely against Deezer's terms of use, and Deezer may limit or close an account that does. Use it at your own risk, with your own account.

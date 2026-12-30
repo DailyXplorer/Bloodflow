@@ -18,7 +18,7 @@ priv fn tick_of(mut s: State, take: u64, status: PlayStatus, pos_ms: u64) {
 priv fn prepared(s: State) -> u64 { if s.ahead is .Some(a) { a.take } else { 0 } }
 
 priv fn prepare_of(s: State, id: str) -> Order {
-    .Prepare { take: prepared(s), url: "https://example.invalid/$id", user_agent: "" }
+    .Prepare { take: prepared(s), url: "https://example.invalid/$id", seal: "" }
 }
 
 test "peek names the song that a natural end moves to" {
@@ -44,7 +44,7 @@ test "the next song is prepared once near the end and followed without loading i
     tick_of(mut s, next, .Playing, 0)
     assert s.play.track == .Some(1u32) && s.queue.cursor == 1 && s.play.take == next
     assert s.play.pos_ms == 0 && s.play.status == .Playing && s.orders.is_empty()
-    assert s.asks.contains(.FetchNext { video_id: "b" })
+    assert s.asks.contains(.FetchNext { song_id: "b" })
     tick_of(mut s, old, .Ended, 200_000)
     tick_of(mut s, next, .Playing, 1_000)
     assert s.queue.cursor == 1 && s.play.pos_ms == 1_000 && s.orders.is_empty()
@@ -111,7 +111,7 @@ test "a next song without a fresh link ends the ordinary way" {
     tick_of(mut s, s.play.take, .Playing, 185_000)
     assert s.orders == [Order.Unprepare]
     tick_of(mut s, s.play.take, .Ended, 200_000)
-    assert s.queue.cursor == 1 && s.asks.contains(.ResolveAndPlay { track_idx: 1, video_id: "b" })
+    assert s.queue.cursor == 1 && s.asks.contains(.ResolveAndPlay { track_idx: 1, song_id: "b" })
 }
 
 test "a prepared song that fails right after the handoff is the one that reports it" {

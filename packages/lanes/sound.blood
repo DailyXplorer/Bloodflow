@@ -13,10 +13,10 @@ priv fn status_of(st: audio.EngineState) -> core.PlayStatus {
 
 priv fn obey(p: audio.Player, order: core.Order, track: u64) needs { audio.Native } {
     match order {
-        .PlayUrl { url, user_agent, .. } => { let _ = p.load(url, user_agent) }
+        .PlayUrl { url, seal, .. } => { let _ = p.load(url, seal) }
         .SetPaused(on) => p.set_paused(on)
         .Stop => p.stop()
-        .Prepare { take, url, user_agent } => p.prepare(take, url, user_agent)
+        .Prepare { take, url, seal } => p.prepare(take, url, seal)
         .Unprepare => p.prepare(0, "", "")
         .SeekMs(ms) => p.seek_ms(track, ms)
         .SetVolume { volume, muted } => p.set_volume(volume, muted)

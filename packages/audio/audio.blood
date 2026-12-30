@@ -7,21 +7,21 @@ pub struct Handle {
 }
 
 pub shareable extern service Native {
-    fn create(null_output: i32) -> Option<Handle> = "bym_create"
-    fn destroy(h: Handle) = "bym_destroy"
-    fn load(h: Handle, url: std.ffi.CStr, ua: std.ffi.CStr) -> i32 = "bym_load"
-    fn set_paused(h: Handle, paused: i32) = "bym_set_paused"
-    fn stop(h: Handle) = "bym_stop"
-    fn prepare(h: Handle, track: u64, url: std.ffi.CStr, ua: std.ffi.CStr) = "bym_prepare"
-    fn seek_ms(h: Handle, track: u64, target_ms: i64) = "bym_seek_ms"
-    fn set_volume(h: Handle, volume_pct: i32, muted: i32) = "bym_set_volume"
-    fn snapshot(h: Handle, @ptr mut out: [i64]) = "bym_snapshot"
-    fn state_seq(h: Handle) -> u64 = "bym_state_seq"
-    fn wait_change(h: Handle, seen_seq: u64) -> u64 = "bym_wait_change"
-    fn unwatch(h: Handle) = "bym_unwatch"
-    fn wait_done(h: Handle) -> i32 = "bym_wait_done"
-    fn last_error(h: Handle, @ptr mut buf: [u8], cap: i32) -> i32 = "bym_last_error"
-    fn rss_kb() -> u64 = "bym_rss_kb"
+    fn create(null_output: i32) -> Option<Handle> = "bfl_create"
+    fn destroy(h: Handle) = "bfl_destroy"
+    fn load(h: Handle, url: std.ffi.CStr, seal: std.ffi.CStr) -> i32 = "bfl_load"
+    fn set_paused(h: Handle, paused: i32) = "bfl_set_paused"
+    fn stop(h: Handle) = "bfl_stop"
+    fn prepare(h: Handle, track: u64, url: std.ffi.CStr, seal: std.ffi.CStr) = "bfl_prepare"
+    fn seek_ms(h: Handle, track: u64, target_ms: i64) = "bfl_seek_ms"
+    fn set_volume(h: Handle, volume_pct: i32, muted: i32) = "bfl_set_volume"
+    fn snapshot(h: Handle, @ptr mut out: [i64]) = "bfl_snapshot"
+    fn state_seq(h: Handle) -> u64 = "bfl_state_seq"
+    fn wait_change(h: Handle, seen_seq: u64) -> u64 = "bfl_wait_change"
+    fn unwatch(h: Handle) = "bfl_unwatch"
+    fn wait_done(h: Handle) -> i32 = "bfl_wait_done"
+    fn last_error(h: Handle, @ptr mut buf: [u8], cap: i32) -> i32 = "bfl_last_error"
+    fn rss_kb() -> u64 = "bfl_rss_kb"
 }
 
 @derive(Copy, Eq, Show)
@@ -97,10 +97,10 @@ pub fn Player.close(move p: Player) needs { Native } {
     Native.destroy(handle)
 }
 
-pub fn Player.load(p: Player, url: str, ua: str) -> bool needs { Native } {
+pub fn Player.load(p: Player, url: str, seal: str) -> bool needs { Native } {
     provide { std.mem.Arena } {
         let cu = (try std.ffi.CStr.from_str(url)).ok() ?? return false
-        let ca = (try std.ffi.CStr.from_str(ua)).ok() ?? return false
+        let ca = (try std.ffi.CStr.from_str(seal)).ok() ?? return false
         Native.load(p.handle, cu, ca) == 0
     }
 }
@@ -113,10 +113,10 @@ pub fn Player.stop(p: Player) needs { Native } {
     Native.stop(p.handle)
 }
 
-pub fn Player.prepare(p: Player, track: u64, url: str, ua: str) needs { Native } {
+pub fn Player.prepare(p: Player, track: u64, url: str, seal: str) needs { Native } {
     provide { std.mem.Arena } {
         let cu = (try std.ffi.CStr.from_str(url)).ok() ?? return
-        let ca = (try std.ffi.CStr.from_str(ua)).ok() ?? return
+        let ca = (try std.ffi.CStr.from_str(seal)).ok() ?? return
         Native.prepare(p.handle, track, cu, ca)
     }
 }

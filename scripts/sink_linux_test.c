@@ -31,7 +31,7 @@ void pa_threaded_mainloop_signal(pa_threaded_mainloop *m, int wait) { (void)m; (
 void pa_threaded_mainloop_wait(pa_threaded_mainloop *m) {
     (void)m;
     fake.ticks++;
-    fake.now += BYM_TICK_US;
+    fake.now += BFL_TICK_US;
 }
 
 pa_context *pa_context_new(pa_mainloop_api *a, const char *name) { (void)a; (void)name; return TOKEN(pa_context); }
@@ -104,10 +104,10 @@ void pa_operation_unref(pa_operation *o) { (void)o; }
 
 static int stop_now(void *opaque) { (void)opaque; return fake.stopping; }
 
-static BymSink *fresh_sink(size_t room) {
+static BflSink *fresh_sink(size_t room) {
     memset(&fake, 0, sizeof(fake));
     fake.room = room;
-    BymSink *s = bym_sink_open(48000, (BymStop){ stop_now, NULL }, NULL, 0);
+    BflSink *s = bfl_sink_open(48000, (BflStop){ stop_now, NULL }, NULL, 0);
     assert(s);
     return s;
 }
@@ -115,42 +115,42 @@ static BymSink *fresh_sink(size_t room) {
 static const float pcm[960];
 
 static void pause_corks_and_flush_releases(void) {
-    BymSink *s = fresh_sink(8192);
-    bym_sink_hold(s, 1);
+    BflSink *s = fresh_sink(8192);
+    bfl_sink_hold(s, 1);
     assert(fake.corked);
-    bym_sink_hold(s, 0);
+    bfl_sink_hold(s, 0);
     assert(!fake.corked);
-    bym_sink_hold(s, 1);
-    bym_sink_flush(s);
+    bfl_sink_hold(s, 1);
+    bfl_sink_flush(s);
     assert(!fake.corked);
-    bym_sink_close(s);
+    bfl_sink_close(s);
 }
 
 static void a_silent_server_ends_write_and_drain(void) {
-    BymSink *s = fresh_sink(1924);
+    BflSink *s = fresh_sink(1924);
     char err[64];
-    assert(bym_sink_write(s, pcm, 480, err, 64) < 0);
+    assert(bfl_sink_write(s, pcm, 480, err, 64) < 0);
     assert(fake.written == 1920 && strcmp(err, "audio output stalled") == 0);
-    assert(bym_sink_latency_ms(s) == 5);
-    bym_sink_drain(s);
-    bym_sink_close(s);
+    assert(bfl_sink_latency_ms(s) == 5);
+    bfl_sink_drain(s);
+    bfl_sink_close(s);
 }
 
 static void stop_and_dead_streams_do_not_wait(void) {
-    BymSink *s = fresh_sink(0);
+    BflSink *s = fresh_sink(0);
     fake.stopping = 1;
-    assert(bym_sink_write(s, pcm, 480, NULL, 0) < 0);
+    assert(bfl_sink_write(s, pcm, 480, NULL, 0) < 0);
     fake.stopping = 0;
     fake.stream_dead = 1;
-    assert(bym_sink_write(s, pcm, 480, NULL, 0) < 0);
+    assert(bfl_sink_write(s, pcm, 480, NULL, 0) < 0);
     assert(fake.ticks == 0);
-    bym_sink_close(s);
+    bfl_sink_close(s);
 }
 
 static void an_unanswered_connection_gives_up(void) {
     memset(&fake, 0, sizeof(fake));
     fake.server_silent = 1;
-    assert(!bym_sink_open(48000, (BymStop){ stop_now, NULL }, NULL, 0));
+    assert(!bfl_sink_open(48000, (BflStop){ stop_now, NULL }, NULL, 0));
 }
 
 int main(void) {

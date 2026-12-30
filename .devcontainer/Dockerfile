@@ -35,7 +35,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     python3 \
     python3-pip \
     python3-gi \
-    gir1.2-javascriptcoregtk-4.1 \
+    gir1.2-gtk-3.0 \
+    gir1.2-webkit2-4.1 \
+    gir1.2-secret-1 \
     time \
     xz-utils \
     && ln -sf /usr/bin/clang-19 /usr/local/bin/clang \

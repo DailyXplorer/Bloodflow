@@ -45,10 +45,7 @@ pub fn cover_key(url: str) -> str {
 }
 
 pub fn sized_url(url: str, side: u32) -> str {
-    if url.contains("googleusercontent.com") || url.contains("ggpht.com") { return "$url=w$side-h$side-l90-rj" }
-    if !url.contains("i.ytimg.com/vi/") || side > 110 { return url.clone() }
-    let id = url.split("/vi/")[1].split("/")[0]
-    "https://i.ytimg.com/vi/$id/mqdefault.jpg"
+    if url.contains(PICTURES) { "$url/${side}x$side-000000-80-0-0.jpg" } else { url.clone() }
 }
 
 priv fn fetch_picture(url: str) -> Vec<u8> needs { http.Client } fails { NoPicture } {
@@ -236,7 +233,6 @@ priv fn small_faces(msg: core.Msg) -> Vec<str> {
 priv fn faces_ahead(msg: core.Msg) -> Vec<(Grade, str)> {
     match msg {
         .HomeLoaded { shelves, .. } => feed_faces(shelves)
-        .HomeMore { shelves, .. } => feed_faces(shelves)
         .SearchFound { shelves, .. } => feed_faces(shelves)
         other => [(Grade.Small, url.clone()) for url in small_faces(other)]
     }

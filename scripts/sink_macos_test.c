@@ -18,7 +18,7 @@ static int no_wait(pthread_cond_t *cv, pthread_mutex_t *mu, const struct timespe
 #include <assert.h>
 
 struct FakeQueue {
-    AudioQueueBuffer bufs[BYM_AQ_BUFS];
+    AudioQueueBuffer bufs[BFL_AQ_BUFS];
     int allocated, queued, starts, refuse_enqueue, refuse_start;
     double played;
 };
@@ -95,81 +95,81 @@ OSStatus AudioQueueGetCurrentTime(AudioQueueRef q, void *line, AudioTimeStamp *o
 
 static int stop_now(void *opaque) { return *(int *)opaque; }
 
-static BymSink *fresh_sink(void) {
+static BflSink *fresh_sink(void) {
     memset(&fake, 0, sizeof(fake));
     waits = 0;
     stopping = 0;
-    BymSink *s = bym_sink_open(48000, (BymStop){ stop_now, &stopping }, NULL, 0);
+    BflSink *s = bfl_sink_open(48000, (BflStop){ stop_now, &stopping }, NULL, 0);
     assert(s);
     return s;
 }
 
-static int write_frames(BymSink *s, int32_t frames, char *err) {
+static int write_frames(BflSink *s, int32_t frames, char *err) {
     static float pcm[2048 * 2];
-    return bym_sink_write(s, pcm, frames, err, 64);
+    return bfl_sink_write(s, pcm, frames, err, 64);
 }
 
-static void fill(BymSink *s) {
-    for (int i = 0; i < BYM_AQ_BUFS; i++) assert(write_frames(s, 480, NULL) == 0);
+static void fill(BflSink *s) {
+    for (int i = 0; i < BFL_AQ_BUFS; i++) assert(write_frames(s, 480, NULL) == 0);
 }
 
 static void refused_buffers_stay_usable(void) {
-    BymSink *s = fresh_sink();
+    BflSink *s = fresh_sink();
     char err[64];
     fake.refuse_enqueue = 1;
-    for (int i = 0; i < BYM_AQ_BUFS * 2; i++) assert(write_frames(s, 480, err) < 0);
+    for (int i = 0; i < BFL_AQ_BUFS * 2; i++) assert(write_frames(s, 480, err) < 0);
     assert(strcmp(err, "AudioQueue error -50") == 0);
     fake.refuse_enqueue = 0;
     fill(s);
-    assert(waits == 0 && fake.queued == BYM_AQ_BUFS);
-    bym_sink_close(s);
+    assert(waits == 0 && fake.queued == BFL_AQ_BUFS);
+    bfl_sink_close(s);
 }
 
 static void missing_callbacks_end_the_write(void) {
-    BymSink *s = fresh_sink();
+    BflSink *s = fresh_sink();
     char err[64];
     fill(s);
     assert(write_frames(s, 480, err) < 0);
     assert(fake.starts == 2 && strcmp(err, "audio output stalled") == 0);
-    bym_sink_close(s);
+    bfl_sink_close(s);
 }
 
 static void stop_ends_a_blocked_write(void) {
-    BymSink *s = fresh_sink();
+    BflSink *s = fresh_sink();
     fill(s);
     stopping = 1;
     assert(write_frames(s, 480, NULL) < 0);
     assert(waits == 0);
-    bym_sink_close(s);
+    bfl_sink_close(s);
 }
 
 static void a_queue_that_cannot_start_is_reported(void) {
-    BymSink *s = fresh_sink();
+    BflSink *s = fresh_sink();
     fake.refuse_start = 1;
     assert(write_frames(s, 480, NULL) < 0);
-    bym_sink_close(s);
+    bfl_sink_close(s);
 }
 
 static void latency_counts_queue_and_device(void) {
-    BymSink *s = fresh_sink();
+    BflSink *s = fresh_sink();
     fill(s);
     fake.played = 480;
-    assert(bym_sink_latency_ms(s) == 70 + 20);
-    bym_sink_close(s);
+    assert(bfl_sink_latency_ms(s) == 70 + 20);
+    bfl_sink_close(s);
 }
 
 static void hold_pauses_and_resumes_queue_immediately(void) {
-    BymSink *s = fresh_sink();
+    BflSink *s = fresh_sink();
     pauses = 0;
     fill(s);
     int before = fake.starts;
-    bym_sink_hold(s, 1);
+    bfl_sink_hold(s, 1);
     assert(pauses == 1);
-    bym_sink_hold(s, 1);
+    bfl_sink_hold(s, 1);
     assert(pauses == 1);
-    bym_sink_hold(s, 0);
+    bfl_sink_hold(s, 0);
     assert(fake.starts == before + 1);
-    bym_sink_close(s);
+    bfl_sink_close(s);
 }
 
 int main(void) {

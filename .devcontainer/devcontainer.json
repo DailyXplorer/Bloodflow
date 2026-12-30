@@ -1,5 +1,5 @@
 {
-  "name": "bloodym-dev",
+  "name": "bloodflow-dev",
   "build": {
     "dockerfile": "Dockerfile"
   },

@@ -60,24 +60,24 @@ typedef MPRemoteCommandHandlerStatus (^Handler)(id);
 #include <assert.h>
 
 static int wake[2];
-static const uint32_t ALL = BYM_CAN_PLAY | BYM_CAN_NEXT | BYM_CAN_PREV | BYM_CAN_SEEK;
+static const uint32_t ALL = BFL_CAN_PLAY | BFL_CAN_NEXT | BFL_CAN_PREV | BFL_CAN_SEEK;
 
 static void open_desk(void) {
     assert(pipe(wake) == 0);
     fcntl(wake[0], F_SETFL, O_NONBLOCK);
     fcntl(wake[1], F_SETFL, O_NONBLOCK);
-    assert(bym_now_open(wake[1]) == 1);
+    assert(bfl_now_open(wake[1]) == 1);
 }
 
 static void close_desk(void) {
-    bym_now_close();
+    bfl_now_close();
     close(wake[0]);
     close(wake[1]);
 }
 
 static void show(uint32_t state, uint64_t pos_ms, uint32_t allows) {
-    BymNowFacts facts = { pos_ms, 200000, state, allows };
-    bym_now_show((const uint8_t *)"Café", 5, (const uint8_t *)"Band", 4, (const uint8_t *)"LP", 2, &facts);
+    BflNowFacts facts = { pos_ms, 200000, state, allows };
+    bfl_now_show((const uint8_t *)"Café", 5, (const uint8_t *)"Band", 4, (const uint8_t *)"LP", 2, &facts);
 }
 
 static MPRemoteCommandHandlerStatus fire(FakeCommand *command, NSTimeInterval at) {
@@ -90,13 +90,13 @@ static id info(NSString *key) { return FakeCenter.defaultCenter.nowPlayingInfo[k
 
 static void facts_reach_the_center(void) {
     open_desk();
-    show(BYM_NOW_PLAYING, 12500, ALL);
+    show(BFL_NOW_PLAYING, 12500, ALL);
     assert([info(MPMediaItemPropertyTitle) isEqual:@"Café"] && [info(MPMediaItemPropertyArtist) isEqual:@"Band"]);
     assert([info(MPMediaItemPropertyPlaybackDuration) isEqual:@200] && [info(MPNowPlayingInfoPropertyElapsedPlaybackTime) isEqual:@12.5]);
     assert([info(MPNowPlayingInfoPropertyPlaybackRate) isEqual:@1] && FakeCenter.defaultCenter.playbackState == MPNowPlayingPlaybackStatePlaying);
-    show(BYM_NOW_WAITING, 0, ALL);
+    show(BFL_NOW_WAITING, 0, ALL);
     assert([info(MPNowPlayingInfoPropertyPlaybackRate) isEqual:@0] && FakeCenter.defaultCenter.playbackState == MPNowPlayingPlaybackStatePlaying);
-    show(BYM_NOW_PAUSED, 0, ALL);
+    show(BFL_NOW_PAUSED, 0, ALL);
     assert([info(MPNowPlayingInfoPropertyPlaybackRate) isEqual:@0] && FakeCenter.defaultCenter.playbackState == MPNowPlayingPlaybackStatePaused);
     close_desk();
 }
@@ -104,21 +104,21 @@ static void facts_reach_the_center(void) {
 static void artwork_keeps_its_pixels_and_goes_with_the_song(void) {
     open_desk();
     uint8_t red[16] = { 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255 };
-    bym_now_art(red, sizeof(red), 2);
+    bfl_now_art(red, sizeof(red), 2);
     memset(red, 0, sizeof(red));
-    show(BYM_NOW_PLAYING, 0, ALL);
+    show(BFL_NOW_PLAYING, 0, ALL);
     NSImage *image = [info(MPMediaItemPropertyArtwork) imageWithSize:NSMakeSize(2, 2)];
     NSColor *color = [[[NSBitmapImageRep alloc] initWithData:image.TIFFRepresentation] colorAtX:0 y:0];
     assert(color.redComponent > 0.9 && color.greenComponent < 0.1 && color.alphaComponent > 0.9);
-    bym_now_art(red, 3, 2);
-    show(BYM_NOW_PLAYING, 0, ALL);
+    bfl_now_art(red, 3, 2);
+    show(BFL_NOW_PLAYING, 0, ALL);
     assert(!info(MPMediaItemPropertyArtwork));
     close_desk();
 }
 
 static void commands_queue_off_the_main_thread_and_ring(void) {
     open_desk();
-    show(BYM_NOW_PLAYING, 0, ALL);
+    show(BFL_NOW_PLAYING, 0, ALL);
     FakeCommands *c = FakeCommands.sharedCommandCenter;
     NSArray<FakeCommand *> *all = @[ c.playCommand, c.pauseCommand, c.togglePlayPauseCommand, c.nextTrackCommand, c.previousTrackCommand, c.changePlaybackPositionCommand ];
     dispatch_group_t fired = dispatch_group_create();
@@ -129,32 +129,32 @@ static void commands_queue_off_the_main_thread_and_ring(void) {
     dispatch_group_wait(fired, DISPATCH_TIME_FOREVER);
     char rung[8];
     assert(read(wake[0], rung, sizeof(rung)) == 6);
-    BymNowOrder order;
-    for (uint32_t kind = BYM_ORDER_PLAY; kind <= BYM_ORDER_SEEK; kind++) assert(bym_now_take(&order) && order.kind == kind);
-    assert(order.pos_ms == 61250 && !bym_now_take(&order));
+    BflNowOrder order;
+    for (uint32_t kind = BFL_ORDER_PLAY; kind <= BFL_ORDER_SEEK; kind++) assert(bfl_now_take(&order) && order.kind == kind);
+    assert(order.pos_ms == 61250 && !bfl_now_take(&order));
     close_desk();
 }
 
 static void what_cannot_be_done_is_refused(void) {
     open_desk();
-    show(BYM_NOW_WAITING, 0, BYM_CAN_SEEK);
+    show(BFL_NOW_WAITING, 0, BFL_CAN_SEEK);
     FakeCommands *c = FakeCommands.sharedCommandCenter;
     assert(!c.nextTrackCommand.enabled && !c.previousTrackCommand.enabled && c.changePlaybackPositionCommand.enabled);
     assert(fire(c.nextTrackCommand, 0) == MPRemoteCommandHandlerStatusCommandFailed);
     assert(fire(c.playCommand, 0) == MPRemoteCommandHandlerStatusCommandFailed);
     for (NSNumber *at in @[ @(NAN), @(INFINITY), @(-1) ])
         assert(fire(c.changePlaybackPositionCommand, at.doubleValue) == MPRemoteCommandHandlerStatusCommandFailed);
-    BymNowOrder order;
-    assert(!bym_now_take(&order));
+    BflNowOrder order;
+    assert(!bfl_now_take(&order));
     close_desk();
 }
 
 static void stop_and_close_leave_nothing_behind(void) {
     open_desk();
-    show(BYM_NOW_PLAYING, 0, ALL);
-    show(BYM_NOW_STOPPED, 0, BYM_CAN_PLAY);
+    show(BFL_NOW_PLAYING, 0, ALL);
+    show(BFL_NOW_STOPPED, 0, BFL_CAN_PLAY);
     assert(!FakeCenter.defaultCenter.nowPlayingInfo && FakeCenter.defaultCenter.playbackState == MPNowPlayingPlaybackStateStopped);
-    show(BYM_NOW_PLAYING, 0, ALL);
+    show(BFL_NOW_PLAYING, 0, ALL);
     FakeCommand *play = FakeCommands.sharedCommandCenter.playCommand;
     Handler late = play.handlers[0];
     assert(play.handlers.count == 1);

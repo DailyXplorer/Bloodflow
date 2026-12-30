@@ -1,0 +1,125 @@
+namespace deezer
+
+priv const MEDIA_URL: str = "https://media.deezer.com/v1/get_url"
+priv const NO_RIGHTS: u64 = 2002
+priv const LINK_LIFE_S: u64 = 1200
+
+@derive(std.Json)
+priv struct Format { cipher: str = "BF_CBC_STRIPE", format: str }
+
+@derive(std.Json)
+priv struct MediaAsk { @std.Json(rename: "type") sort: str = "FULL", formats: Vec<Format> }
+
+@derive(std.Json)
+priv struct LinkAsk { license_token: str, media: Vec<MediaAsk>, track_tokens: Vec<str> }
+
+pub struct Offer {
+    pub id: str = ""
+    pub token: str = ""
+    pub fallback: str = ""
+    pub duration_ms: u64 = 0
+    pub sizes: Map<str, u64> = Map.new()
+}
+
+pub struct Link {
+    pub url: str = ""
+    pub format: str = ""
+    pub expires: u64 = 0
+}
+
+pub enum Answer {
+    Served(Link),
+    Denied { code: u64 },
+}
+
+priv const FORMATS: [str; 4] = ["FLAC", "MP3_320", "MP3_128", "MP3_MISC"]
+
+pub fn parse_offer(raw: [u8]) -> Option<Offer> {
+    let .Some(at) = results(raw) else { return .None }
+    let id = read_id(at, "SNG_ID")
+    if id.is_empty() { return .None }
+    let sizes: Map<str, u64> = Map.new()
+    for f in FORMATS { sizes.insert(f.clone(), read_count(at, "FILESIZE_$f")) }
+    let fallback = if opt_obj(at, "FALLBACK") is .Some(other) { read_id(other, "SNG_ID") } else { "" }
+    .Some(Offer { id, token: read_str(at, "TRACK_TOKEN"), fallback, duration_ms: read_count(at, "DURATION") * 1000, sizes })
+}
+
+priv fn first_error(at: std.json.Cursor) -> u64 {
+    let .Some(list) = opt_list(at, "errors") else { return 0 }
+    let .Some(e) = (try list.next_elem()).ok() ?? .None else { return 0 }
+    read_count(e, "code")
+}
+
+priv fn first_of(at: std.json.Cursor, key: str) -> Option<std.json.Cursor> {
+    let .Some(list) = opt_list(at, key) else { return .None }
+    (try list.index(0)).ok()
+}
+
+pub fn parse_link(raw: [u8]) -> Answer {
+    let .Some(root) = document(raw) else { return .Denied { code: 0 } }
+    let .Some(song) = first_of(root, "data") else { return .Denied { code: first_error(root) } }
+    let .Some(media) = first_of(song, "media") else { return .Denied { code: first_error(song) } }
+    let .Some(source) = first_of(media, "sources") else { return .Denied { code: 0 } }
+    let url = read_str(source, "url")
+    if url.is_empty() { return .Denied { code: 0 } }
+    .Served(Link { url, format: read_str(media, "format"), expires: read_count(media, "exp") })
+}
+
+priv fn stamped_end(url: str) -> u64 {
+    let parts = url.split("exp=")
+    if parts.len() < 2 { return 0 }
+    (try std.num.parse_u64(parts[1].split("~")[0].split("&")[0])).ok() ?? 0
+}
+
+fn link_life(url: str, expires: u64, now_s: u64) -> u64 {
+    let end = if expires > 0 { expires } else { stamped_end(url) }
+    if end > now_s { end - now_s } else { LINK_LIFE_S }
+}
+
+priv fn now_s() -> u64 needs { std.sys.Clock } { std.num.max(std.time.wall_ns(), 0).to_u64() / 1_000_000_000 }
+
+fn fetch_preview(song_id: str) -> core.StreamInfo needs { http.Client, std.sys.Clock } fails { Error } {
+    let raw = fetch_open(open_url("track/$song_id", "", 1))?
+    let .Some(root) = document(raw.view_of()) else { fail change_in("this song") }
+    let url = read_str(root, "preview")
+    if url.is_empty() { fail Error.Unplayable { detail: "no preview" } }
+    core.StreamInfo { mime: "audio/mpeg", bitrate: 128_000, duration_ms: 30_000, expires_at_s: link_life(url, 0, now_s()), url, preview: true }
+}
+
+priv fn Session.may_ask(s: Session, format: str) -> bool {
+    match format {
+        "FLAC" => s.lossless
+        "MP3_320" => s.high || s.lossless
+        _ => true
+    }
+}
+
+fn formats_for(s: Session) -> Vec<str> { [f.clone() for f in FORMATS if s.may_ask(f)] }
+
+fn Account.fetch_offer(mut a: Account, song_id: str) -> Offer needs { http.Client } fails { Error } {
+    let raw = a.call(Query { method: "song.getData", body: "{\"sng_id\":\"$song_id\"}" })?
+    if fault_in(raw.view_of()) is .Some(fault) { fail Error.Unplayable { detail: fault.note.clone() } }
+    let .Some(offer) = parse_offer(raw.view_of()) else { fail change_in("this song") }
+    offer
+}
+
+fn Account.fetch_link(a: Account, offer: Offer) -> Answer needs { http.Client } fails { Error } {
+    let ask = LinkAsk { license_token: a.session.license.clone(), media: [MediaAsk { formats: [Format { format: f.clone() } for f in formats_for(a.session)] }], track_tokens: [offer.token.clone()] }
+    let req = try { dress(http.ClientRequest.post(MEDIA_URL).with_json_body(std.json.encode(ask)))? } catch { _ => fail Error.Http { detail: "invalid header" } }
+    match try http.Client.execute(req) {
+        .Ok(resp) => if resp.status >= 500 { fail Error.Http { detail: "status ${resp.status}" } } else { parse_link(resp.body.view_of()) }
+        .Err(e) => fail fault_of(e)
+    }
+}
+
+fn Offer.stream(o: Offer, link: Link, player: str) -> core.StreamInfo needs { std.sys.Clock } {
+    let size = o.sizes.lookup(link.format) ?? 0
+    core.StreamInfo {
+        url: link.url.clone()
+        seal: "${song_key(o.id, player)}.$size"
+        mime: if link.format == "FLAC" { "audio/flac" } else { "audio/mpeg" }
+        bitrate: if o.duration_ms > 0 { size * 8000 / o.duration_ms } else { 0 }
+        duration_ms: o.duration_ms
+        expires_at_s: link_life(link.url, link.expires, now_s())
+    }
+}

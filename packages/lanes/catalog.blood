@@ -1,6 +1,6 @@
 namespace lanes
 
-priv fn told(hits: Result<Vec<core.Card>, innertube.Error>, mut faults: Vec<innertube.Error>) -> Vec<core.Card> {
+priv fn told(hits: Result<Vec<core.Card>, deezer.Error>, mut faults: Vec<deezer.Error>) -> Vec<core.Card> {
     match hits {
         .Ok(cards) => cards.clone()
         .Err(e) => {
@@ -10,21 +10,21 @@ priv fn told(hits: Result<Vec<core.Card>, innertube.Error>, mut faults: Vec<inne
     }
 }
 
-priv fn fault_words(faults: Vec<innertube.Error>) -> str {
+priv fn fault_words(faults: Vec<deezer.Error>) -> str {
     if faults.is_empty() { "" } else { faults[0].explain("Some artists, albums or playlists would not load") }
 }
 
 priv fn run_catalog(query: str) -> core.Msg needs { http.Client, std.tasks.Tasks } {
-    let faults: Vec<innertube.Error> = []
+    let faults: Vec<deezer.Error> = []
     let shelves: Vec<core.Feed> = []
     scope {
-        let artists = fork { try innertube.search_cards(query, .Artists) }
-        let albums = fork { try innertube.search_cards(query, .Albums) }
-        let playlists = fork { try innertube.search_cards(query, .Playlists) }
+        let artists = fork { try deezer.search_cards(query, .Artists) }
+        let albums = fork { try deezer.search_cards(query, .Albums) }
+        let playlists = fork { try deezer.search_cards(query, .Playlists) }
         let a = told(artists.join_ok(), mut faults)
         let b = told(albums.join_ok(), mut faults)
         let c = told(playlists.join_ok(), mut faults)
-        shelves = innertube.catalog_feeds(a, b, c)
+        shelves = deezer.catalog_feeds(a, b, c)
     }
     .SearchFound { query: query.clone(), shelves, fault: fault_words(faults) }
 }

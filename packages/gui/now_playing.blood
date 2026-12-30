@@ -24,11 +24,11 @@ pub struct NowOrder {
 }
 
 pub shareable extern service NowCenter {
-    fn open(wake_fd: i32) -> i32 = "bym_now_open"
-    fn close() = "bym_now_close"
-    fn show(title: [u8], artist: [u8], album: [u8], facts: NowFacts) = "bym_now_show"
-    fn art(rgba: [u8], side: u32) = "bym_now_art"
-    fn take(mut out: NowOrder) -> i32 = "bym_now_take"
+    fn open(wake_fd: i32) -> i32 = "bfl_now_open"
+    fn close() = "bfl_now_close"
+    fn show(title: [u8], artist: [u8], album: [u8], facts: NowFacts) = "bfl_now_show"
+    fn art(rgba: [u8], side: u32) = "bfl_now_art"
+    fn take(mut out: NowOrder) -> i32 = "bfl_now_take"
 }
 
 @derive(Copy, Eq, Show)

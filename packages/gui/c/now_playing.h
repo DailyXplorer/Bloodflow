@@ -1,31 +1,31 @@
-#ifndef BLOODYM_NOW_PLAYING_H
-#define BLOODYM_NOW_PLAYING_H
+#ifndef BLOODFLOW_NOW_PLAYING_H
+#define BLOODFLOW_NOW_PLAYING_H
 
 #include <stddef.h>
 #include <stdint.h>
 
-enum { BYM_NOW_STOPPED, BYM_NOW_WAITING, BYM_NOW_PLAYING, BYM_NOW_PAUSED };
-enum { BYM_CAN_PLAY = 1, BYM_CAN_NEXT = 2, BYM_CAN_PREV = 4, BYM_CAN_SEEK = 8 };
-enum { BYM_ORDER_NONE, BYM_ORDER_PLAY, BYM_ORDER_PAUSE, BYM_ORDER_TOGGLE, BYM_ORDER_NEXT, BYM_ORDER_PREV, BYM_ORDER_SEEK };
+enum { BFL_NOW_STOPPED, BFL_NOW_WAITING, BFL_NOW_PLAYING, BFL_NOW_PAUSED };
+enum { BFL_CAN_PLAY = 1, BFL_CAN_NEXT = 2, BFL_CAN_PREV = 4, BFL_CAN_SEEK = 8 };
+enum { BFL_ORDER_NONE, BFL_ORDER_PLAY, BFL_ORDER_PAUSE, BFL_ORDER_TOGGLE, BFL_ORDER_NEXT, BFL_ORDER_PREV, BFL_ORDER_SEEK };
 
 typedef struct {
     uint64_t pos_ms;
     uint64_t dur_ms;
     uint32_t state;
     uint32_t allows;
-} BymNowFacts;
+} BflNowFacts;
 
 typedef struct {
     uint64_t pos_ms;
     uint32_t kind;
     uint32_t spare;
-} BymNowOrder;
+} BflNowOrder;
 
-int32_t bym_now_open(int32_t wake_fd);
-void bym_now_close(void);
-void bym_now_show(const uint8_t *title, size_t title_len, const uint8_t *artist, size_t artist_len,
-                  const uint8_t *album, size_t album_len, const BymNowFacts *facts);
-void bym_now_art(const uint8_t *rgba, size_t len, uint32_t side);
-int32_t bym_now_take(BymNowOrder *out);
+int32_t bfl_now_open(int32_t wake_fd);
+void bfl_now_close(void);
+void bfl_now_show(const uint8_t *title, size_t title_len, const uint8_t *artist, size_t artist_len,
+                  const uint8_t *album, size_t album_len, const BflNowFacts *facts);
+void bfl_now_art(const uint8_t *rgba, size_t len, uint32_t side);
+int32_t bfl_now_take(BflNowOrder *out);
 
 #endif

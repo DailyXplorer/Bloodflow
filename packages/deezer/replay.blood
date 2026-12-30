@@ -1,0 +1,11 @@
+namespace deezer
+
+pub layer ByMethod: http.Client needs { http.Client } {
+    fn open(req: http.ClientRequest) -> http.OpenedResponse fails { http.ClientError } {
+        let sorted = req.clone()
+        let parts = req.url.split("/ajax/gw-light.php?method=")
+        if parts.len() == 2 { sorted.url = "https://www.example.invalid/${parts[1].split("&")[0]}" }
+        http.Client.open(sorted)?
+    }
+    ..
+}

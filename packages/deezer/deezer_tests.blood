@@ -1,0 +1,207 @@
+namespace deezer
+
+priv fn sample(name: str) -> Vec<u8> needs { std.sys.Fs } { (try std.sys.Fs.read("fixtures/$name.json")).ok() ?? [] }
+
+priv fn serve(method: str, name: str) needs { std.sys.Fs, http.ClientStubCtrl } {
+    http.ClientStubCtrl.on_post("/$method", 200, std.text.from_utf8_lossy(sample(name).view_of()))
+}
+
+priv fn say(method: str, body: str) needs { http.ClientStubCtrl } { http.ClientStubCtrl.on_post("/$method", 200, body) }
+
+priv fn asked(part: str) -> u64 needs { http.ClientStubCtrl } {
+    [r.url.clone() for r in http.ClientStubCtrl.requests() if r.url.contains(part)].len()
+}
+
+priv const GUEST: str = r#"{"error":[],"results":{"checkForm":"t1","USER":{"USER_ID":0,"BLOG_NAME":"","OPTIONS":{"license_token":"g","web_hq":false,"web_lossless":false}}}}"#
+priv const FREE: str = r#"{"error":[],"results":{"checkForm":"t1","USER":{"USER_ID":"5","BLOG_NAME":"Al","OPTIONS":{"license_token":"f","web_hq":false,"web_lossless":false,"mobile_hq":false}}}}"#
+priv const STALE: str = r#"{"error":{"VALID_TOKEN_REQUIRED":"Invalid CSRF token"},"results":{}}"#
+priv const MISSING: str = r#"{"error":{"DATA_ERROR":"No lyrics id"},"results":{}}"#
+
+test "songs found in the open catalogue are read whole" {
+    provide { std.sys.Host } {
+        let songs = parse_open_songs(sample("search").view_of()) ?? []
+        assert songs.len() == 6
+        assert songs[0].title == "Paper Lanterns" && songs[0].artist == "Velvet Harbor" && songs[0].album == "Low Tide"
+        assert songs[0].duration_ms == 430_000 && songs[0].cover_url.contains("dzcdn.net/images/cover/")
+        assert parse_open_songs(std.bytes.of_str(r#"{"rows":[]}"#).view_of()) is .None
+        assert (parse_open_songs(std.bytes.of_str(r#"{"data":[]}"#).view_of()) ?? [core.Track {}]).is_empty()
+    }
+}
+
+test "a song keeps its version, all its artists, and rows without a title are left out" {
+    provide { std.sys.Host } {
+        let page = parse_page(sample("next").view_of(), "", 0) ?? SongPage {}
+        assert page.tracks.len() == 7 && page.next.is_empty()
+        assert page.tracks[2].title == "Give Me Evenings (feat. Nadia Okoro)" && page.tracks[2].artist == "Pilot Light, Nadia Okoro"
+        let mixed = r#"{"error":[],"results":{"data":[{"SNG_ID":"1","SNG_TITLE":""},{"SNG_ID":2,"SNG_TITLE":"Kept","ART_NAME":"One"}],"total":2}}"#
+        assert (parse_page(std.bytes.of_str(mixed).view_of(), "", 0) ?? SongPage {}).tracks == [core.Track { id: "2", title: "Kept", artist: "One" }]
+        assert parse_page(std.bytes.of_str(r#"{"error":[],"results":{"data":[{"name":"x"}],"total":1}}"#).view_of(), "", 0) is .None
+        assert parse_page(std.bytes.of_str(r#"{"error":[],"results":{"list":[]}}"#).view_of(), "", 0) is .None
+    }
+}
+
+test "a list says where its next part begins until it is whole" {
+    provide { std.sys.Host } {
+        assert (parse_page(sample("likes").view_of(), LOVED, 0) ?? SongPage {}).next == "loved@3"
+        assert (parse_page(sample("likes_more").view_of(), LOVED, 3) ?? SongPage {}).next.is_empty()
+        assert start_in("loved@3") == 3 && start_in("loved") == 0
+    }
+}
+
+test "the home page keeps its shapes, and a guest is not offered what needs an account" {
+    provide { std.sys.Host } {
+        let raw = sample("home")
+        let own = parse_shelves(raw.view_of(), "700000", true) ?? []
+        assert [s.shape for s in own] == [core.Shape.Dial, core.Shape.Songs, core.Shape.Cards]
+        assert own[0].picks[0] is .Card(card) && card.id == "flow:default"
+        assert own[2].picks[0] is .Card(card) && card.id == LOVED
+        let guest = parse_shelves(raw.view_of(), "", false) ?? []
+        assert guest.len() == 2 && guest[1].picks[0] is .Card(card) && card.id == "playlist:700000"
+        assert parse_shelves(std.bytes.of_str(r#"{"error":[],"results":{"parts":[]}}"#).view_of(), "", true) is .None
+        let item = r#"{"type":"channel","title":"For you","target":"/channels/foryou"},{"type":"channel","title":"Pop","target":"/channels/pop"}"#
+        let channels = "{\"error\":[],\"results\":{\"sections\":[{\"items\":[$item]}]}}"
+        assert [m.key.clone() for m in parse_moods(std.bytes.of_str(channels).view_of(), false)] == ["channels/pop"]
+        assert parse_moods(std.bytes.of_str(channels).view_of(), true).len() == 2
+        assert parse_moods(sample("explore").view_of(), true).len() == 11
+    }
+}
+
+test "lyrics come with their times, without them, or not at all" {
+    provide { std.sys.Host } {
+        let timed = parse_lyrics(sample("lyrics_timed").view_of(), "s") ?? core.LyricsResult {}
+        assert timed.lines.len() == 18 && timed.lines[1].at_ms == 4_000 && timed.lines[1].text == "Red light runs along the river"
+        let plain = parse_lyrics(sample("lyrics").view_of(), "s") ?? core.LyricsResult {}
+        assert plain.lines.is_empty() && plain.text.starts_with("Paper lanterns on the water") && plain.source == "deezer"
+        assert (parse_lyrics(std.bytes.of_str(MISSING).view_of(), "s") ?? core.LyricsResult {}).source == "none"
+        assert parse_lyrics(std.bytes.of_str(r#"{"error":{"GATEWAY_ERROR":"gone"},"results":{}}"#).view_of(), "s") is .None
+    }
+}
+
+test "an account opens once, knows its plan, and its family may be entered" {
+    provide { std.sys.Host, http.Client.Stub(.empty()) } {
+        serve("deezer.getUserData", "user")
+        serve("deezer.getChildAccounts", "family")
+        provide { ByMethod } {
+            let a = Account.from_arl(" abc \n")
+            assert a.plan() == .Unknown && a.signed_in()
+            a.ready()?
+            a.ready()?
+            assert asked("getUserData") == 1
+            assert a.plan() == .Premium && a.profile().name == "Sample Listener"
+            let found = fetch_channels(a)?
+            assert [c.who.name.clone() for c in found] == ["Sample Listener", "Living Room", "Kid"]
+            assert found[0].page_id.is_empty() && found[1].page_id == "1002"
+        }
+    }
+    assert !Account.from_arl("a; b").signed_in()
+}
+
+test "a session that Deezer no longer knows is told apart from a missing network" {
+    provide { std.sys.Host, http.Client.Stub(.empty()) } {
+        provide { ByMethod } {
+            let (member, guest) = (Account.from_arl("abc"), Account {})
+            assert !member.has_ended()
+            say("deezer.getUserData", GUEST)
+            assert member.has_ended() && !guest.has_ended()
+        }
+    }
+}
+
+test "a stale token is renewed once and not for ever" {
+    provide { std.sys.Host, http.Client.Stub(.empty()) } {
+        say("deezer.getUserData", GUEST)
+        say("song.getLyrics", STALE)
+        provide { ByMethod } {
+            let a = Account {}
+            assert (try fetch_lyrics(mut a, "1")) is .Err(.Account { .. })
+            assert asked("getUserData") == 2 && asked("getLyrics") == 2
+        }
+    }
+}
+
+test "the library has playlists, then albums, and leaves the loved songs to their own page" {
+    provide { std.sys.Host } {
+        let .Some((cards, seen, total)) = parse_shelf(sample("playlists").view_of(), "playlists") else { assert false; return }
+        assert cards.len() == 4 && seen == 4 && total == 4
+        assert cards[1].id == "playlist:7002" && cards[1].by == "42 songs"
+        let .Some((albums, _, _)) = parse_shelf(sample("albums").view_of(), "albums") else { assert false; return }
+        assert albums[0].id == "album:8001" && albums[0].by == "Velvet Harbor"
+        assert parse_shelf(sample("albums").view_of(), "playlists") is .None
+    }
+}
+
+test "a pause Deezer asks for is not taken for a change" {
+    provide { std.sys.Host, http.Client.Stub(.empty()) } {
+        http.ClientStubCtrl.on_get("/search", 200, r#"{"error":{"type":"Exception","message":"Quota limit exceeded","code":4}}"#)
+        assert (try search_songs("a")) == .Err(.Refused)
+    }
+}
+
+priv fn seated(user: str) -> Desk needs { std.sys.Fs, http.Client, http.ClientStubCtrl } {
+    say("deezer.getUserData", user)
+    http.ClientStubCtrl.on_get("/track/1", 200, r#"{"id":1,"preview":"https://media.example.invalid/part?exp=4100000000~acl"}"#)
+    let desk = Desk { player: "abcdefghijklmnop" }
+    desk.seat(Account.from_arl("abc"))
+    desk
+}
+
+test "a paid plan plays whole songs, sealed with the key of the song that is served" {
+    provide { std.sys.Host, http.Client.Stub(.empty()) } {
+        serve("song.getData", "song")
+        serve("v1/get_url", "media")
+        provide { ByMethod } {
+            let desk = seated(std.text.from_utf8_lossy(sample("user").view_of()))
+            let info = desk.resolve("1")?
+            assert info.url == "https://media.example.invalid/play" && !info.preview
+            assert info.mime == "audio/flac" && info.bitrate == 900_000 && info.duration_ms == 430_000
+            assert info.seal == "313233686160656d3f68396a6f3d3b24.48375000"
+            assert info.expires_at_s > 1_000_000 && desk.plan == .Premium
+        }
+    }
+}
+
+test "a refused link is asked for once more with a new session, then a preview plays" {
+    provide { std.sys.Host, http.Client.Stub(.empty()) } {
+        serve("song.getData", "song")
+        http.ClientStubCtrl.on_post("/v1/get_url", 403, r#"{"errors":[{"code":1002,"message":"License token has no sufficient rights"}]}"#)
+        provide { ByMethod } {
+            let desk = seated(std.text.from_utf8_lossy(sample("user").view_of()))
+            let info = desk.resolve("1")?
+            assert info.preview && info.seal.is_empty() && info.duration_ms == 30_000
+            assert asked("getUserData") > 1 && asked("get_url") <= 6
+        }
+    }
+}
+
+test "guests and free accounts are never given more than the preview" {
+    for user in [GUEST, FREE] {
+        provide { std.sys.Host, http.Client.Stub(.empty()) } {
+            provide { ByMethod } {
+                let desk = seated(user)
+                if user == GUEST { desk.seat(Account {}) }
+                assert desk.resolve("1")?.preview
+                assert asked("get_url") == 0 && asked("getData") == 0
+            }
+        }
+    }
+}
+
+test "an account asks only for the sounds its plan has" {
+    assert formats_for(Session { lossless: true }) == ["FLAC", "MP3_320", "MP3_128", "MP3_MISC"]
+    assert formats_for(Session { high: true }) == ["MP3_320", "MP3_128", "MP3_MISC"]
+    assert formats_for(Session {}) == ["MP3_128", "MP3_MISC"]
+}
+
+test "a link lives as long as it says" {
+    assert link_life("https://x/a", 1_500, 1_000) == 500
+    assert link_life("https://x/a?hdnea=exp=1300~acl=/a*~hmac=1", 0, 1_000) == 300
+    assert link_life("https://x/a", 0, 1_000) == 1_200 && link_life("https://x/a", 900, 1_000) == 1_200
+}
+
+test "page code without the right bytes gives no player key" {
+    assert find_key("").is_empty() && !is_player_key("abcdefghijklmnop")
+    let half = "%5B0x61%2C0x62%2C0x63%2C0x64%2C0x65%2C0x66%2C0x67%2C0x68%5D"
+    assert find_key("var a='$half',b='$half'").is_empty()
+    assert (read_half("61%2C0x62%2C0x63%2C0x64%2C0x65%2C0x66%2C0x67%2C0x68%5D") ?? []).len() == 8
+    assert read_half("61%2C0x62%5D") is .None && read_half("") is .None
+}

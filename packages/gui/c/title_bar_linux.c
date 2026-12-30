@@ -34,6 +34,6 @@ static bool x11_opens(void) {
     return opened;
 }
 
-void bym_glass_keep_title_bar(void) {
+void bfl_glass_keep_title_bar(void) {
     if (getenv("WAYLAND_DISPLAY") && wayland_lacks_title_bars() && x11_opens()) unsetenv("WAYLAND_DISPLAY");
 }

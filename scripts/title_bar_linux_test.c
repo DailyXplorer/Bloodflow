@@ -47,7 +47,7 @@ static bool stays_on_wayland(const char *offers, int wayland_answers, int x11_an
     fake.wayland_answers = wayland_answers;
     fake.x11_answers = x11_answers;
     setenv("WAYLAND_DISPLAY", "wayland-0", 1);
-    bym_glass_keep_title_bar();
+    bfl_glass_keep_title_bar();
     return getenv("WAYLAND_DISPLAY") != NULL;
 }
 

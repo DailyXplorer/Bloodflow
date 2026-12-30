@@ -1,0 +1,41 @@
+{
+ "error": [],
+ "results": {
+  "TAB": {
+   "playlists": {
+    "data": [
+     {
+      "PLAYLIST_ID": "7001",
+      "TITLE": "Loved Tracks",
+      "NB_SONG": 61,
+      "PLAYLIST_PICTURE": "ee44e59fef5622f790d6039d55ca58ed",
+      "PICTURE_TYPE": "playlist"
+     },
+     {
+      "PLAYLIST_ID": "7002",
+      "TITLE": "Road trip",
+      "NB_SONG": 42,
+      "PLAYLIST_PICTURE": "e7b96491c4cfc587b667d38adaa5ed4d",
+      "PICTURE_TYPE": "playlist"
+     },
+     {
+      "PLAYLIST_ID": "7003",
+      "TITLE": "Focus",
+      "NB_SONG": 18,
+      "PLAYLIST_PICTURE": "15b0d79ba559dba8cf9d8810429b98d3",
+      "PICTURE_TYPE": "playlist"
+     },
+     {
+      "PLAYLIST_ID": "7004",
+      "TITLE": "Kitchen Radio",
+      "NB_SONG": 27,
+      "PLAYLIST_PICTURE": "d73cb59355e50d800d10f7ae2fed902d",
+      "PICTURE_TYPE": "playlist"
+     }
+    ],
+    "count": 4,
+    "total": 4
+   }
+  }
+ }
+}

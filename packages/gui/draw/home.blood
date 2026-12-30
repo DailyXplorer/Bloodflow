@@ -14,7 +14,7 @@ priv fn draw_home_wait(mut v: ui.View<Msg>, look: Covers, s: State) {
     v.col("wait", ui.Box { h: px(260.0), gap: 16.0, align: .Center, justify: .Center }) { v =>
         if s.core.home_loading { return spinner(mut v, "s", 48.0, BLOOD) }
         sign(mut v, look, "i", "note", 64.0, 50.0, 0x6a5f61)
-        v.text("t", "YouTube Music did not answer", v.style(ui.Style { color: .Some(ink(DIM)), font: ui.Font.aligned(15.5, REGULAR, .Center) }))
+        v.text("t", "Deezer did not answer", v.style(ui.Style { color: .Some(ink(DIM)), font: ui.Font.aligned(15.5, REGULAR, .Center) }))
         pill(mut v, "again", "Try again", .Reload)
     }
 }

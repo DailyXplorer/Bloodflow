@@ -4,7 +4,7 @@ priv fn heard_song() -> State {
     let s = State {}
     on(mut s, .SearchLoaded { query: "", tracks: [Track { id: "vid1", title: "Song", duration_ms: 200_000 }] })
     on(mut s, .PlayTrack(0))
-    on(mut s, .StreamResolved { track_idx: 0, video_id: "vid1", info: StreamInfo { url: "link", expires_at_s: 600 } })
+    on(mut s, .StreamResolved { track_idx: 0, song_id: "vid1", info: StreamInfo { url: "link", expires_at_s: 600 } })
     on(mut s, .AudioTick { take: s.play.take, status: .Playing, pos_ms: 40_000, dur_ms: 200_000 })
     s.asks = []
     s.orders = []
@@ -18,7 +18,7 @@ test "a broken sound output keeps the link and resumes where it stopped" {
     assert s.asks.is_empty() && s.orders.is_empty()
     on(mut s, .TogglePlay)
     assert s.play.trouble.is_empty()
-    assert s.orders == [Order.PlayUrl { take: s.play.take, url: "link", user_agent: "" }, Order.SeekMs(41_500)]
+    assert s.orders == [Order.PlayUrl { take: s.play.take, url: "link", seal: "" }, Order.SeekMs(41_500)]
 }
 
 test "an audio error from an earlier song is ignored" {

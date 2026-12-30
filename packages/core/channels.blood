@@ -20,7 +20,7 @@ priv fn on_channels(mut s: State, move channels: Vec<Channel>) {
         if c.page_id.is_empty() { main = c.clone() }
     }
     switch_channel(mut s, main)
-    s.toast = "That channel is gone. This is your main one"
+    s.toast = "That profile is gone. This is your main one"
 }
 
 priv fn switch_channel(mut s: State, channel: Channel) {

@@ -1,0 +1,17 @@
+{
+ "id": 910000001,
+ "title": "Paper Lanterns",
+ "duration": 430,
+ "preview": "https://cdnt-preview.example.invalid/play",
+ "md5_image": "e296b539aefaede3127f00fdde00cbc7",
+ "artist": {
+  "id": 1,
+  "name": "Velvet Harbor"
+ },
+ "album": {
+  "id": 1,
+  "title": "Low Tide",
+  "md5_image": "e296b539aefaede3127f00fdde00cbc7"
+ },
+ "type": "track"
+}

@@ -24,7 +24,7 @@ static void spare_buffers(void) {
     method_setImplementation(m, (IMP)set_two);
 }
 
-void bym_glass_settle(void) {
+void bfl_glass_settle(void) {
     @autoreleasepool {
         spare_buffers();
         [NSNotificationCenter.defaultCenter addObserverForName:NSWindowDidChangeOcclusionStateNotification
@@ -37,6 +37,6 @@ void bym_glass_settle(void) {
     }
 }
 
-void bym_glass_keep_title_bar(void) {}
+void bfl_glass_keep_title_bar(void) {}
 
-int bym_glass_seen(void) { return atomic_load(&glass_seen); }
+int bfl_glass_seen(void) { return atomic_load(&glass_seen); }

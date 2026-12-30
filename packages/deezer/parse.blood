@@ -1,0 +1,103 @@
+namespace deezer
+
+pub const LOVED: str = core.LOVED_ID
+
+priv const COVERS: str = "https://cdn-images.dzcdn.net/images"
+
+pub fn picture(sort: str, md5: str) -> str {
+    if md5.is_empty() { "" } else { "$COVERS/$sort/$md5/264x264-000000-80-0-0.jpg" }
+}
+
+priv fn full_title(title: str, version: str) -> str {
+    if version.is_empty() || title.contains(version) { title.trim() } else { "$title $version".trim() }
+}
+
+priv fn credits(el: std.json.Cursor) -> str {
+    let names: Vec<str> = []
+    let .Some(cur) = opt_list(el, "ARTISTS") else { return read_str(el, "ART_NAME") }
+    while ((try cur.next_elem()).ok() ?? .None) is .Some(who) {
+        let name = read_str(who, "ART_NAME")
+        if !name.is_empty() && !names.contains(name) { names.push(name) }
+    }
+    if names.is_empty() { read_str(el, "ART_NAME") } else { std.text.join(names, ", ") }
+}
+
+fn read_song(el: std.json.Cursor) -> Option<core.Track> {
+    let id = read_id(el, "SNG_ID")
+    let title = full_title(read_str(el, "SNG_TITLE"), read_str(el, "VERSION"))
+    if id.is_empty() || title.is_empty() { return .None }
+    .Some(core.Track {
+        id,
+        title,
+        artist: credits(el),
+        album: read_str(el, "ALB_TITLE"),
+        duration_ms: read_count(el, "DURATION") * 1000,
+        cover_url: picture("cover", read_str(el, "ALB_PICTURE")),
+    })
+}
+
+fn name_in(el: std.json.Cursor, path: str, key: str) -> str {
+    if reach_in(el, path) is .Some(at) { read_str(at, key) } else { "" }
+}
+
+priv fn read_open_song(el: std.json.Cursor) -> Option<core.Track> {
+    let id = read_id(el, "id")
+    let title = read_str(el, "title").trim()
+    if id.is_empty() || title.is_empty() { return .None }
+    .Some(core.Track {
+        id,
+        title,
+        artist: name_in(el, "artist", "name"),
+        album: name_in(el, "album", "title"),
+        duration_ms: read_count(el, "duration") * 1000,
+        cover_url: picture("cover", read_str(el, "md5_image")),
+    })
+}
+
+pub fn parse_open_songs(raw: [u8]) -> Option<Vec<core.Track>> {
+    let .Some(root) = document(raw) else { return .None }
+    let .Some(list) = opt_list(root, "data") else { return .None }
+    read_rows<core.Track>(list, read_open_song).settle()
+}
+
+pub struct SongPage {
+    pub tracks: Vec<core.Track> = []
+    pub next: str = ""
+}
+
+fn read_page(at: std.json.Cursor, id: str, start: u64) -> Option<SongPage> {
+    let .Some(list) = opt_list(at, "data") else { return .None }
+    let rows = read_rows<core.Track>(list, read_song)
+    let reached = start + rows.seen
+    let more = rows.seen > 0 && reached < read_count(at, "total")
+    let .Some(tracks) = Rows.settle<core.Track>(move rows) else { return .None }
+    .Some(SongPage { tracks, next: if more { "$id@$reached" } else { "" } })
+}
+
+pub fn parse_page(raw: [u8], id: str, start: u64) -> Option<SongPage> {
+    let .Some(at) = results(raw) else { return .None }
+    read_page(at, id, start)
+}
+
+priv fn stamped_line(el: std.json.Cursor) -> Option<core.LyricLine> {
+    let text = read_str(el, "line").trim()
+    if text.is_empty() { return .None }
+    .Some(core.LyricLine { at_ms: read_count(el, "milliseconds"), text })
+}
+
+priv fn read_words(at: std.json.Cursor, song_id: str) -> Option<core.LyricsResult> {
+    let stamped = opt_list(at, "LYRICS_SYNC_JSON")
+    if opt_obj(at, "LYRICS_TEXT") is .None && stamped is .None { return .None }
+    let lines = if stamped is .Some(list) { read_rows<core.LyricLine>(list, stamped_line).found } else { [] }
+    let text = read_str(at, "LYRICS_TEXT")
+    let source = if lines.is_empty() && text.is_empty() { "none" } else { "deezer" }
+    .Some(core.LyricsResult { song_id: song_id.clone(), text, lines, source })
+}
+
+pub fn parse_lyrics(raw: [u8], song_id: str) -> Option<core.LyricsResult> {
+    if fault_in(raw) is .Some(fault) {
+        return if fault.code == "DATA_ERROR" { .Some(core.LyricsResult { song_id: song_id.clone(), source: "none" }) } else { .None }
+    }
+    let .Some(at) = results(raw) else { return .None }
+    read_words(at, song_id)
+}

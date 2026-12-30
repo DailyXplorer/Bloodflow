@@ -1,3 +1,3 @@
-void bym_glass_settle(void) {}
+void bfl_glass_settle(void) {}
 
-int bym_glass_seen(void) { return 1; }
+int bfl_glass_seen(void) { return 1; }

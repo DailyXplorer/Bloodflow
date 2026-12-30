@@ -1,0 +1,91 @@
+{
+ "error": [],
+ "results": {
+  "title": "Explore",
+  "sections": [
+   {
+    "layout": "grid",
+    "title": "",
+    "items": [
+     {
+      "type": "channel",
+      "id": "Pop",
+      "title": "Pop",
+      "target": "/channels/pop",
+      "pictures": []
+     },
+     {
+      "type": "channel",
+      "id": "Rap",
+      "title": "Rap",
+      "target": "/channels/rap",
+      "pictures": []
+     },
+     {
+      "type": "channel",
+      "id": "Rock",
+      "title": "Rock",
+      "target": "/channels/rock",
+      "pictures": []
+     },
+     {
+      "type": "channel",
+      "id": "Dance & EDM",
+      "title": "Dance & EDM",
+      "target": "/channels/dance",
+      "pictures": []
+     },
+     {
+      "type": "channel",
+      "id": "Chill",
+      "title": "Chill",
+      "target": "/channels/chill",
+      "pictures": []
+     },
+     {
+      "type": "channel",
+      "id": "Party",
+      "title": "Party",
+      "target": "/channels/party",
+      "pictures": []
+     },
+     {
+      "type": "channel",
+      "id": "Workout",
+      "title": "Workout",
+      "target": "/channels/workout",
+      "pictures": []
+     },
+     {
+      "type": "channel",
+      "id": "Focus",
+      "title": "Focus",
+      "target": "/channels/focus",
+      "pictures": []
+     },
+     {
+      "type": "channel",
+      "id": "Romance",
+      "title": "Romance",
+      "target": "/channels/romance",
+      "pictures": []
+     },
+     {
+      "type": "channel",
+      "id": "Sleep",
+      "title": "Sleep",
+      "target": "/channels/sleep",
+      "pictures": []
+     },
+     {
+      "type": "channel",
+      "id": "Jazz",
+      "title": "Jazz",
+      "target": "/channels/jazz",
+      "pictures": []
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -4,12 +4,12 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 mkdir -p out
-if [ ! -x out/bloodym-gui ] || [ -n "$(find packages -type f \( -name '*.blood' -o -name '*.c' -o -name '*.h' \) -newer out/bloodym-gui 2>/dev/null)" ]; then
-  blood build gui.main --opt 3 -o out/bloodym-gui >/dev/null
+if [ ! -x out/bloodflow-gui ] || [ -n "$(find packages -type f \( -name '*.blood' -o -name '*.c' -o -name '*.h' \) -newer out/bloodflow-gui 2>/dev/null)" ]; then
+  blood build gui.main --opt 3 -o out/bloodflow-gui >/dev/null
 fi
 
 rm -f out/shots/{home,search,lyrics,palette}.png
-./out/bloodym-gui --shot out/shots 2>/dev/null
+./out/bloodflow-gui --shot out/shots 2>/dev/null
 python3 - <<'PY'
 import struct, zlib
 

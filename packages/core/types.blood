@@ -1,5 +1,7 @@
 namespace core
 
+pub const LOVED_ID: str = "loved"
+
 @derive(Copy, Eq, Show, std.Json)
 pub enum RepeatMode {
     Off,
@@ -146,12 +148,12 @@ pub struct Playlist {
 @derive(Eq)
 pub struct StreamInfo {
     pub url: str = ""
-    pub user_agent: str = ""
+    pub seal: str = ""
     pub mime: str = ""
     pub bitrate: u64 = 0
     pub duration_ms: u64 = 0
     pub expires_at_s: u64 = 0
-    pub from_fallback: bool = false
+    pub preview: bool = false
 }
 
 @derive(Eq)
@@ -162,7 +164,7 @@ pub struct LyricLine {
 
 @derive(Eq)
 pub struct LyricsResult {
-    pub video_id: str = ""
+    pub song_id: str = ""
     pub text: str = ""
     pub lines: Vec<LyricLine> = []
     pub source: str = ""

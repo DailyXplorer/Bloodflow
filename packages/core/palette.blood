@@ -48,7 +48,7 @@ priv fn base_commands(s: State) -> Vec<Hit> {
         Hit { label: "Queue drawer", keys: "Q", msg: .ToggleDrawer(.Queue) },
         Hit { label: "Lyrics drawer", keys: "L", msg: .ToggleDrawer(.Lyrics) },
         Hit { label: "Home", keys: "1", msg: .Go(.Home) },
-        Hit { label: "Search YouTube Music", keys: "/", msg: .OpenSearch },
+        Hit { label: "Search Deezer", keys: "/", msg: .OpenSearch },
         Hit { label: "Liked Songs", keys: "3", msg: .Go(.Liked) },
         Hit { label: "Toggle sidebar", keys: "b", msg: .ToggleSidebar },
         Hit { label: "Mute / unmute", keys: "m", msg: .ToggleMute },
@@ -101,7 +101,7 @@ priv fn take_top_hits(move best: Vec<(u64, Hit)>, trimmed: str) -> Vec<Hit> {
         found.push(move h)
     }
     if !trimmed.is_empty() {
-        found.push(Hit { label: "Search YouTube Music for \"$trimmed\"", msg: .SubmitSearch(trimmed.clone()) })
+        found.push(Hit { label: "Search Deezer for \"$trimmed\"", msg: .SubmitSearch(trimmed.clone()) })
     }
     found
 }

@@ -3,8 +3,8 @@ set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 
-a="$(./out/bloodym --bench fixtures 50)"
-b="$(./out/bloodym --bench fixtures 50)"
+a="$(./out/bloodflow --bench fixtures 50)"
+b="$(./out/bloodflow --bench fixtures 50)"
 if [ "$a" != "$b" ]; then
   echo "non-deterministic bench output:"
   echo "run 1: $a"
