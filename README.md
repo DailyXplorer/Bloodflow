@@ -8,7 +8,7 @@
 
 **Deezer without the browser.** A fast native player for Mac and Linux, with a desktop window, a terminal interface and its own audio engine.
 
-![Bloodflow's home page](docs/images/home.png)
+![Bloodflow's home page, playing Get Lucky](docs/images/home.webp)
 
 - **Fast.** The app is one native program. A skip silences the old song at once, and a jump inside a song asks only for the part it plays.
 - **An audio engine that keeps playing.** It rides out dropped connections and lost speakers, and carries on from where you last heard it.
@@ -17,13 +17,13 @@
 - **Lyrics that follow the song**, in the side drawer or on a full Now Playing page.
 - **Built for the keyboard.** `⌘K` finds any song, playlist or command.
 - **At home on the Mac.** Media keys and macOS's Now Playing controls work, and your session stays in the Keychain.
-- **Small.** The Linux download is 6.3 MB, with both players in it. No Electron, and no web page behind the player.
+- **Small.** The Mac download is 4.9 MB, and the Linux one is 6.3 MB with both players in it. No Electron, and no web page behind the player.
 
-| Now Playing | Playlist and lyrics |
+| Now Playing | A playlist and a song's menu |
 | --- | --- |
-| ![Now Playing page with lyrics](docs/images/stage.png) | ![Playlist with the lyrics drawer](docs/images/lyrics.png) |
+| ![Now Playing page with the songs that come next](docs/images/stage.webp) | ![Playlist with a song's menu open](docs/images/playlist.webp) |
 
-The songs, artists and covers in these pictures are invented samples.
+The account and its playlists in these pictures are made up. The songs come from Deezer's charts, and their covers belong to their owners.
 
 ## What you hear
 
@@ -76,7 +76,7 @@ sudo apt install ./Bloodflow-*.deb
 
 Bloodflow is then in your applications menu, and `bloodflow` starts the terminal version. On other systems, build it from source as described below.
 
-The app asks GitHub for a newer version when it opens and every hour after that, and a button above your account opens the download page. The request says nothing about you or your music. It finds nothing while this repository is private.
+The app asks GitHub for a newer version when it opens and every hour after that, and a button above your account opens the download page. The request says nothing about you or your music.
 
 ## Build from source
 
