@@ -83,6 +83,24 @@ pub fn MixDesk.turn_page(mut d: MixDesk) -> Vec<core.Msg> needs { http.Client } 
     }
 }
 
+priv fn MixDesk.keep_edit(mut d: MixDesk, list: str, track: core.Track, add: bool) -> Vec<core.Msg> {
+    let .Some(kept) = d.cached.shift_remove(list) else { return [] }
+    let grows = add && kept.next.is_empty()
+    if grows { kept.tracks.push(track.clone()) }
+    if !add { kept.drop(track.id) }
+    if d.id == list { d.next = kept.next.clone() }
+    d.cached.insert(list.clone(), move kept)
+    if grows { [.MixMore { id: list.clone(), tracks: [track.clone()] }] } else { [] }
+}
+
+fn MixDesk.edit(mut d: MixDesk, list: str, track: core.Track, add: bool) -> Vec<core.Msg> needs { http.Client } {
+    let edit = (try deezer.edit_list(mut d.account, list, track.id, add)).ok() ?? core.Edit.Refused
+    let news: Vec<core.Msg> = [.ListSaved { list: list.clone(), song_id: track.id.clone(), add, edit }]
+    if edit != .Done { return news }
+    for msg in d.keep_edit(list, track, add) { news.push(msg.clone()) }
+    news
+}
+
 pub fn mix_from_fixture(dir: str) -> Vec<core.Track> needs { std.sys.Fs } {
     if dir.is_empty() { return [] }
     let .Some(raw) = (try std.sys.Fs.read("$dir/mix.json")).ok() else { return [] }

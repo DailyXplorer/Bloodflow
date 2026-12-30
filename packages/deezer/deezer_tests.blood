@@ -141,12 +141,13 @@ test "a stale token is renewed once and not for ever" {
 
 test "the library has playlists, then albums, and leaves the loved songs to their own page" {
     provide { std.sys.Host } {
-        let .Some((cards, seen, total)) = parse_shelf(sample("playlists").view_of(), "playlists") else { assert false; return }
+        let .Some((cards, seen, total)) = parse_shelf(sample("playlists").view_of(), "playlists", "1001") else { assert false; return }
         assert cards.len() == 4 && seen == 4 && total == 4
-        assert cards[1].id == "playlist:7002" && cards[1].by == "42 songs"
-        let .Some((albums, _, _)) = parse_shelf(sample("albums").view_of(), "albums") else { assert false; return }
+        assert cards[1].id == "playlist:7002" && cards[1].by == "42 songs" && cards[1].songs == 42
+        assert [c.mine for c in cards] == [false, true, true, false]
+        let .Some((albums, _, _)) = parse_shelf(sample("albums").view_of(), "albums", "1001") else { assert false; return }
         assert albums[0].id == "album:8001" && albums[0].by == "Velvet Harbor"
-        assert parse_shelf(sample("albums").view_of(), "playlists") is .None
+        assert parse_shelf(sample("albums").view_of(), "playlists", "1001") is .None
     }
 }
 
@@ -224,4 +225,52 @@ test "page code without the right bytes gives no player key" {
     assert find_key("var a='$half',b='$half'").is_empty()
     assert (read_half("61%2C0x62%2C0x63%2C0x64%2C0x65%2C0x66%2C0x67%2C0x68%5D") ?? []).len() == 8
     assert read_half("61%2C0x62%5D") is .None && read_half("") is .None
+}
+
+priv fn sent_to(method: str) -> str needs { http.ClientStubCtrl } {
+    for r in http.ClientStubCtrl.requests() {
+        if r.url.contains("/$method") && r.body is .Json { data } { return data.clone() }
+    }
+    ""
+}
+
+priv fn edit_after(answer: str) -> core.Edit needs { std.sys.Fs } fails { Error } {
+    provide { http.Client.Stub(.empty()) } {
+        serve("deezer.getUserData", "user")
+        say("playlist.addSongs", answer)
+        provide { ByMethod } {
+            let a = Account.from_arl("abc")
+            return edit_list(mut a, "playlist:7002", "77", true)?
+        }
+    }
+}
+
+test "a song is added to a playlist or taken out of it, and what Deezer refuses is told apart" {
+    provide { std.sys.Host, http.Client.Stub(.empty()) } {
+        serve("deezer.getUserData", "user")
+        say("playlist.addSongs", r#"{"error":[],"results":true}"#)
+        say("playlist.deleteSongs", r#"{"error":[],"results":true}"#)
+        provide { ByMethod } {
+            let a = Account.from_arl("abc")
+            assert edit_list(mut a, "playlist:7002", "77", true)? == .Done
+            assert sent_to("playlist.addSongs") == r#"{"playlist_id":"7002","songs":[["77",0]],"offset":-1}"#
+            assert edit_list(mut a, "playlist:7002", "77", false)? == .Done
+            assert sent_to("playlist.deleteSongs") == r#"{"playlist_id":"7002","songs":[["77",0]]}"#
+            assert edit_list(mut a, "album:8001", "77", true)? == .Refused
+        }
+    }
+    provide { std.sys.Host } {
+        for (code, edit) in [("ERROR_DATA_EXISTS", core.Edit.Known), ("QUOTA_ERROR", .Full), ("ERROR_PERMS", .Refused)] {
+            assert edit_after("{\"error\":{\"$code\":\"no\"},\"results\":{}}")? == edit
+        }
+        assert edit_after(r#"{"error":[],"results":false}"#)? == .Refused
+    }
+}
+
+test "a song taken out of a list moves the start of its next part back" {
+    let page = SongPage { tracks: [core.Track { id: "1" }, core.Track { id: "2" }], next: "playlist:5@200" }
+    page.drop("9")
+    assert page.next == "playlist:5@200" && page.tracks.len() == 2
+    page.drop("1")
+    assert page.next == "playlist:5@199" && page.tracks.len() == 1
 }

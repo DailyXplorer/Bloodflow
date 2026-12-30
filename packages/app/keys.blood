@@ -103,10 +103,15 @@ priv fn match_panel_key(code: u32) -> Option<core.Msg> {
     .None
 }
 
+priv fn match_line_key(code: u32) -> Option<core.Msg> {
+    if code == 'a' { return .Some(.QueueSelected) }
+    if code == 'A' { return .Some(.NextSelected) }
+    .None
+}
+
 priv fn match_misc_key(code: u32) -> Option<core.Msg> {
     if code == 'f' { return .Some(.ToggleLikeNow) }
     if code == 'F' { return .Some(.ToggleLikeSelected) }
-    if code == 'a' { return .Some(.QueueSelected) }
     if code == 'q' { return .Some(.Quit) }
     if code == terminal.KEY_ESCAPE { return .Some(.CloseOverlay) }
     .None
@@ -117,6 +122,7 @@ priv fn match_normal_key(code: u32) -> Option<core.Msg> {
     if match_transport_key(code) is .Some(m) { return .Some(m) }
     if match_control_key(code) is .Some(m) { return .Some(m) }
     if match_panel_key(code) is .Some(m) { return .Some(m) }
+    if match_line_key(code) is .Some(m) { return .Some(m) }
     match_misc_key(code)
 }
 

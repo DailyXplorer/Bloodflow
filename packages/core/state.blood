@@ -11,6 +11,7 @@ pub enum Ask {
     DropStream,
     LoadLikes { fresh: bool },
     Rate { song_id: str, liked: bool },
+    EditList { list: str, track: Track, add: bool },
     EnterChannel { page_id: str },
 }
 
@@ -46,6 +47,7 @@ pub struct Library {
     pub moods: Vec<Mood> = []
     pub mix: Mix = Mix {}
     pub own: Vec<Card> = []
+    pub leaving: Vec<Leaving> = []
     pub search_ids: Vec<u32> = []
     pub found: Vec<Shelf> = []
     pub rev: u64 = 0

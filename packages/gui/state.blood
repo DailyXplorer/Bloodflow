@@ -131,8 +131,6 @@ pub fn State.first_cover(s: State, tracks: Vec<u32>) -> str {
     ""
 }
 
-pub fn count_songs(n: u64) -> str { if n == 1 { "1 song" } else { "$n songs" } }
-
 pub fn State.total_ms(s: State, tracks: Vec<u32>) -> u64 {
     let sum: u64 = 0
     for idx in tracks { if s.track(idx) is .Some(t) { sum += t.duration_ms } }
@@ -147,7 +145,7 @@ pub fn length(ms: u64) -> str {
 priv fn State.list_thing(s: State, title: str, key: str, cover: str, page: core.Page, tracks: Vec<u32>) -> Thing {
     Thing {
         title: title.clone()
-        note: count_songs(tracks.len())
+        note: core.count_songs(tracks.len())
         cover: cover.clone()
         key: key.clone()
         lit: s.from == key

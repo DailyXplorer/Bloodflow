@@ -76,7 +76,7 @@ priv fn account_scene(mut s: State, dir: str) needs { std.sys.Fs } {
     s.core.plan = .Premium
     s.core.profile = deezer.parse_profile(fixture(dir, "user.json").view_of()) ?? core.Profile {}
     s.core.lib.playlists = []
-    let .Some((cards, _, _)) = deezer.parse_shelf(fixture(dir, "playlists.json").view_of(), "playlists") else { return }
+    let .Some((cards, _, _)) = deezer.parse_shelf(fixture(dir, "playlists.json").view_of(), "playlists", "1001") else { return }
     s.core.lib.own = cards
 }
 

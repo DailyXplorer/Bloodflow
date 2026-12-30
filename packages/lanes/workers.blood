@@ -90,6 +90,7 @@ priv fn pick_fast(mut mixes: MixDesk, move waiting: Vec<Call>) -> Vec<Call> {
 priv fn run_fast(mut mixes: MixDesk, call: Call, inbox: std.sync.Channel<core.Msg>) needs { http.Client, std.sys.Fs, Front } {
     match call {
         .Core(.Search { query }) => tell_all(run_search(query), inbox)
+        .Core(.EditList { list, track, add }) => tell_all(mixes.edit(list, track, add), inbox)
         .Mix { id } => {
             for msg in mixes.open(id) { tell(inbox, msg.clone()) }
         }

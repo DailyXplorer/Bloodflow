@@ -131,7 +131,7 @@ priv fn draw_hero_words(mut v: ui.View<Msg>, s: State, hero: Hero, rows: Vec<u32
 
 priv fn draw_song_facts(mut v: ui.View<Msg>, s: State, rows: Vec<u32>) {
     v.row("facts", ui.Box { gap: 7.0, align: .Center }) { v =>
-        word(mut v, "n", count_songs(rows.len()), type_of(14.0, HALF, TEXT))
+        word(mut v, "n", core.count_songs(rows.len()), type_of(14.0, HALF, TEXT))
         line(mut v, "l", length(s.total_ms(rows)), .Fill, type_of(14.0, REGULAR, DIM))
     }
 }

@@ -13,6 +13,7 @@ pub struct Palette {
     pub text: str = ""
     pub at: u64 = 0
     pub found: Vec<Hit> = []
+    pub song: Option<u32> = .None
 }
 
 priv fn word_score(hay: str, word: str) -> u64 {
@@ -106,8 +107,24 @@ priv fn take_top_hits(move best: Vec<(u64, Hit)>, trimmed: str) -> Vec<Hit> {
     found
 }
 
+priv fn words_of(text: str) -> Vec<str> { [std.text.lower(w) for w in text.split(" ") if !w.is_empty()] }
+
+priv fn list_hit(c: Card, song: u32) -> Hit { Hit { label: c.title.clone(), note: c.by.clone(), msg: .Enlist { list: c.id.clone(), song } } }
+
+fn build_picker(s: State, song: u32, text: str) -> Palette {
+    let words = words_of(text)
+    let best = [(fuzzy_score(c.title, words), list_hit(c, song)) for c in s.lib.own if c.mine]
+    if !words.is_empty() { best.sort_by { a, b => b.0.cmp(a.0) } }
+    Palette { text: text.clone(), found: [h.clone() for (k, h) in best if k > 0], song: .Some(song) }
+}
+
+fn rebuild(s: State, text: str) -> Palette {
+    if s.palette is .Some(p) && p.song is .Some(song) { return build_picker(s, song, text) }
+    build_palette(s, text)
+}
+
 pub fn build_palette(s: State, text: str) -> Palette {
-    let words = [std.text.lower(w) for w in text.split(" ") if !w.is_empty()]
+    let words = words_of(text)
     let best: Vec<(u64, Hit)> = []
     add_command_hits(s, words, mut best)
     add_channel_hits(s, words, mut best)

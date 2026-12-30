@@ -1,0 +1,146 @@
+namespace core
+
+@derive(Copy, Eq, Show)
+pub enum Edit { Done, Known, Full, Refused }
+
+@derive(Eq)
+pub struct Leaving {
+    pub list: str
+    pub song: u32
+    pub at: u64
+}
+
+fn is_song_msg(msg: Msg) -> bool {
+    msg is .PlayNext(_) | .PlayLater(_) | .DropAhead { .. } | .ChooseList(_) | .Enlist { .. } | .Delist { .. } | .ListSaved { .. }
+}
+
+fn on_song(mut s: State, move msg: Msg) {
+    match move msg {
+        .PlayNext(song) => line_up(mut s, song, true)
+        .PlayLater(song) => line_up(mut s, song, false)
+        .DropAhead { at, song } => drop_ahead(mut s, at, song)
+        other => on_lists(mut s, move other)
+    }
+}
+
+priv fn on_lists(mut s: State, move msg: Msg) {
+    match move msg {
+        .ChooseList(song) => choose_list(mut s, song)
+        .Enlist { list, song } => enlist(mut s, list, song)
+        .Delist { list, song } => delist(mut s, list, song)
+        .ListSaved { list, song_id, add, edit } => on_list_saved(mut s, list, song_id, add, edit)
+        _ => {}
+    }
+}
+
+fn line_up(mut s: State, song: u32, first: bool) {
+    if song.to_u64() >= s.lib.tracks.len() { return }
+    if first { s.queue.enqueue_next(song) } else { s.queue.enqueue(song) }
+    s.toast = if first { "Plays next" } else { "Added to queue" }
+    prefetch_upcoming(mut s)
+}
+
+priv fn drop_ahead(mut s: State, at: u64, song: u32) {
+    let next = s.queue.upcoming(at + 1)
+    if at >= next.len() || next[at] != song { return }
+    s.queue.drop_ahead(at)
+    s.toast = "Removed from queue"
+    prefetch_upcoming(mut s)
+}
+
+pub fn State.owns(s: State, list: str) -> bool {
+    for c in s.lib.own { if c.mine && c.id == list { return true } }
+    false
+}
+
+pub fn State.owns_any(s: State) -> bool {
+    for c in s.lib.own { if c.mine { return true } }
+    false
+}
+
+priv fn State.list_name(s: State, list: str) -> str {
+    for c in s.lib.own { if c.id == list { return c.title.clone() } }
+    "the playlist"
+}
+
+priv fn choose_list(mut s: State, song: u32) {
+    if s.owns_any() {
+        s.search_editing = false
+        s.palette = .Some(build_picker(s, song, ""))
+    } else {
+        s.toast = if s.account == .In { "You have no playlist of your own yet. Make one on Deezer first" } else { "Sign in to Deezer to use your playlists" }
+    }
+}
+
+priv fn enlist(mut s: State, list: str, song: u32) {
+    let .Some(track) = s.lib.tracks.get_cloned(song.to_u64()) else { return }
+    if !s.owns(list) { return }
+    s.toast = "Adding to ${s.list_name(list)}"
+    s.asks.push(.EditList { list: list.clone(), track, add: true })
+}
+
+priv fn delist(mut s: State, list: str, song: u32) {
+    let .Some(track) = s.lib.tracks.get_cloned(song.to_u64()) else { return }
+    if !s.owns(list) { return }
+    if s.lib.mix.card.id == list { take_row(mut s, list, song) }
+    s.toast = "Removed from ${s.list_name(list)}"
+    s.asks.push(.EditList { list: list.clone(), track, add: false })
+}
+
+priv fn place_of(rows: Vec<u32>, song: u32) -> Option<u64> {
+    for i in 0..rows.len() { if rows[i] == song { return .Some(i) } }
+    .None
+}
+
+priv fn take_row(mut s: State, list: str, song: u32) {
+    let .Some(at) = place_of(s.lib.mix.tracks, song) else { return }
+    s.lib.leaving.push(Leaving { list: list.clone(), song, at })
+    s.lib.mix.tracks = [x for x in s.lib.mix.tracks if x != song]
+    if s.page == .Mix && s.selected > at { s.selected -= 1 }
+    s.clamp_selection()
+}
+
+priv fn Library.take_leaving(mut lib: Library, list: str, song_id: str) -> Option<Leaving> {
+    let song = lib.by_id.lookup(song_id)
+    let found = [x.clone() for x in lib.leaving if x.list == list && song == .Some(x.song)]
+    lib.leaving = [x.clone() for x in lib.leaving if !found.contains(x)]
+    found.get_cloned(0)
+}
+
+priv fn put_back(mut s: State, x: Leaving) {
+    if s.lib.mix.card.id != x.list || s.lib.mix.tracks.contains(x.song) { return }
+    let rows = s.lib.mix.tracks.slice(0, std.num.min(x.at, s.lib.mix.tracks.len()))
+    rows.push(x.song)
+    for i in rows.len() - 1..s.lib.mix.tracks.len() { rows.push(s.lib.mix.tracks[i]) }
+    s.lib.mix.tracks = move rows
+}
+
+priv fn Card.count(mut c: Card, up: bool) {
+    if !up && c.songs == 0 { return }
+    c.songs = if up { c.songs + 1 } else { c.songs - 1 }
+    c.by = count_songs(c.songs)
+}
+
+priv fn Library.count(mut lib: Library, list: str, up: bool) {
+    for i in 0..lib.own.len() { if lib.own[i].id == list { lib.own[i].count(up) } }
+    if lib.mix.card.id == list && lib.mix.card.mine { lib.mix.card.count(up) }
+}
+
+priv fn Edit.trouble(e: Edit, name: str) -> str {
+    match e {
+        .Known => "Already in $name"
+        .Full => "$name is full"
+        _ => "Deezer did not save that. Try again"
+    }
+}
+
+priv fn on_list_saved(mut s: State, list: str, song_id: str, add: bool, edit: Edit) {
+    let left: Option<Leaving> = if add { .None } else { s.lib.take_leaving(list, song_id) }
+    if edit == .Done {
+        s.lib.count(list, add)
+        if add { s.toast = "Added to ${s.list_name(list)}" }
+        return
+    }
+    if left is .Some(x) { put_back(mut s, x) }
+    s.toast = edit.trouble(s.list_name(list))
+}

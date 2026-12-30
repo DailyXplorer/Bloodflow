@@ -50,6 +50,8 @@ test "keyboard shortcuts map to core messages" {
     assert map_event(s, ev_down) == .Some(.MoveSelection(1))
     let ev_pal = terminal.Event.Key { code: 'k', mods: terminal.MOD_CTRL, kind: terminal.KEY_PRESS, key: 'k' }
     assert map_event(s, ev_pal) == .Some(.OpenPalette)
+    let ev_next = terminal.Event.Key { code: 'A', mods: 0, kind: terminal.KEY_PRESS, key: 'A' }
+    assert map_event(s, ev_next) == .Some(.NextSelected)
     core.on(mut s, .OpenSearch)
     let ev_a = terminal.Event.Key { code: 'a', mods: 0, kind: terminal.KEY_PRESS, key: 'a' }
     assert map_event(s, ev_a) == .Some(.SearchInput("a"))

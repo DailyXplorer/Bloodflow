@@ -88,7 +88,11 @@ pub struct Card {
     pub title: str = ""
     pub by: str = ""
     pub cover_url: str = ""
+    pub songs: u64 = 0
+    pub mine: bool = false
 }
+
+pub fn count_songs(n: u64) -> str { if n == 1 { "1 song" } else { "$n songs" } }
 
 @derive(Copy, Eq, Show)
 pub enum Shape {

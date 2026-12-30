@@ -10,6 +10,7 @@ pub enum Msg {
     PlayTrack(u32),
     PlayIndexInPage(u64),
     QueueSelected,
+    NextSelected,
     TogglePlay,
     Next,
     Prev,
@@ -34,6 +35,13 @@ pub enum Msg {
     SeekTo(u64),
     SetVolume(u8),
     ToggleLike(u32),
+    PlayNext(u32),
+    PlayLater(u32),
+    DropAhead { at: u64, song: u32 },
+    ChooseList(u32),
+    Enlist { list: str, song: u32 },
+    Delist { list: str, song: u32 },
+    ListSaved { list: str, song_id: str, add: bool, edit: Edit },
     MixLoaded { id: str, tracks: Vec<Track> },
     MixMore { id: str, tracks: Vec<Track> },
     AccountChanged(Account),
@@ -209,9 +217,14 @@ priv fn toggle_play(mut s: State) {
     } else if s.play.status == .Paused {
         s.play.status = .Playing
         s.orders.push(.SetPaused(false))
-    } else if s.play.status != .Loading && s.queue.current() is .Some(idx) {
-        start_track(mut s, idx, resume_at(s, idx))
+    } else if s.play.status != .Loading {
+        start_again(mut s)
     }
+}
+
+priv fn start_again(mut s: State) {
+    if s.queue.current() is .Some(idx) { return start_track(mut s, idx, resume_at(s, idx)) }
+    if !s.queue.up_next.is_empty() { step_queue(mut s, true, true) }
 }
 
 priv fn resume_at(s: State, idx: u32) -> u64 {
@@ -291,7 +304,8 @@ priv fn play_single(mut s: State, idx: u32) {
 
 priv fn on_queue_ctl(mut s: State, move msg: Msg) {
     match move msg {
-        .QueueSelected => queue_selected(mut s)
+        .QueueSelected => queue_selected(mut s, false)
+        .NextSelected => queue_selected(mut s, true)
         .ToggleShuffle => s.queue.toggle_shuffle()
         .CycleRepeat => s.queue.cycle_repeat()
         _ => {}
@@ -304,10 +318,9 @@ priv fn play_at_page_index(mut s: State, idx: u64) {
     s.lib.mix.queued = s.page == .Mix && !s.lib.mix.tracks.is_empty()
 }
 
-priv fn queue_selected(mut s: State) {
-    let .Some(.Song(id)) = s.selected_item() else { return }
-    s.queue.enqueue(id)
-    s.toast = "Added to queue"
+priv fn queue_selected(mut s: State, first: bool) {
+    let .Some(.Song(song)) = s.selected_item() else { return }
+    line_up(mut s, song, first)
 }
 
 priv fn on_likes_and_search(mut s: State, move msg: Msg) {
@@ -368,7 +381,7 @@ priv fn on_palette(mut s: State, move msg: Msg) {
             s.search_editing = false
             s.palette = .Some(build_palette(s, ""))
         }
-        .PaletteInput(t) => s.palette = .Some(build_palette(s, t))
+        .PaletteInput(t) => s.palette = .Some(rebuild(s, t))
         .PaletteMove(delta) => move_palette(mut s, delta)
         .PaletteAccept => accept_palette(mut s)
         _ => {}
@@ -579,7 +592,7 @@ priv fn is_transport_msg(msg: Msg) -> bool {
 }
 
 priv fn is_play_select_msg(msg: Msg) -> bool {
-    msg is .ActivateSelected | .PlayIndexInPage(_) | .PlayTrack(_) | .QueueSelected | .ToggleShuffle | .CycleRepeat
+    msg is .ActivateSelected | .PlayIndexInPage(_) | .PlayTrack(_) | .QueueSelected | .NextSelected | .ToggleShuffle | .CycleRepeat
 }
 
 priv fn is_likes_search_msg(msg: Msg) -> bool {
@@ -609,6 +622,7 @@ pub fn on(mut s: State, move msg: Msg) {
 priv fn route(mut s: State, move msg: Msg) {
     if is_home_msg(msg) { return on_home(mut s, move msg) }
     if is_channel_msg(msg) { return on_channel(mut s, move msg) }
+    if is_song_msg(msg) { return on_song(mut s, move msg) }
     if is_worker_net(msg) || is_worker_media(msg) {
         on_worker(mut s, move msg)
     } else {

@@ -596,3 +596,97 @@ test "a preview is explained once, starts from its beginning and gives way to th
     on(mut s, .PlanFound(.Premium))
     assert s.stream_cache.is_empty()
 }
+
+test "a song put next comes before those already waiting, and any song ahead can be taken out" {
+    let q = Queue {}
+    q.start([1, 2, 3], 0)
+    q.append_radio([8, 9])
+    q.enqueue(50)
+    q.enqueue_next(60)
+    assert q.upcoming(9) == [60, 50, 2, 3, 8, 9]
+    q.drop_ahead(1)
+    q.drop_ahead(1)
+    q.drop_ahead(2)
+    assert q.upcoming(9) == [60, 3, 9] && q.current() == .Some(1u32)
+    q.append_radio([8, 2, 10])
+    q.extend([4])
+    assert q.upcoming(9) == [60, 3, 4, 9, 10]
+    q.drop_ahead(9)
+    q.toggle_shuffle()
+    q.toggle_shuffle()
+    assert q.current() == .Some(1u32) && q.upcoming(9) == [60, 3, 9, 10, 4]
+}
+
+test "the song waiting first is played when play is pressed with nothing else to play" {
+    let s = State {}
+    on(mut s, .SearchLoaded { query: "", tracks: sample_tracks() })
+    on(mut s, .PlayNext(1))
+    on(mut s, .PlayNext(2))
+    on(mut s, .PlayLater(9))
+    on(mut s, .DropAhead { at: 0, song: 1 })
+    assert s.queue.up_next == [2u32, 1u32]
+    on(mut s, .TogglePlay)
+    assert s.play.track == .Some(2u32) && s.queue.upcoming(9) == [1u32]
+    on(mut s, .DropAhead { at: 0, song: 1 })
+    assert s.queue.upcoming(9).is_empty() && s.toast == "Removed from queue"
+}
+
+priv fn state_with_lists() -> State {
+    let s = State {}
+    on(mut s, .AccountChanged(.In))
+    let cards: Vec<Card> = [
+        Card { id: "playlist:1", title: "Road trip", by: "3 songs", songs: 3, mine: true },
+        Card { id: "playlist:2", title: "Focus", by: "1 song", songs: 1, mine: true },
+        Card { id: "playlist:3", title: "Not mine", by: "9 songs", songs: 9 },
+    ]
+    on(mut s, .LibraryLoaded { cards })
+    on(mut s, .OpenCard(s.lib.own[0].clone()))
+    on(mut s, .MixLoaded { id: "playlist:1", tracks: sample_tracks() })
+    s.asks = []
+    s
+}
+
+test "a playlist is chosen by typing, only among those that may be changed" {
+    let s = state_with_lists()
+    on(mut s, .ChooseList(0))
+    let .Some(all) = s.palette else { assert false; return }
+    assert [h.label.clone() for h in all.found] == ["Road trip", "Focus"]
+    on(mut s, .PaletteInput("foc"))
+    let .Some(some) = s.palette else { assert false; return }
+    assert [h.label.clone() for h in some.found] == ["Focus"] && some.song == .Some(0u32)
+    on(mut s, .PaletteAccept)
+    assert s.palette is .None && s.toast == "Adding to Focus"
+    assert s.asks == [Ask.EditList { list: "playlist:2", track: sample_tracks()[0].clone(), add: true }]
+    on(mut s, .ListSaved { list: "playlist:2", song_id: "vid1", add: true, edit: .Done })
+    assert s.toast == "Added to Focus" && s.lib.own[1].by == "2 songs"
+    on(mut s, .ListSaved { list: "playlist:2", song_id: "vid1", add: true, edit: .Known })
+    assert s.toast == "Already in Focus" && s.lib.own[1].by == "2 songs"
+    on(mut s, .Enlist { list: "playlist:3", song: 0 })
+    assert s.asks.len() == 1
+}
+
+test "a guest is told why there is no playlist to add to" {
+    let s = State {}
+    on(mut s, .SearchLoaded { query: "", tracks: sample_tracks() })
+    on(mut s, .ChooseList(0))
+    assert s.palette is .None && s.toast == "Sign in to Deezer to use your playlists"
+    on(mut s, .AccountChanged(.In))
+    on(mut s, .ChooseList(0))
+    assert s.palette is .None && s.toast.starts_with("You have no playlist of your own")
+}
+
+test "a song leaves its playlist at once and comes back to its place when Deezer refuses" {
+    let s = state_with_lists()
+    s.selected = 2
+    on(mut s, .Delist { list: "playlist:1", song: 1 })
+    assert s.visible_tracks() == [0u32, 2u32] && s.selected == 1
+    assert s.asks == [Ask.EditList { list: "playlist:1", track: sample_tracks()[1].clone(), add: false }]
+    on(mut s, .ListSaved { list: "playlist:1", song_id: "vid2", add: false, edit: .Refused })
+    assert s.visible_tracks() == [0u32, 1u32, 2u32] && s.lib.own[0].by == "3 songs"
+    on(mut s, .Delist { list: "playlist:1", song: 1 })
+    on(mut s, .ListSaved { list: "playlist:1", song_id: "vid2", add: false, edit: .Done })
+    assert s.visible_tracks() == [0u32, 2u32] && s.lib.leaving.is_empty()
+    assert s.lib.own[0].by == "2 songs" && s.lib.mix.card.by == "2 songs"
+    on(mut s, .Delist { list: "playlist:3", song: 0 })
+    assert s.asks.len() == 2
+}

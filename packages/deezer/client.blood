@@ -6,6 +6,8 @@ priv const PLAYLIST_PART: str = "this playlist"
 priv const PAGE_SIZE: u64 = 200
 priv const SHELF_SIZE: u64 = 100
 priv const SHELVES_MOST: u64 = 20
+priv const LOVED_TYPE: u64 = 4
+priv const SHARED_STATUS: u64 = 2
 
 @derive(std.Json)
 priv struct MixAsk { sng_id: str, start_with_input_track: bool = true }
@@ -113,6 +115,15 @@ priv fn start_in(next: str) -> u64 {
     if parts.len() == 2 { (try std.num.parse_u64(parts[1])).ok() ?? 0 } else { 0 }
 }
 
+pub fn SongPage.drop(mut p: SongPage, song_id: str) {
+    let kept = [t.clone() for t in p.tracks if t.id != song_id]
+    let gone = p.tracks.len() - kept.len()
+    p.tracks = move kept
+    if p.next.is_empty() { return }
+    let start = start_in(p.next)
+    p.next = "${p.next.split("@")[0]}@${start - std.num.min(gone, start)}"
+}
+
 pub fn fetch_mix(mut account: Account, id: str) -> SongPage needs { http.Client } fails { Error } { fetch_list(mut account, id, 0)? }
 
 pub fn fetch_more_songs(mut account: Account, next: str) -> SongPage needs { http.Client } fails { Error } {
@@ -132,20 +143,47 @@ pub fn rate_song(mut account: Account, song_id: str, liked: bool) needs { http.C
     if fault_in(raw.view_of()) is .Some(fault) { fail Error.Http { detail: fault.note.clone() } }
 }
 
+priv fn list_ask(list: str, song_id: str, add: bool) -> str {
+    let songs = "[[${std.json.encode(song_id)},0]]"
+    let place = if add { ",\"offset\":-1" } else { "" }
+    "{\"playlist_id\":${std.json.encode(list)},\"songs\":$songs$place}"
+}
+
+priv fn edit_in(raw: [u8]) -> core.Edit {
+    if fault_in(raw) is .Some(fault) {
+        return if fault.code == "ERROR_DATA_EXISTS" { .Known } else if fault.code == "QUOTA_ERROR" { .Full } else { .Refused }
+    }
+    let .Some(root) = document(raw) else { return .Refused }
+    if read_flag(root, "results") || read_count(root, "results") > 0 { .Done } else { .Refused }
+}
+
+pub fn edit_list(mut account: Account, id: str, song_id: str, add: bool) -> core.Edit needs { http.Client } fails { Error } {
+    let parts = id.split(":")
+    if parts.len() != 2 || parts[0] != "playlist" { return .Refused }
+    let method = if add { "playlist.addSongs" } else { "playlist.deleteSongs" }
+    let raw = account.call(Query { method, body: list_ask(parts[1], song_id, add) })?
+    edit_in(raw.view_of())
+}
+
 pub fn report_play(mut account: Account, song_id: str) needs { http.Client } fails { Error } {
     let _ = account.call(Query { method: "log.listen", body: "{\"next_media\":{\"media\":{\"id\":\"$song_id\",\"type\":\"song\"}}}" })?
 }
 
-priv fn read_playlist(el: std.json.Cursor) -> Option<core.Card> {
+priv fn may_edit(el: std.json.Cursor, user_id: str) -> bool {
+    let owner = read_id(el, "PARENT_USER_ID")
+    if read_count(el, "TYPE") == LOVED_TYPE { return false }
+    owner.is_empty() || owner == user_id || read_count(el, "STATUS") == SHARED_STATUS
+}
+
+priv fn read_playlist(el: std.json.Cursor, user_id: str) -> Option<core.Card> {
     let id = read_id(el, "PLAYLIST_ID")
     let title = read_str(el, "TITLE").trim()
     if id.is_empty() || title.is_empty() { return .None }
     let sort = read_str(el, "PICTURE_TYPE")
     let cover_url = picture(if sort.is_empty() { "playlist" } else { sort }, read_str(el, "PLAYLIST_PICTURE"))
-    .Some(core.Card { id: "playlist:$id", title, by: count_label(read_count(el, "NB_SONG")), cover_url })
+    let songs = read_count(el, "NB_SONG")
+    .Some(core.Card { id: "playlist:$id", title, by: core.count_songs(songs), cover_url, songs, mine: may_edit(el, user_id) })
 }
-
-priv fn count_label(n: u64) -> str { if n == 1 { "1 song" } else { "$n songs" } }
 
 priv fn read_album(el: std.json.Cursor) -> Option<core.Card> {
     let id = read_id(el, "ALB_ID")
@@ -154,11 +192,11 @@ priv fn read_album(el: std.json.Cursor) -> Option<core.Card> {
     .Some(core.Card { id: "album:$id", title, by: read_str(el, "ART_NAME"), cover_url: picture("cover", read_str(el, "ALB_PICTURE")) })
 }
 
-pub fn parse_shelf(raw: [u8], tab: str) -> Option<(Vec<core.Card>, u64, u64)> {
+pub fn parse_shelf(raw: [u8], tab: str, user_id: str) -> Option<(Vec<core.Card>, u64, u64)> {
     let .Some(at) = results(raw) else { return .None }
     let .Some(shelf) = reach_in(at, "TAB.$tab") else { return .None }
     let .Some(list) = opt_list(shelf, "data") else { return .None }
-    let rows = read_rows<core.Card>(list, { el => if tab == "albums" { read_album(el) } else { read_playlist(el) } })
+    let rows = read_rows<core.Card>(list, { el => if tab == "albums" { read_album(el) } else { read_playlist(el, user_id) } })
     let (seen, total) = (rows.seen, read_count(shelf, "total"))
     let .Some(cards) = Rows.settle<core.Card>(move rows) else { return .None }
     .Some((cards, seen, total))
@@ -170,7 +208,7 @@ priv fn fetch_shelf(mut account: Account, tab: str) -> Vec<core.Card> needs { ht
     for _ in 0u64..SHELVES_MOST {
         let ask = ShelfAsk { user_id: account.session.user_id.clone(), tab: tab.clone(), index }
         let raw = account.call(Query { method: "deezer.pageProfile", body: std.json.encode(ask) })?
-        let .Some((cards, seen, total)) = parse_shelf(raw.view_of(), tab) else { fail change_in("your library") }
+        let .Some((cards, seen, total)) = parse_shelf(raw.view_of(), tab, account.session.user_id) else { fail change_in("your library") }
         for c in cards { out.push(c.clone()) }
         index += seen
         if seen == 0 || index >= total { break }

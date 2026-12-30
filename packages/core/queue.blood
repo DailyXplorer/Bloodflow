@@ -11,6 +11,7 @@ pub struct Queue {
     pub repeat: RepeatMode = .Off
     pub seed: u64 = 0x9e3779b97f4a7c15
     pub radio: u64 = 0
+    pub dropped: Vec<u32> = []
 }
 
 @overflow(wrap)
@@ -43,6 +44,7 @@ pub fn Queue.current(q: Queue) -> Option<u32> {
 
 pub fn Queue.start(mut q: Queue, move list: Vec<u32>, at: u64) {
     q.radio = 0
+    q.dropped = []
     if list.is_empty() {
         q.items = []
         q.order = []
@@ -60,6 +62,31 @@ pub fn Queue.start(mut q: Queue, move list: Vec<u32>, at: u64) {
 
 pub fn Queue.enqueue(mut q: Queue, track_id: u32) {
     q.up_next.push(track_id)
+}
+
+pub fn Queue.enqueue_next(mut q: Queue, track_id: u32) {
+    let line: Vec<u32> = [track_id]
+    for id in q.up_next { line.push(id) }
+    q.up_next = move line
+}
+
+priv fn without(list: Vec<u32>, at: u64) -> Vec<u32> { [list[i] for i in 0..list.len() if i != at] }
+
+priv fn Queue.forget(mut q: Queue, item: u64) {
+    q.dropped.push(q.items[item])
+    q.items = without(q.items, item)
+    q.order = [if x > item { x - 1 } else { x } for x in q.order if x != item]
+}
+
+pub fn Queue.drop_ahead(mut q: Queue, at: u64) {
+    if at < q.up_next.len() {
+        q.up_next = without(q.up_next, at)
+        return
+    }
+    let place = q.cursor + 1 + at - q.up_next.len()
+    if !q.active || place >= q.order.len() { return }
+    if place >= q.radio_start() { q.radio -= 1 }
+    q.forget(q.order[place])
 }
 
 pub fn Queue.toggle_shuffle(mut q: Queue) {
@@ -175,7 +202,7 @@ pub fn Queue.upcoming(q: Queue, limit: u64) -> Vec<u32> {
 
 pub fn Queue.append_radio(mut q: Queue, ids: Vec<u32>) {
     for id in ids {
-        if !q.items.contains(id) {
+        if !q.items.contains(id) && !q.dropped.contains(id) {
             let pos = q.items.len()
             q.items.push(id)
             q.order.push(pos)

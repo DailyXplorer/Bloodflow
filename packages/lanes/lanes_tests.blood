@@ -170,3 +170,37 @@ test "a whole song is reported to Deezer once, a preview is not" {
         }
     }
 }
+
+priv const SAVED: str = r#"{"error":[],"results":true}"#
+
+test "a playlist that is open follows what is added to it and taken out, and a refusal changes nothing" {
+    provide { std.sys.Host, http.Client.Stub(.empty()) } {
+        say("deezer.getUserData", sample("user"))
+        say("playlist.getSongs", sample("mix"))
+        say("playlist.addSongs", SAVED)
+        say("playlist.deleteSongs", SAVED)
+        provide { deezer.ByMethod } {
+            let desk = MixDesk { account: deezer.Account.from_arl("abc") }
+            let extra = core.Track { id: "new", title: "New here" }
+            let _ = desk.open("playlist:1")
+            let news = desk.edit("playlist:1", extra, true)
+            assert news.len() == 2 && news[0] == .ListSaved { list: "playlist:1", song_id: "new", add: true, edit: .Done }
+            assert news[1] == .MixMore { id: "playlist:1", tracks: [extra.clone()] }
+            assert desk.open("playlist:1")[0] is .MixLoaded { tracks, .. } && tracks.len() == 15 && tracks[14] == extra
+            assert desk.edit("playlist:1", extra, false).len() == 1
+            assert desk.open("playlist:1")[0] is .MixLoaded { tracks, .. } && tracks.len() == 14
+            assert desk.edit("playlist:2", extra, true).len() == 1
+        }
+    }
+    provide { std.sys.Host, http.Client.Stub(.empty()) } {
+        say("deezer.getUserData", sample("user"))
+        say("playlist.getSongs", sample("mix"))
+        say("playlist.addSongs", r#"{"error":{"ERROR_DATA_EXISTS":"twice"},"results":{}}"#)
+        provide { deezer.ByMethod } {
+            let desk = MixDesk { account: deezer.Account.from_arl("abc") }
+            let _ = desk.open("playlist:1")
+            assert desk.edit("playlist:1", core.Track { id: "new" }, true) == [core.Msg.ListSaved { list: "playlist:1", song_id: "new", add: true, edit: .Known }]
+            assert desk.open("playlist:1")[0] is .MixLoaded { tracks, .. } && tracks.len() == 14
+        }
+    }
+}

@@ -6,6 +6,8 @@
     "data": [
      {
       "PLAYLIST_ID": "7001",
+      "TYPE": "4",
+      "PARENT_USER_ID": "1001",
       "TITLE": "Loved Tracks",
       "NB_SONG": 61,
       "PLAYLIST_PICTURE": "ee44e59fef5622f790d6039d55ca58ed",
@@ -13,6 +15,9 @@
      },
      {
       "PLAYLIST_ID": "7002",
+      "TYPE": "0",
+      "STATUS": 1,
+      "PARENT_USER_ID": "1001",
       "TITLE": "Road trip",
       "NB_SONG": 42,
       "PLAYLIST_PICTURE": "e7b96491c4cfc587b667d38adaa5ed4d",
@@ -27,6 +32,9 @@
      },
      {
       "PLAYLIST_ID": "7004",
+      "TYPE": "0",
+      "STATUS": 0,
+      "PARENT_USER_ID": "2002",
       "TITLE": "Kitchen Radio",
       "NB_SONG": 27,
       "PLAYLIST_PICTURE": "d73cb59355e50d800d10f7ae2fed902d",
