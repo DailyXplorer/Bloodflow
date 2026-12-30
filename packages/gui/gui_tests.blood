@@ -1654,3 +1654,29 @@ test "the big view takes the whole window and the bar with it" {
         assert(b.state.staged() && b.edge(bar_id()) == (0.0, 1280.0))
     }
 }
+
+test "the menu stays when the window only gains or loses the focus, and closes when its size changes" {
+    let s = State { w: 1280.0, h: 820.0 }
+    on(mut s, .Menu(Menu { song: 0, place: .Bar, x: 400.0, y: 700.0, up: 660.0 }), mut ui.Cmds.new<Msg>())
+    on(mut s, .Resized { w: 1280.0, h: 820.0, scale: 2.0 }, mut ui.Cmds.new<Msg>())
+    assert(s.menu is .Some(_))
+    on(mut s, .Resized { w: 1100.0, h: 820.0, scale: 2.0 }, mut ui.Cmds.new<Msg>())
+    assert(s.menu is .None)
+}
+
+test "the dots of a song on a shelf open its menu and do not play it" {
+    provide { std.sys.Host } {
+        let b = Bench.open()
+        defer b.close()
+        hear(mut b.state, .HomeLoaded { mood: "", moods: [], shelves: lanes.home_from_fixture("fixtures").shelves.clone() })
+        on(mut b.state, .Go(.Home), mut ui.Cmds.new<Msg>())
+        b.redraw()
+        let cell = card_at(1, 0)
+        let was = b.state.core.play.track
+        assert(b.state.shelf(1).shape != .Cards)
+        b.point(cell)
+        b.press(cell.child("r").child("m"))
+        let .Some(m) = b.state.menu else { assert(false); return }
+        assert(m.place == .Shelf && b.state.shelf_thing(1, 0).song == .Some(m.song) && b.state.core.play.track == was)
+    }
+}

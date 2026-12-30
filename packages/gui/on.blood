@@ -246,10 +246,10 @@ priv fn roll_right(mut s: State, by: f32) {
 }
 
 priv fn resize(mut s: State, w: f32, h: f32, scale: f32) {
+    if s.w != w || s.h != h { s.menu = .None }
     s.w = w
     s.h = h
     s.scale = scale
-    s.menu = .None
     s.settle_peek()
     s.off = roll(s.off, 0.0, s.main_most())
     s.side_off = roll(s.side_off, 0.0, s.side_most())
