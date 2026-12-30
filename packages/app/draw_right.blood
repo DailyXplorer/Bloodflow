@@ -1,7 +1,7 @@
 namespace bloodflow
 
 priv fn draw_now_drawer(mut v: tui.View<core.Msg>, s: core.State) {
-    v.text("NOW PLAYING", tui.TextOptions { foreground: c_blood(), bold: true })
+    v.text("NOW PLAYING", tui.TextOptions { foreground: c_accent(), bold: true })
     v.spacer(.Fill, .Fixed { cells: 1 })
     let .Some(t) = s.current_track() else {
         v.text("Select any track and press Enter.", tui.TextOptions { foreground: c_faint(), wrap: true })
@@ -26,11 +26,11 @@ priv fn draw_queue_item(mut v: tui.View<core.Msg>, s: core.State, n: u64, idx: u
 }
 
 priv fn draw_queue_drawer(mut v: tui.View<core.Msg>, s: core.State) {
-    v.text("QUEUE", tui.TextOptions { foreground: c_blood(), bold: true })
+    v.text("QUEUE", tui.TextOptions { foreground: c_accent(), bold: true })
     v.spacer(.Fill, .Fixed { cells: 1 })
     if s.current_track() is .Some(cur) {
         v.text("Playing now", tui.TextOptions { foreground: c_faint() })
-        v.text_untrusted("▶ ${cur.title}", tui.TextOptions { foreground: c_bright(), bold: true, width: .Fill })
+        v.text_untrusted("▶ ${cur.title}", tui.TextOptions { foreground: c_accent_text(), bold: true, width: .Fill })
         v.spacer(.Fill, .Fixed { cells: 1 })
     }
     let up = s.queue.upcoming(18)
@@ -41,7 +41,7 @@ priv fn draw_queue_drawer(mut v: tui.View<core.Msg>, s: core.State) {
 }
 
 priv fn draw_lyrics_drawer(mut v: tui.View<core.Msg>, s: core.State) {
-    v.text("LYRICS", tui.TextOptions { foreground: c_blood(), bold: true })
+    v.text("LYRICS", tui.TextOptions { foreground: c_accent(), bold: true })
     v.spacer(.Fill, .Fixed { cells: 1 })
     if s.lyrics_loading {
         v.text("Loading lyrics…", tui.TextOptions { foreground: c_faint() })

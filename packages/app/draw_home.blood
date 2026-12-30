@@ -29,7 +29,7 @@ priv fn line_of(lines: Vec<Line>, selected: u64) -> u64 {
 
 priv fn draw_head(mut v: tui.View<core.Msg>, title: str, note: str) {
     v.row(tui.Box { width: .Fill, height: .Fixed { cells: 1 }, gap: 2, padding: tui.Insets { left: 2, right: 2 } }) { mut v =>
-        v.text_untrusted(title, tui.TextOptions { foreground: c_bright(), bold: true })
+        v.text_untrusted(title, tui.TextOptions { foreground: c_accent_text(), bold: true })
         v.text_untrusted(note, tui.TextOptions { foreground: c_faint(), width: .Fill })
     }
 }

@@ -27,7 +27,7 @@ priv fn run_tui_session(move initial: core.State, live: bool, save_path: str) ->
 } {
     let config = tui.RunConfig { title: "Bloodflow", mouse: true }
     let rt = tui.Runtime.new<core.Msg>(120, 36, ui.tokens.Theme.Dark, terminal.caps_from_env(), config)
-    rt.set_theme(blood_theme())
+    rt.set_theme(terminal_theme())
     let wake = terminal.WakeChannel.open()
     defer terminal.WakeChannel.close(move wake)
     let waker = wake.waker()

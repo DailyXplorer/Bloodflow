@@ -10,12 +10,12 @@ priv fn search_display(s: core.State) -> (str, tui.Color) {
 
 priv fn draw_search_input(mut v: tui.View<core.Msg>, s: core.State) {
     if s.page != .Search && !s.search_editing { return }
-    let border_col = if s.search_editing { c_blood() } else { c_border() }
+    let border_col = if s.search_editing { c_accent() } else { c_border() }
     let (shown, fg) = search_display(s)
     v.row(tui.Box { width: .Fill, height: .Fixed { cells: 3 }, background: c_raised(), border: .Rounded, border_color: border_col, padding: tui.Insets { left: 1, right: 1 }, align: .Center }) { mut v =>
-        v.text("⌕ ", tui.TextOptions { foreground: c_blood(), background: c_raised() })
+        v.text("⌕ ", tui.TextOptions { foreground: c_accent(), background: c_raised() })
         v.text_untrusted(shown, tui.TextOptions { foreground: fg, background: c_raised(), width: .Fill })
-        if s.searching { v.text("loading…", tui.TextOptions { foreground: c_bright(), background: c_raised() }) }
+        if s.searching { v.text("loading…", tui.TextOptions { foreground: c_accent_text(), background: c_raised() }) }
     }
 }
 
@@ -56,8 +56,8 @@ fn row_window(total: u64, selected: u64, cap: u64) -> (u64, u64) {
 
 priv fn row_colors(is_sel: bool, is_play: bool) -> (tui.Color, tui.Color, tui.Color) {
     let bg = if is_sel { c_selected() } else { c_back() }
-    let title_fg = if is_play { c_bright() } else { c_text() }
-    let num_fg = if is_play || is_sel { c_blood() } else { c_faint() }
+    let title_fg = if is_play { c_accent_text() } else { c_text() }
+    let num_fg = if is_play || is_sel { c_accent() } else { c_faint() }
     (bg, title_fg, num_fg)
 }
 
@@ -72,7 +72,7 @@ fn draw_track_row(mut v: tui.View<core.Msg>, s: core.State, row_idx: u64, track_
         v.text(num_txt, tui.TextOptions { foreground: num_fg, background: bg, bold: is_play, width: .Fixed { cells: 3 } })
         v.text_untrusted(t.title, tui.TextOptions { foreground: title_fg, background: bg, bold: is_play || is_sel, width: .FillWeight { weight: 4 } })
         v.text_untrusted(t.artist, tui.TextOptions { foreground: c_dim(), background: bg, width: .FillWeight { weight: 3 } })
-        v.text(heart, tui.TextOptions { foreground: c_blood(), background: bg, width: .Fixed { cells: 2 } })
+        v.text(heart, tui.TextOptions { foreground: c_accent(), background: bg, width: .Fixed { cells: 2 } })
         v.text(core.format_clock(t.duration_ms), tui.TextOptions { foreground: c_faint(), background: bg, width: .Fixed { cells: 5 }, align: .End })
     }
 }

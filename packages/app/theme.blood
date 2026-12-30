@@ -1,23 +1,24 @@
 namespace bloodflow
 
-pub fn c_back() -> tui.Color { tui.Color.hex(0x0a0708) }
-pub fn c_side() -> tui.Color { tui.Color.hex(0x070505) }
-pub fn c_bar() -> tui.Color { tui.Color.hex(0x0e0a0b) }
-pub fn c_raised() -> tui.Color { tui.Color.hex(0x171213) }
-pub fn c_selected() -> tui.Color { tui.Color.hex(0x28161a) }
-pub fn c_border() -> tui.Color { tui.Color.hex(0x2a1f21) }
-pub fn c_text() -> tui.Color { tui.Color.hex(0xf6f0f0) }
-pub fn c_dim() -> tui.Color { tui.Color.hex(0xb5aaac) }
-pub fn c_faint() -> tui.Color { tui.Color.hex(0x8b7f81) }
-pub fn c_blood() -> tui.Color { tui.Color.hex(0xe0122f) }
-pub fn c_bright() -> tui.Color { tui.Color.hex(0xff3550) }
-pub fn c_vein_track() -> tui.Color { tui.Color.hex(0x2d181c) }
+pub fn c_back() -> tui.Color { tui.Color.hex(0x111112) }
+pub fn c_side() -> tui.Color { tui.Color.hex(0x1f1f22) }
+pub fn c_bar() -> tui.Color { tui.Color.hex(0x1f1f22) }
+pub fn c_raised() -> tui.Color { tui.Color.hex(0x28292c) }
+pub fn c_selected() -> tui.Color { tui.Color.hex(0x173758) }
+pub fn c_border() -> tui.Color { tui.Color.hex(0x494d53) }
+pub fn c_text() -> tui.Color { tui.Color.hex(0xdfe2e5) }
+pub fn c_dim() -> tui.Color { tui.Color.hex(0xb0b5bb) }
+pub fn c_faint() -> tui.Color { tui.Color.hex(0x8c939b) }
+pub fn c_accent() -> tui.Color { tui.Color.hex(0x2694fe) }
+pub fn c_accent_text() -> tui.Color { tui.Color.hex(0x78beff) }
+pub fn c_trouble() -> tui.Color { tui.Color.hex(0xffb2b8) }
+pub fn c_track() -> tui.Color { tui.Color.hex(0x494d53) }
 
 priv fn pen(c: tui.Color, bold: bool) -> tui.InkPen {
     tui.InkPen { foreground: c, attributes: if bold { ui.tokens.ATTR_BOLD } else { 0u16 } }
 }
 
-pub fn blood_theme() -> tui.Theme {
+pub fn terminal_theme() -> tui.Theme {
     tui.Theme {
         sunken: c_side()
         base: c_back()
@@ -28,13 +29,13 @@ pub fn blood_theme() -> tui.Theme {
         title: pen(c_text(), true)
         quiet: pen(c_dim(), false)
         faint: pen(c_faint(), false)
-        accent: pen(c_blood(), true)
-        link: pen(c_bright(), false)
+        accent: pen(c_accent(), true)
+        link: pen(c_accent_text(), false)
         ok: pen(c_text(), false)
-        warn: pen(c_bright(), false)
-        danger: pen(c_bright(), true)
+        warn: pen(c_trouble(), false)
+        danger: pen(c_trouble(), true)
         border: c_border()
-        border_focus: c_blood()
+        border_focus: c_accent()
         depth: .Truecolor
         mode: .Dark
     }

@@ -2,9 +2,9 @@ namespace bloodflow
 
 priv fn draw_vein(mut v: tui.View<core.Msg>, s: core.State) {
     v.progress(tui.ProgressOptions {
-        foreground: c_bright()
+        foreground: c_accent_text()
         background: c_bar()
-        track_color: c_vein_track()
+        track_color: c_track()
         width: .Fill
         permille: s.progress_permille()
     })
@@ -14,11 +14,11 @@ priv fn draw_now_track(mut v: tui.View<core.Msg>, s: core.State, t: core.Track) 
     let liked = if s.play.track is .Some(idx) { s.lib.is_liked(idx) } else { false }
     v.row(tui.Box { width: .Fill }) { mut v =>
         v.text_untrusted(t.title, tui.TextOptions { foreground: c_text(), bold: true, width: .Fill })
-        v.text(if liked { " ♥" } else { " ♡" }, tui.TextOptions { foreground: if liked { c_blood() } else { c_faint() } })
+        v.text(if liked { " ♥" } else { " ♡" }, tui.TextOptions { foreground: if liked { c_accent() } else { c_faint() } })
     }
     let has_err = !s.play.trouble.is_empty()
     let sub = if has_err { s.play.trouble } else { t.artist }
-    v.text_untrusted(sub, tui.TextOptions { foreground: if has_err { c_bright() } else { c_dim() }, width: .Fill })
+    v.text_untrusted(sub, tui.TextOptions { foreground: if has_err { c_trouble() } else { c_dim() }, width: .Fill })
 }
 
 priv fn draw_now_left(mut v: tui.View<core.Msg>, s: core.State) {
@@ -41,9 +41,9 @@ priv fn repeat_badge(r: core.RepeatMode) -> str {
 }
 
 priv fn draw_transport(mut v: tui.View<core.Msg>, s: core.State) {
-    let shuf_col = if s.queue.shuffle { c_blood() } else { c_faint() }
-    let rep_col = if s.queue.repeat != .Off { c_blood() } else { c_faint() }
-    let play_col = if s.play.status == .Playing { c_bright() } else { c_text() }
+    let shuf_col = if s.queue.shuffle { c_accent() } else { c_faint() }
+    let rep_col = if s.queue.repeat != .Off { c_accent() } else { c_faint() }
+    let play_col = if s.play.status == .Playing { c_accent_text() } else { c_text() }
     v.row(tui.Box { width: .FillWeight { weight: 2 }, gap: 2, align: .Center, justify: .Center }) { mut v =>
         v.text("S", tui.TextOptions { foreground: shuf_col, bold: s.queue.shuffle })
         v.text("⏮", tui.TextOptions { foreground: c_dim() })
@@ -58,10 +58,10 @@ priv fn draw_bar_right(mut v: tui.View<core.Msg>, s: core.State) {
     let vol = if s.play.muted { "MUTE" } else { "VOL ${s.play.volume}%" }
     v.row(tui.Box { width: .FillWeight { weight: 3 }, gap: 2, align: .Center, justify: .End, padding: tui.Insets { right: 2 } }) { mut v =>
         v.text(clock, tui.TextOptions { foreground: c_faint() })
-        v.text("P", tui.TextOptions { foreground: if s.drawer == .Now { c_blood() } else { c_faint() }, bold: s.drawer == .Now })
-        v.text("Q", tui.TextOptions { foreground: if s.drawer == .Queue { c_blood() } else { c_faint() }, bold: s.drawer == .Queue })
-        v.text("L", tui.TextOptions { foreground: if s.drawer == .Lyrics { c_blood() } else { c_faint() }, bold: s.drawer == .Lyrics })
-        v.text(vol, tui.TextOptions { foreground: if s.play.muted { c_bright() } else { c_dim() } })
+        v.text("P", tui.TextOptions { foreground: if s.drawer == .Now { c_accent() } else { c_faint() }, bold: s.drawer == .Now })
+        v.text("Q", tui.TextOptions { foreground: if s.drawer == .Queue { c_accent() } else { c_faint() }, bold: s.drawer == .Queue })
+        v.text("L", tui.TextOptions { foreground: if s.drawer == .Lyrics { c_accent() } else { c_faint() }, bold: s.drawer == .Lyrics })
+        v.text(vol, tui.TextOptions { foreground: if s.play.muted { c_accent_text() } else { c_dim() } })
     }
 }
 
