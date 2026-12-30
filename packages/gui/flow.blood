@@ -22,7 +22,6 @@ pub struct Flow {
     pub age: f32 = 0.0
     pub left: f32 = -1.0
     pub reel: str = ""
-    pub gap: f32 = 0.0
     pub beat: [f32; 5] = CALM_WAVE
     pub wave: [f32; 5] = CALM_WAVE
 }
@@ -69,11 +68,11 @@ pub fn Flow.pour(mut f: Flow, spot: str) {
     f.left = -1.0
 }
 
-pub fn Flow.busy(f: Flow) -> bool { !f.spot.is_empty() || !f.reel.is_empty() }
+pub fn Flow.busy(f: Flow) -> bool { !f.spot.is_empty() }
 
 pub fn Flow.stamp(f: Flow) -> u64 {
     if !f.busy() { return 0 }
-    stamp([bits(f.time), bits(f.age), bits(f.left), bits(f.gap)])
+    stamp([bits(f.time), bits(f.age), bits(f.left)])
 }
 
 pub fn Flow.wave_stamp(f: Flow) -> u64 { stamp([bits(x) for x in f.wave]) }
@@ -120,7 +119,6 @@ priv fn State.let_spill_go(mut s: State) {
 pub fn State.step_flow(mut s: State, dt: f32) {
     s.flow.time += dt
     s.move_spill(dt)
-    s.flow.glide(dt)
     s.flow.sway(dt)
     s.step_words(dt)
     s.off = std.f32.clamp(s.off, 0.0, s.main_most())

@@ -238,7 +238,7 @@ priv fn on_scroll(mut s: State, move msg: Msg) {
     }
 }
 
-priv fn on_slip(mut s: State, msg: Msg) { if msg is .Slip { key, by, most } { s.slip(key, by, most) } }
+priv fn on_slip(mut s: State, msg: Msg) { if msg is .Slip { key, seen, by, most } { s.slip(key, seen, by, most) } }
 
 priv fn roll_right(mut s: State, by: f32) {
     if s.sings() { return s.roll_words(by) }

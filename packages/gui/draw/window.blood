@@ -1,6 +1,6 @@
 namespace gui
 
-priv const AIM: motion.Token = motion.Token { enter: motion.Spring { duration: 0.02, bounce: 0.0 }, exit: motion.Spring { duration: 0.02, bounce: 0.0 } }
+const AIM: motion.Token = motion.Token { enter: motion.Spring { duration: 0.02, bounce: 0.0 }, exit: motion.Spring { duration: 0.02, bounce: 0.0 } }
 
 priv fn drawn_side(mut v: ui.View<Msg>, s: State) -> f32 {
     let at = v.spring("side", s.side_w(), if s.flow.grip is .Some(_) { AIM } else { motion.GLIDE })
