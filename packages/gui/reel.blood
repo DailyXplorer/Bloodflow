@@ -6,6 +6,12 @@ pub const FOUND: str = "find"
 priv const SONGS_DEEP: u64 = 4
 priv const TILES_DEEP: u64 = 3
 
+@derive(Copy, Eq)
+pub struct Slide {
+    pub to: f32 = 0.0
+    pub hand: u64 = 0
+}
+
 @derive(Copy)
 pub struct Reel {
     pub shape: core.Shape = .Cards
@@ -63,7 +69,9 @@ pub fn Reel.back_from(r: Reel, off: f32) -> f32 { std.f32.max(std.f32.ceil(off -
 
 pub fn Reel.on_from(r: Reel, off: f32) -> f32 { std.f32.min(std.f32.floor(off + 0.01) + r.across.to_f32(), r.most()) }
 
-pub fn State.slid_to(s: State, key: str) -> f32 { if s.slid.get_view(key) is .Some(x) { x.to_owned() } else { 0.0 } }
+pub fn State.slide(s: State, key: str) -> Slide { if s.slid.get_view(key) is .Some(x) { x.to_owned() } else { Slide { hand: s.unwound } } }
+
+pub fn State.slid_to(s: State, key: str) -> f32 { s.slide(key).to }
 
 pub fn State.racks(s: State) -> u64 {
     match s.core.page {
@@ -75,31 +83,26 @@ pub fn State.racks(s: State) -> u64 {
 
 pub fn State.rack_key(s: State, i: u64) -> str { if s.core.page == .Search { "$FOUND$i" } else { "$i" } }
 
-pub fn State.slide_of(s: State, look: Covers, key: str, r: Reel) -> f32 {
-    std.f32.clamp(if s.flow.reel == key { look.reel_at.get() } else { s.slid_to(key) }, 0.0, r.most())
-}
-
-pub fn State.turn(mut s: State, key: str, to: f32) {
-    s.flow.reel = key.clone()
-    s.slid.insert(key.clone(), to)
+pub fn State.turn(mut s: State, key: str, hand: u64, to: f32) {
+    s.slid.insert(key.clone(), Slide { to, hand })
     s.slips += 1
 }
 
-pub fn State.slip(mut s: State, key: str, seen: f32, by: f32, most: f32) {
-    let from = if s.flow.reel == key { seen } else { s.slid_to(key) }
-    s.slid.insert(key.clone(), std.f32.clamp(from + by, 0.0, most))
-    if s.flow.reel == key { s.flow.reel = "" }
+pub fn State.slip(mut s: State, key: str, seen: Slide, by: f32, most: f32) {
+    let now = s.slide(key)
+    let from = if now.hand == seen.hand { seen.to } else { now.to }
     s.slips += 1
+    s.slid.insert(key.clone(), Slide { to: std.f32.clamp(from + by, 0.0, most), hand: s.slips })
 }
 
 pub fn State.unwind(mut s: State) {
     s.slid = Map.new()
-    s.flow.reel = ""
     s.slips += 1
+    s.unwound = s.slips
 }
 
 pub fn State.unwind_found(mut s: State) {
     s.slid.retain({ key, _ => !key.starts_with(FOUND) })
-    if s.flow.reel.starts_with(FOUND) { s.flow.reel = "" }
     s.slips += 1
+    s.unwound = s.slips
 }

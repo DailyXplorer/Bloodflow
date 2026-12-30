@@ -1,6 +1,7 @@
 namespace gui
 
-const AIM: motion.Token = motion.Token { enter: motion.Spring { duration: 0.02, bounce: 0.0 }, exit: motion.Spring { duration: 0.02, bounce: 0.0 } }
+const GLIDE: motion.Token = motion.Token { enter: motion.Spring { duration: 0.4, bounce: 0.0 }, exit: motion.Spring { duration: 0.4, bounce: 0.0 } }
+priv const AIM: motion.Token = motion.Token { enter: motion.Spring { duration: 0.02, bounce: 0.0 }, exit: motion.Spring { duration: 0.02, bounce: 0.0 } }
 
 priv fn drawn_side(mut v: ui.View<Msg>, s: State) -> f32 {
     let at = v.spring("side", s.side_w(), if s.flow.grip is .Some(_) { AIM } else { motion.GLIDE })
@@ -48,7 +49,7 @@ priv fn draw_upper(mut v: ui.View<Msg>, look: Covers, s: State, sp: Spread) {
     if !s.right_alone() { draw_main(mut v, look, s, sp) }
     let waves = if look.right_waves.get() { s.flow.wave_stamp() } else { 0 }
     v.row("edge", ui.Box { w: px(sp.right), h: .Fill, justify: .End, style: v.style(ui.Style { clip_children: true }) }) { v =>
-        if v.begin_memo("right", stamp([all, 2, bits(s.right_off), s.words.verse, bits(look.words_at.get()), bits(look.words_off.get()), waves])) is .Some(g) {
+        if v.begin_memo("right", stamp([all, 2, bits(s.right_off), s.words.verse, s.words.rolls, bits(look.words_at.get()), bits(look.words_off.get()), waves])) is .Some(g) {
             forget_waves(mut v, look.right_waves)
             draw_right(mut v, look, s)
             v.end_memo(move g)

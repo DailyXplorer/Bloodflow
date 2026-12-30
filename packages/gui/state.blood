@@ -49,8 +49,8 @@ pub enum Msg {
     Update,
     UpdateKept,
     Reload,
-    Turn { key: str, to: f32 },
-    Slip { key: str, seen: f32, by: f32, most: f32 },
+    Turn { key: str, hand: u64, to: f32 },
+    Slip { key: str, seen: Slide, by: f32, most: f32 },
 }
 
 @derive(Copy, Eq)
@@ -95,7 +95,8 @@ pub struct State {
     pub stage_list: bool = false
     pub place: u64 = 0
     pub shifts: u64 = 0
-    pub slid: Map<str, f32> = Map.new()
+    pub slid: Map<str, Slide> = Map.new()
+    pub unwound: u64 = 0
     pub slips: u64 = 0
     pub deck: Deck = Deck {}
     pub menu: Option<Menu> = .None

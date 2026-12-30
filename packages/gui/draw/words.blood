@@ -1,14 +1,12 @@
 namespace gui
 
 priv const DAWN: f32 = 48.0
-priv const ROLL: f32 = 100.0
+priv const HELD: f32 = 100.0
 
 fn follow_words(mut v: ui.View<Msg>, look: Covers, s: State) {
     if !s.sings() { return }
-    let led = s.words.rolled_ns == 0
-    let off = v.spring("roll/${s.words.shown}", s.words.off / ROLL, if led { motion.REFLOW } else { AIM })
-    look.words_at.set(v.spring("verse/${s.words.shown}", s.words_goal(), motion.REFLOW))
-    look.words_off.set(if led { off * ROLL } else { s.words.off })
+    look.words_at.set(v.spring("verse/${s.words.shown}", s.words_goal(), GLIDE))
+    look.words_off.set(s.words.off * v.spring("held/${s.words.hand}", if s.words.rolled_ns != 0 { HELD } else { 0.0 }, GLIDE) / HELD)
 }
 
 priv fn break_words(mut v: ui.View<Msg>, text: str, size: f32, w: f32) -> Vec<str> {
@@ -54,6 +52,11 @@ priv fn sung_line(mut v: ui.View<Msg>, look: Covers, s: State, i: u64) -> f32 {
     std.f32.min(y + sung, s.sung_most()) - sung
 }
 
+priv fn note_seen(look: Covers, s: State, past: f32) {
+    look.words_seen.set(look.words_off.get() + past)
+    look.words_rolls.set(s.words.rolls)
+}
+
 priv fn first_verse(mut v: ui.View<Msg>, look: Covers, s: State) -> (u64, f32) {
     let i = std.num.min(look.words_at.get().to_u64(), s.core.lyrics.lines.len() - 1)
     let y = sung_line(mut v, look, s, i) - look.words_off.get()
@@ -61,9 +64,9 @@ priv fn first_verse(mut v: ui.View<Msg>, look: Covers, s: State) -> (u64, f32) {
         i -= 1
         y -= verse_height(mut v, s, i)
     }
-    if i > 0 || y <= WORDS_TOP { return (i, y) }
-    look.words_past.set(y - WORDS_TOP)
-    (0, WORDS_TOP)
+    let past = if i == 0 { std.f32.max(y - WORDS_TOP, 0.0) } else { 0.0 }
+    note_seen(look, s, past)
+    (i, y - past)
 }
 
 priv fn find_verses(mut v: ui.View<Msg>, look: Covers, s: State) -> Span {
