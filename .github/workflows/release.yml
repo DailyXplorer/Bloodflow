@@ -89,6 +89,28 @@ jobs:
           [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true ]
           gh release upload "$TAG" Bloodflow.dmg Bloodflow.dmg.sha256 ffmpeg/ffmpeg-*.tar.xz --clobber
 
+  windows:
+    needs: draft
+    runs-on: windows-2025
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/windows
+      - name: Build the setup
+        run: VERSION="${TAG#v}" scripts/package-windows
+      - run: scripts/test-setup-windows
+      - name: Add it to the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          sha256sum Bloodflow-setup.exe > Bloodflow-setup.exe.sha256
+          [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true ]
+          gh release upload "$TAG" Bloodflow-setup.exe Bloodflow-setup.exe.sha256 --clobber
+
   linux:
     needs: draft
     strategy:
