@@ -26,16 +26,14 @@ priv fn config_dir() -> str needs { std.sys.Env } {
 }
 
 priv fn cache_dir() -> str needs { std.sys.Env } {
-    if std.os.target() == .Windows { return windows_cache_dir() }
+    if std.os.target() == .Windows {
+        let local = std.sys.Env.var("LOCALAPPDATA") ?? ""
+        return if local.is_empty() { "" } else { "$local/bloodflow/cache" }
+    }
     let home = std.sys.Env.var("HOME") ?? ""
     if home.is_empty() { return "" }
     if on_mac() { return "$home/Library/Caches/bloodflow" }
     "${std.sys.Env.var("XDG_CACHE_HOME") ?? "$home/.cache"}/bloodflow"
-}
-
-priv fn windows_cache_dir() -> str needs { std.sys.Env } {
-    let home = std.sys.Env.var("XDG_CACHE_HOME") ?? std.sys.Env.var("LOCALAPPDATA") ?? ""
-    if home.is_empty() { "" } else { "$home/bloodflow/cache" }
 }
 
 priv const DNS_TTL_NS: u64 = 300_000_000_000

@@ -1,5 +1,7 @@
 namespace bloodflow
 
+priv fn on_windows() -> bool { std.os.target() == .Windows }
+
 test "renders layout, vein bar, and palette" {
     provide { std.sys.Host } {
         let s = seed_demo_state("fixtures")
@@ -14,7 +16,7 @@ test "renders layout, vein bar, and palette" {
         core.on(mut s, .OpenPalette)
         core.on(mut s, .PaletteInput("paper"))
         let _ = app.draw { mut v => draw_app(s, mut v) }
-        assert app.contains(sign("⌘K", "^K"))
+        assert app.contains(if on_windows() { "^K" } else { "⌘K" })
     }
 }
 
@@ -139,9 +141,25 @@ test "the terminal app names what it could not read and still ends its searches 
     }
 }
 
+test "only the Windows console gets the signs that its font has" {
+    let shown = [status_glyph(s) for s in [core.PlayStatus.Playing, core.PlayStatus.Loading, core.PlayStatus.Paused, core.PlayStatus.Failed]]
+    assert shown == if on_windows() { ["►", "○", "⏸", "!"] } else { ["▶", "◌", "⏸", "!"] }
+}
+
+test "the settings stay where each system keeps them" {
+    provide { std.sys.Env.Test } {
+        std.sys.Env.Test.set("HOME", "/home/me")
+        std.sys.Env.Test.set("APPDATA", "C:/me/Roaming")
+        std.sys.Env.Test.set("XDG_CONFIG_HOME", "")
+        assert config_dir() == if on_windows() { "C:/me/Roaming/bloodflow" } else { "/home/me/.config/bloodflow" }
+        std.sys.Env.Test.set("XDG_CONFIG_HOME", "/xdg")
+        assert config_dir() == "/xdg/bloodflow"
+    }
+}
+
 test "a Windows console that says nothing about colours gets them all, unless they are turned off" {
     provide { std.sys.Env.Test } {
-        let unsaid: terminal.ColorDepth = if std.os.target() == .Windows { .Truecolor } else { .C16 }
+        let unsaid: terminal.ColorDepth = if on_windows() { .Truecolor } else { .C16 }
         assert screen_caps().color == unsaid
         std.sys.Env.Test.set("TERM", "xterm-256color")
         assert screen_caps().color == .C256

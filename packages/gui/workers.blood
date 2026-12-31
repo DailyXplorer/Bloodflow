@@ -34,6 +34,8 @@ pub fn Wake.open() -> Wake needs { std.os.Libc, std.sys.ProcSys } {
     Wake { read: pair.read, write: pair.write }
 }
 
+pub fn Wake.pipe(w: Wake) -> Option<i32> { if w.read < 0 { .None } else { .Some(w.read) } }
+
 pub fn Wake.ring(w: Wake) needs { std.os.Libc, Glass } {
     if std.os.target() == .Windows { return Glass.ring() }
     let one: [u8; 1] = [1]
