@@ -1,36 +1,70 @@
 name: CI
 
 on:
+  push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  actions: read
 
 concurrency:
-  group: older-windows
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BLOOD_VERSION: 0.0.25
 
 jobs:
-  older:
-    runs-on: windows-2022
-    timeout-minutes: 20
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build the dev container
+        run: docker build -t bloodflow-dev .devcontainer
+      - name: Run the quality gate
+        run: |
+          docker run --rm --user root -e HOME=/home/ubuntu -v "$PWD:/work" -w /work bloodflow-dev \
+            bash -c 'git config --global --add safe.directory /work && blood pkg fetch && scripts/quality --all'
+
+  mac:
+    needs: quality
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: out/ffmpeg
+          key: ffmpeg-${{ runner.arch }}-${{ hashFiles('scripts/ffmpeg') }}
+      - name: Install Blood
+        run: |
+          curl -fsSL "https://github.com/anomalyco/blood/raw/v$BLOOD_VERSION/tools/install/install.sh" | sh -s -- --version "$BLOOD_VERSION"
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+      - run: blood pkg fetch
+      - name: Build FFmpeg and put it where Homebrew would
+        run: |
+          scripts/ffmpeg
+          ln -sfn "$PWD"/out/ffmpeg/include/* /opt/homebrew/include/
+          ln -sfn "$PWD"/out/ffmpeg/lib/lib* /opt/homebrew/lib/
+      - run: scripts/test-macos
+      - run: blood test
+
+  windows:
+    needs: quality
+    runs-on: windows-2025
+    timeout-minutes: 45
     defaults:
       run:
         shell: bash
+    env:
+      BLOOD_CPU: x86-64
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh run download 52948954072 -n windows -D out
-          cmd.exe //c ver
-      - if: ${{ !cancelled() }}
-        shell: pwsh
-        run: ./scripts/explore-windows.ps1
-      - if: ${{ !cancelled() }}
-        run: scripts/test-setup-windows
-      - if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: older
-          path: out/looks
+      - uses: ./.github/actions/windows
+      - run: blood check
+      - run: blood test
+      - run: scripts/package-windows
+      - run: scripts/test-setup-windows
