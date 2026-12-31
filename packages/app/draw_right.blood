@@ -30,7 +30,7 @@ priv fn draw_queue_drawer(mut v: tui.View<core.Msg>, s: core.State) {
     v.spacer(.Fill, .Fixed { cells: 1 })
     if s.current_track() is .Some(cur) {
         v.text("Playing now", tui.TextOptions { foreground: c_faint() })
-        v.text_untrusted("▶ ${cur.title}", tui.TextOptions { foreground: c_accent_text(), bold: true, width: .Fill })
+        v.text_untrusted("${sign("▶", "►")} ${cur.title}", tui.TextOptions { foreground: c_accent_text(), bold: true, width: .Fill })
         v.spacer(.Fill, .Fixed { cells: 1 })
     }
     let up = s.queue.upcoming(18)

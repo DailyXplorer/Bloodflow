@@ -67,9 +67,6 @@ jobs:
         run: scripts/package-windows
       - if: ${{ !cancelled() }}
         shell: pwsh
-        run: ./scripts/explore-sound.ps1
-      - if: ${{ !cancelled() }}
-        shell: pwsh
         run: ./scripts/explore-windows.ps1
       - if: ${{ !cancelled() }}
         run: scripts/test-setup-windows

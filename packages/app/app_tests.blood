@@ -14,7 +14,7 @@ test "renders layout, vein bar, and palette" {
         core.on(mut s, .OpenPalette)
         core.on(mut s, .PaletteInput("paper"))
         let _ = app.draw { mut v => draw_app(s, mut v) }
-        assert app.contains("⌘K")
+        assert app.contains(sign("⌘K", "^K"))
     }
 }
 

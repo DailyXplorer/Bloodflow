@@ -14,7 +14,7 @@ priv fn draw_now_track(mut v: tui.View<core.Msg>, s: core.State, t: core.Track) 
     let liked = if s.play.track is .Some(idx) { s.lib.is_liked(idx) } else { false }
     v.row(tui.Box { width: .Fill }) { mut v =>
         v.text_untrusted(t.title, tui.TextOptions { foreground: c_text(), bold: true, width: .Fill })
-        v.text(if liked { " ♥" } else { " ♡" }, tui.TextOptions { foreground: if liked { c_accent() } else { c_faint() } })
+        v.text(if liked { " ♥" } else { sign(" ♡", "  ") }, tui.TextOptions { foreground: if liked { c_accent() } else { c_faint() } })
     }
     let has_err = !s.play.trouble.is_empty()
     let sub = if has_err { s.play.trouble } else { t.artist }

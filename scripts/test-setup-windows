@@ -57,12 +57,12 @@ cmp "$dir/wanted/home.png" "$dir/accents/home.png" || fail "the app draws differ
 cat >"$dir/note.c" <<'END'
 #include <stdio.h>
 int main(int count, char **words) {
-    FILE *asked = fopen("asked.txt", "a");
+    FILE *asked = fopen("asked.txt", "ab");
     fprintf(asked, "%s\n", words[count - 1]);
     return fclose(asked) + 1;
 }
 END
-clang -D_CRT_SECURE_NO_WARNINGS "$dir/note.c" -o "$home/app/bin/bloodflow-signin.exe"
+clang -D_CRT_SECURE_NO_WARNINGS "$(cygpath -w "$dir/note.c")" -o "$(cygpath -w "$home/app/bin/bloodflow-signin.exe")"
 cp "$home/app/bin/bloodflow-signin.exe" "$home/app/bin/bloodflow-update.exe"
 was_asked() { grep -qx "$1" "$dir/asked.txt" 2>/dev/null; }
 (cd "$dir" && APPDATA="$(cygpath -w "$home")" LOCALAPPDATA="$(cygpath -w "$home")" "$home/app/bin/bloodflow-gui.exe") &

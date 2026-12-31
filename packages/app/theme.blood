@@ -41,10 +41,12 @@ pub fn terminal_theme() -> tui.Theme {
     }
 }
 
+pub fn sign(usual: str, in_console: str) -> str { if std.os.target() == .Windows { in_console.clone() } else { usual.clone() } }
+
 pub fn status_glyph(status: core.PlayStatus) -> str {
-    if status == .Playing { return "▶" }
+    if status == .Playing { return sign("▶", "►") }
     if status == .Paused { return "⏸" }
-    if status == .Loading { return "◌" }
+    if status == .Loading { return sign("◌", "○") }
     if status == .Failed { return "!" }
     "■"
 }
