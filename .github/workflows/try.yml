@@ -1,0 +1,42 @@
+name: Try the setup test on broken apps
+
+on:
+  push:
+    branches: [dailyxplorer/relaxed-bell-7t1gkz]
+
+permissions:
+  contents: read
+
+env:
+  BLOOD_VERSION: 0.0.25
+
+jobs:
+  broken:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: nobody asks Windows
+            break: sed -i '/WindowsRoots.complete()/d' packages/deezer/roots.blood
+          - name: the desktop app does not ask Windows
+            break: sed -i 's/provide { deezer.CompleteRoots, /provide { /' packages/gui/main.blood
+    name: ${{ matrix.name }}
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      BLOOD_CPU: x86-64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/windows
+      - run: |
+          ${{ matrix.break }}
+          git diff --stat
+          [ -n "$(git diff)" ]
+      - run: scripts/package-windows
+      - run: |
+          set +e
+          scripts/test-setup-windows 2>&1 | tee setup.log
+          grep 'missing root certificate' setup.log
