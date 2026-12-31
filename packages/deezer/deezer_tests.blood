@@ -274,3 +274,15 @@ test "a song taken out of a list moves the start of its next part back" {
     page.drop("1")
     assert page.next == "playlist:5@199" && page.tracks.len() == 1
 }
+
+test "the root certificates of the system reach the network as they are" {
+    provide { std.sys.TlsRoots.Test, WindowsRoots } {
+        std.sys.TlsRoots.Test.set_der([[1u8, 2, 3]])
+        provide { CompleteRoots } {
+            let .Der { certs, .. } = std.sys.TlsRoots.system_roots()? else { return assert false }
+            assert certs == [[1u8, 2, 3]]
+        }
+        std.sys.TlsRoots.Test.set_error(.NotFound, "ROOT")
+        provide { CompleteRoots } { assert (try std.sys.TlsRoots.system_roots()).is_err() }
+    }
+}

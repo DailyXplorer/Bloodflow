@@ -21,7 +21,7 @@ C=(clang -std=c17 -O2 -Wall -Wextra -Werror -D_CRT_SECURE_NO_WARNINGS -Ipackages
   -Ipackages/audio/ffmpeg/include -Lpackages/audio/ffmpeg/lib)
 AV=(-lavformat -lavcodec -lavutil -lswresample)
 
-audio_test() {
+c_test() {
   local name="$1"
   shift
   "${C[@]}" "scripts/$name.c" "$@" -o "$dir/$name.exe"
@@ -39,10 +39,12 @@ now_playing_test() {
 }
 
 builds=()
-audio_test chunk_io_test "${AV[@]}" & builds+=($!)
-audio_test engine_test packages/audio/c/{chunk_io,meter,stripe}.c "${AV[@]}" & builds+=($!)
-audio_test meter_test & builds+=($!)
-audio_test sink_windows_test -lole32 & builds+=($!)
+c_test chunk_io_test "${AV[@]}" & builds+=($!)
+c_test engine_test packages/audio/c/{chunk_io,meter,stripe}.c "${AV[@]}" & builds+=($!)
+c_test meter_test & builds+=($!)
+c_test sink_windows_test -lole32 & builds+=($!)
+c_test glass_windows_test -Ipackages/gui/c -lole32 -lshell32 -luser32 & builds+=($!)
+c_test roots_windows_test -Ipackages/deezer/c -lcrypt32 & builds+=($!)
 now_playing_test & builds+=($!)
 cxx_test signin_windows_test wmainCRTStartup "${SIGNIN_LIBS[@]}" & builds+=($!)
 cxx_test update_windows_test wmainCRTStartup "${UPDATE_LIBS[@]}" & builds+=($!)
@@ -50,8 +52,8 @@ failed=()
 for each in "${builds[@]}"; do wait "$each" || failed+=(build); done
 [ "${#failed[@]}" = 0 ] || { echo "test-windows: the tests do not build" >&2; exit 1; }
 
-for name in chunk_io_test engine_test meter_test sink_windows_test update_windows_test now_playing_windows_test signin_windows_test; do
+for name in chunk_io_test engine_test meter_test sink_windows_test glass_windows_test roots_windows_test update_windows_test now_playing_windows_test signin_windows_test; do
   timeout 90 "$dir/$name.exe" "$(cygpath -m "$dir")" || failed+=("$name")
 done
 [ "${#failed[@]}" = 0 ] || { echo "test-windows: failed: ${failed[*]}" >&2; exit 1; }
-echo "checked the sound output, media keys, sign-in and updates on Windows"
+echo "checked the sound output, media keys, sign-in, updates, root certificates and the end of a session on Windows"

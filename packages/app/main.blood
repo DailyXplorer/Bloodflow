@@ -150,8 +150,9 @@ pub fn main() -> u8 {
         terminal.TermWakeCtlSys,
         terminal.TermWakeSys,
         audio.Native,
+        deezer.WindowsRoots,
     } {
-        provide { http.HostLookup.CachedWithKey(dns_key, 300_000_000_000u64) } {
+        provide { deezer.CompleteRoots, http.HostLookup.CachedWithKey(dns_key, 300_000_000_000u64) } {
             provide { http.Client.Live } {
                 provide { http.Client.Decompress(8 * 1024 * 1024) } {
                     dispatch_args(std.os.args())

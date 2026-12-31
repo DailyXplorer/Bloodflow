@@ -3,6 +3,10 @@ Package {
     version: "0.1.0"
     caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler]
     test_caps: [.Env, .Stdio, .Tty]
+    ffi: Ffi {
+        symbols: ["bfl_roots_*"]
+        windows: Link { c_sources: ["c/roots_windows.c"], c_flags: ["-std=c17", "-O2", "-Wall", "-Wextra"], libs: ["crypt32"] }
+    }
     deps: [
         Dep { name: "core" }
         Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
