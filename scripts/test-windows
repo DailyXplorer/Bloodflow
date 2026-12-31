@@ -20,7 +20,6 @@ cp out/ffmpeg/bin/*.dll "$dir/"
 C=(clang -std=c17 -O2 -Wall -Wextra -Werror -D_CRT_SECURE_NO_WARNINGS -Ipackages/audio/c -Ipackages/audio/c/windows
   -Ipackages/audio/ffmpeg/include -Lpackages/audio/ffmpeg/lib)
 AV=(-lavformat -lavcodec -lavutil -lswresample)
-CXX=(clang++ "${CXX_FLAGS[@]}")
 
 audio_test() {
   local name="$1"
@@ -28,10 +27,15 @@ audio_test() {
   "${C[@]}" "scripts/$name.c" "$@" -o "$dir/$name.exe"
 }
 
+cxx_test() {
+  local name="$1" entry="$2"
+  shift 2
+  "${CXX[@]}" "scripts/$name.cpp" "$@" "-Fo:$dir/$name.obj" "-Fe:$dir/$name.exe" -link -SUBSYSTEM:CONSOLE "-ENTRY:$entry"
+}
+
 now_playing_test() {
-  clang -std=gnu17 -O2 -Wall -Wextra -Werror -fms-runtime-lib=static -Ipackages/gui/c -c packages/gui/c/now_playing_windows.c -o "$dir/now_playing.o"
-  "${CXX[@]}" -Ipackages/gui/c scripts/now_playing_windows_test.cpp "$dir/now_playing.o" \
-    -lole32 -lruntimeobject -lshcore -lshell32 -lshlwapi -luser32 -o "$dir/now_playing_windows_test.exe"
+  clang -std=gnu17 -O2 -Wall -Wextra -Werror -fms-runtime-lib=static -Ipackages/gui/c -c packages/gui/c/now_playing_windows.c -o "$dir/now_playing.obj"
+  cxx_test now_playing_windows_test mainCRTStartup -Ipackages/gui/c "$dir/now_playing.obj" {ole32,shcore,shell32,shlwapi,user32,windowsapp}.lib
 }
 
 builds=()
@@ -40,11 +44,14 @@ audio_test engine_test packages/audio/c/{chunk_io,meter,stripe}.c "${AV[@]}" & b
 audio_test meter_test & builds+=($!)
 audio_test sink_windows_test -lole32 & builds+=($!)
 now_playing_test & builds+=($!)
-"${CXX[@]}" -Wl,/ENTRY:wmainCRTStartup scripts/signin_windows_test.cpp "${SIGNIN_LIBS[@]}" -o "$dir/signin_windows_test.exe" & builds+=($!)
-"${CXX[@]}" -Wl,/ENTRY:wmainCRTStartup scripts/update_windows_test.cpp "${UPDATE_LIBS[@]}" -o "$dir/update_windows_test.exe" & builds+=($!)
-for each in "${builds[@]}"; do wait "$each"; done
+cxx_test signin_windows_test wmainCRTStartup "${SIGNIN_LIBS[@]}" & builds+=($!)
+cxx_test update_windows_test wmainCRTStartup "${UPDATE_LIBS[@]}" & builds+=($!)
+failed=()
+for each in "${builds[@]}"; do wait "$each" || failed+=(build); done
+[ "${#failed[@]}" = 0 ] || { echo "test-windows: the tests do not build" >&2; exit 1; }
 
 for name in chunk_io_test engine_test meter_test sink_windows_test update_windows_test now_playing_windows_test signin_windows_test; do
-  timeout 90 "$dir/$name.exe" "$(cygpath -m "$dir")" || { echo "$name failed"; exit 1; }
+  timeout 90 "$dir/$name.exe" "$(cygpath -m "$dir")" || failed+=("$name")
 done
+[ "${#failed[@]}" = 0 ] || { echo "test-windows: failed: ${failed[*]}" >&2; exit 1; }
 echo "checked the sound output, media keys, sign-in and updates on Windows"
