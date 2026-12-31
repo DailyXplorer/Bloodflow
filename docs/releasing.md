@@ -15,6 +15,8 @@ Only people who can write to the repository see the draft. Download the files, t
 gh release edit v0.2.0 --draft=false
 ```
 
+If the draft came from **Run workflow**, publishing it makes the tag, which starts the workflow once more. It sees that the release is published and stops there.
+
 Publishing is what tells everyone who has the app about the new version, if the repository is public. The release must be the latest one, not a pre-release.
 
 ## Windows
