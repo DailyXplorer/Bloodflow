@@ -138,3 +138,14 @@ test "the terminal app names what it could not read and still ends its searches 
         }
     }
 }
+
+test "a Windows console that says nothing about colours gets them all, unless they are turned off" {
+    provide { std.sys.Env.Test } {
+        let unsaid: terminal.ColorDepth = if std.os.target() == .Windows { .Truecolor } else { .C16 }
+        assert screen_caps().color == unsaid
+        std.sys.Env.Test.set("TERM", "xterm-256color")
+        assert screen_caps().color == .C256
+        std.sys.Env.Test.set("NO_COLOR", "1")
+        assert screen_caps().color == .Mono
+    }
+}

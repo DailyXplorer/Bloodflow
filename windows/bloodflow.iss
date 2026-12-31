@@ -73,6 +73,9 @@ Filename: "{sys}\cmdkey.exe"; Parameters: "/delete:bloodflow/deezer"; Flags: run
 Type: filesandordirs; Name: "{localappdata}\bloodflow"
 
 [Code]
+const
+  NothingToClose = 128;
+
 function UserPath(): String;
 begin
   if not RegQueryStringValue(HKCU, 'Environment', 'Path', Result) then Result := '';
@@ -106,7 +109,21 @@ begin
   SavePath(Path);
 end;
 
+procedure CloseProgram(Order: String);
+var
+  Tries, Answer: Integer;
+begin
+  for Tries := 1 to 20 do begin
+    Exec(ExpandConstant('{sys}\taskkill.exe'), Order, '', SW_HIDE, ewWaitUntilTerminated, Answer);
+    if Answer = NothingToClose then exit;
+    Sleep(250);
+  end;
+end;
+
 procedure CurUninstallStepChanged(Step: TUninstallStep);
 begin
-  if Step = usUninstall then SavePath(PathWithout(ExpandConstant('{app}\bin')));
+  if Step <> usUninstall then exit;
+  CloseProgram('/IM bloodflow-gui.exe');
+  CloseProgram('/F /IM bloodflow.exe');
+  SavePath(PathWithout(ExpandConstant('{app}\bin')));
 end;
