@@ -70,7 +70,7 @@ These builds are not signed with an Apple developer certificate, so macOS stops 
 
 **Windows** (64-bit Windows 10 version 1809 or later, or Windows 11): download `Bloodflow-setup.exe` from the [latest release](https://github.com/DailyXplorer/Bloodflow/releases/latest) and open it. It installs for you alone and asks for no administrator password.
 
-These builds are not signed with a paid certificate, so Windows may say **Windows protected your PC**. Choose **More info**, then **Run anyway**. You need to do this once per version. Bloodflow is then in the Start menu, and `bloodflow` in a new terminal starts the terminal version. Remove it under **Settings → Apps**, which also forgets your Deezer session.
+These builds are not signed with a paid certificate, so Windows may say **Windows protected your PC**. Choose **More info**, then **Run anyway**. You need to do this once per version. On some Windows 11 PCs, **Smart App Control** blocks the setup instead and [allows no exception for one app](https://support.microsoft.com/en-us/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions): there, Bloodflow has to wait for a signed build. Once installed, Bloodflow is in the Start menu, and `bloodflow` in a new terminal starts the terminal version. Remove it under **Settings → Apps**, which also forgets your Deezer session.
 
 **Linux** (Ubuntu 24.04 or later, Debian 13 or later): download the file for your processor from the [latest release](https://github.com/DailyXplorer/Bloodflow/releases/latest), `Bloodflow-amd64.deb` for Intel and AMD with AVX2 or `Bloodflow-arm64.deb` for Armv8.2 with dot product, such as a Raspberry Pi 5. Then install it:
 

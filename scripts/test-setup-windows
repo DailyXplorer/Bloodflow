@@ -8,6 +8,8 @@ APP="$(cygpath -u "$LOCALAPPDATA")/Programs/Bloodflow"
 MENU="$(cygpath -u "$APPDATA")/Microsoft/Windows/Start Menu/Programs/Bloodflow.lnk"
 BIN="$(cygpath -w "$APP/bin")"
 FEED=https://api.github.com/repos/DailyXplorer/Bloodflow/releases/latest
+ROOT=B51C067CEE2B0C3DF855AB2D92F4FE39D4E70F0E
+ROOT_RULES='HKLM\SOFTWARE\Policies\Microsoft\SystemCertificates\AuthRoot'
 FONTS="$(cygpath -w "$PWD/assets/fonts")"
 export MSYS2_ARG_CONV_EXCL='*'
 
@@ -26,6 +28,24 @@ is_running() { tasklist.exe /FI "IMAGENAME eq bloodflow-gui.exe" /NH | grep -q b
 looks_for_updates() { grep -Eq '^(none|manual [0-9.]+)$' <("$APP/bin/bloodflow-update.exe" check); }
 
 github_answers() { [ "$(curl -s -m 30 -o /dev/null -w '%{http_code}' "$FEED")" = 200 ]; }
+
+root_is_trusted() { [ "$(powershell.exe -NoProfile -Command "Test-Path Cert:\\CurrentUser\\Root\\$ROOT" | tr -d '\r')" = True ]; }
+
+take_root_away() {
+  if reg.exe query "$ROOT_RULES" /v DisableRootAutoUpdate >/dev/null 2>&1; then
+    echo "::warning::Windows may not add root certificates here, so the app was not tried without one"
+    return
+  fi
+  powershell.exe -NoProfile -Command "Export-Certificate -Cert Cert:\\CurrentUser\\Root\\$ROOT -FilePath '$(cygpath -w "$dir/root.cer")' -ErrorAction Ignore | Out-Null
+    Remove-Item Cert:\\LocalMachine\\AuthRoot\\$ROOT, Cert:\\LocalMachine\\Root\\$ROOT -ErrorAction Ignore; exit 0"
+  if root_is_trusted; then echo "::warning::only an administrator can try the app without a root certificate"; else echo "took a root certificate away"; fi
+}
+
+root_comes_back() {
+  if wait_until root_is_trusted; then return 0; fi
+  [ ! -f "$dir/root.cer" ] || certutil.exe -addstore AuthRoot "$(cygpath -w "$dir/root.cer")" >/dev/null
+  return 1
+}
 
 wait_until() {
   for _ in $(seq 60); do
@@ -86,13 +106,17 @@ wait_until is_closed || fail "the app does not close when asked"
 
 clang -std=c17 -O2 -Wall -Wextra -Werror "$(cygpath -w scripts/console_windows_test.c)" -o "$(cygpath -w "$dir/console.exe")"
 mkdir "$dir/terminal"
+take_root_away
 APPDATA="$(cygpath -w "$dir/terminal")" "$dir/console.exe" "$(cygpath -w "$APP/bin/bloodflow.exe")" || fail "the terminal app does not work in a console"
 grep -q '"volume":85' "$dir/terminal/bloodflow/state.json" || fail "the terminal app does not keep its volume"
+root_comes_back || fail "the terminal app does not have Windows add a missing root certificate"
 
+take_root_away
 "$APP/bin/bloodflow-gui.exe" &
 wait_until is_running || fail "the installed app does not start"
 sleep 3
 is_running || fail "the installed app did not stay open"
+root_comes_back || fail "the app does not have Windows add a missing root certificate"
 touch "$APP/bin/old.dll"
 set_up
 [ ! -e "$APP/bin/old.dll" ] || fail "an update leaves old files behind"
