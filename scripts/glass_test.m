@@ -21,6 +21,8 @@ static void turn(FakeWindow *window, BOOL full, NSNotificationName name) {
     [NSNotificationCenter.defaultCenter postNotificationName:name object:window];
 }
 
+static NSNotificationName const failed_to_leave = @"BloodUiWindowDidFailToExitFullScreenNotification";
+
 static int veiled(NSWindow *window) {
     int count = 0;
     for (NSWindowButton b = NSWindowCloseButton; b <= NSWindowZoomButton; b++) {
@@ -31,26 +33,47 @@ static int veiled(NSWindow *window) {
     return count;
 }
 
-static void wait_for_buttons(NSWindow *window) {
-    NSDate *limit = [NSDate dateWithTimeIntervalSinceNow:2];
-    while (veiled(window) && limit.timeIntervalSinceNow > 0) {
-        [NSRunLoop.mainRunLoop runMode:NSDefaultRunLoopMode beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.02]];
-    }
-    assert(veiled(window) == 0);
+static void run_for(NSTimeInterval seconds) {
+    NSDate *end = [NSDate dateWithTimeIntervalSinceNow:seconds];
+    while (end.timeIntervalSinceNow > 0) [NSRunLoop.mainRunLoop runMode:NSDefaultRunLoopMode beforeDate:end];
 }
 
-static void leave_with_veiled_buttons(FakeWindow *window, BOOL full, NSNotificationName end) {
+static NSTimeInterval wait_for_buttons(NSWindow *window) {
+    NSTimeInterval start = NSProcessInfo.processInfo.systemUptime;
+    NSTimeInterval waited = 0;
+    while (veiled(window) && waited < 1) {
+        run_for(0.01);
+        waited = NSProcessInfo.processInfo.systemUptime - start;
+    }
     assert(veiled(window) == 0);
+    return waited;
+}
+
+static void begin_to_leave(FakeWindow *window) {
     turn(window, YES, NSWindowWillExitFullScreenNotification);
     assert(veiled(window) == 3);
+}
+
+static void end_on_a_busy_mac(FakeWindow *window, BOOL full, NSNotificationName end) {
     turn(window, full, end);
+    usleep(150000);
     assert(veiled(window) == 3);
-    wait_for_buttons(window);
+    assert(wait_for_buttons(window) >= 0.09);
 }
 
 static void fail_to_leave(FakeWindow *window, int wake) {
-    leave_with_veiled_buttons(window, YES, @"BloodUiWindowDidFailToExitFullScreenNotification");
+    begin_to_leave(window);
+    end_on_a_busy_mac(window, YES, failed_to_leave);
     assert(bfl_glass_full() && rings(wake) == 0);
+}
+
+static void leave_right_after_failing(FakeWindow *window) {
+    begin_to_leave(window);
+    turn(window, YES, failed_to_leave);
+    begin_to_leave(window);
+    run_for(0.3);
+    assert(veiled(window) == 3);
+    end_on_a_busy_mac(window, NO, NSWindowDidExitFullScreenNotification);
 }
 
 int main(void) {
@@ -70,7 +93,7 @@ int main(void) {
         turn(window, YES, NSWindowDidEnterFullScreenNotification);
         assert(bfl_glass_full() && rings(wake[0]) == 1);
         fail_to_leave(window, wake[0]);
-        leave_with_veiled_buttons(window, NO, NSWindowDidExitFullScreenNotification);
+        leave_right_after_failing(window);
         assert(!bfl_glass_full() && rings(wake[0]) == 1);
     }
     return 0;
