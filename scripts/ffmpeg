@@ -42,6 +42,12 @@ echo "$SHA256  $work/ffmpeg.tar.xz" | shasum -a 256 -c - >/dev/null
 tar -xf "$work/ffmpeg.tar.xz" -C "$work"
 cd "$work/ffmpeg-$VERSION"
 
+if on_windows; then
+  strict='SCH_CRED_AUTO_CRED_VALIDATION |'
+  grep -qF "$strict" libavformat/tls_schannel.c
+  sed -i "s/$strict/$strict SCH_CRED_IGNORE_NO_REVOCATION_CHECK | SCH_CRED_IGNORE_REVOCATION_OFFLINE |/" libavformat/tls_schannel.c
+fi
+
 ./configure --prefix="$work/ffmpeg" --enable-shared --disable-static \
   --disable-autodetect --disable-everything --disable-programs --disable-doc --disable-debug \
   --disable-avdevice --disable-avfilter --disable-swscale \

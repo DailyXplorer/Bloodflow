@@ -21,7 +21,7 @@ Publishing is what tells everyone who has the app about the new version, if the 
 
 `scripts/package-windows` tests the Windows parts, builds both apps and the two helpers with the version number in them, checks that every library they need is packed or comes with Windows, and makes the setup with Inno Setup from `windows/bloodflow.iss`. `scripts/test-setup-windows` then installs it, draws the home page, presses keys in the terminal app, checks that both apps have Windows add a root certificate that is missing, updates it in place and removes it again. If GitHub refuses the machine that runs it, for example because it asked too often, the test says so and goes on without looking for updates.
 
-The setup is not signed, so Windows asks each person to choose **More info → Run anyway**, and blocks the setup outright where **Smart App Control** is on, as it can be on Windows 11. A certificate would remove that: sign the programs in `out/windows/bin` before Inno Setup runs, then the setup itself.
+The setup is not signed, so Windows asks each person to choose **More info → Run anyway**, and blocks the setup outright where **Smart App Control** is on, as it can be on Windows 11. A certificate puts your name on the setup and lets it run under Smart App Control. The first warning only goes away [once Windows has seen the setup often enough](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation). To sign, sign every program and library in `out/windows/bin` before Inno Setup runs, and let Inno Setup sign the setup and its uninstaller itself with [`SignTool`](https://jrsoftware.org/ishelp/topic_setup_signtool.htm).
 
 ## With or without an Apple certificate
 

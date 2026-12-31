@@ -14,12 +14,51 @@ source windows/helper.sh
 
 mkdir -p out
 dir="$(mktemp -d out/tests.XXXXXX)"
-trap 'rm -rf "$dir"' EXIT
+authority="Bloodflow test $RANDOM"
+trap 'forget_authority; rm -rf "$dir"' EXIT
 cp out/ffmpeg/bin/*.dll "$dir/"
 
 C=(clang -std=c17 -O2 -Wall -Wextra -Werror -D_CRT_SECURE_NO_WARNINGS -Ipackages/audio/c -Ipackages/audio/c/windows
   -Ipackages/audio/ffmpeg/include -Lpackages/audio/ffmpeg/lib)
 AV=(-lavformat -lavcodec -lavutil -lswresample)
+
+forget_authority() { MSYS2_ARG_CONV_EXCL='*' certutil.exe -delstore Root "$authority" >/dev/null 2>&1 || true; }
+
+make_site() {
+  echo subjectAltName=DNS:localhost >site.ext
+  openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=$authority" -keyout authority.key -out authority.crt
+  openssl req -newkey rsa:2048 -nodes -subj /CN=localhost -keyout site.key -out site.csr
+  openssl x509 -req -in site.csr -CA authority.crt -CAkey authority.key -CAcreateserial -days 2 -extfile site.ext -out site.crt
+}
+
+site_answers() {
+  for _ in $(seq 40); do
+    if curl -skf -m 5 -o site.seen "$1"; then return 0; fi
+    sleep 0.25
+  done
+  return 1
+}
+
+visit_site() {
+  site_answers "$1" || { echo "test-windows: the test site does not answer" >&2; return 1; }
+  timeout 60 ./https_windows_test.exe "$1" unknown || return 1
+  if ! certutil.exe -addstore Root authority.crt >/dev/null; then
+    echo "not checked that https works where no one can tell whether a certificate was revoked: only an administrator can"
+    return 0
+  fi
+  timeout 60 ./https_windows_test.exe "$1" trusted
+}
+
+https_check() (
+  cd "$dir"
+  export MSYS2_ARG_CONV_EXCL='*'
+  make_site >site.log 2>&1 || { cat site.log >&2; return 1; }
+  port=$((20000 + RANDOM % 20000))
+  openssl s_server -quiet -WWW -accept "$port" -cert site.crt -key site.key </dev/null >/dev/null 2>&1 &
+  site=$!
+  trap 'kill "$site"' EXIT
+  visit_site "https://localhost:$port/site.ext"
+)
 
 c_test() {
   local name="$1"
@@ -42,6 +81,7 @@ builds=()
 c_test chunk_io_test "${AV[@]}" & builds+=($!)
 c_test engine_test packages/audio/c/{chunk_io,meter,stripe}.c "${AV[@]}" & builds+=($!)
 c_test meter_test & builds+=($!)
+c_test https_windows_test "${AV[@]}" & builds+=($!)
 c_test sink_windows_test -lole32 & builds+=($!)
 c_test glass_windows_test -Ipackages/gui/c -lole32 -lshell32 -luser32 & builds+=($!)
 c_test roots_windows_test -Ipackages/deezer/c -lcrypt32 -ladvapi32 & builds+=($!)
@@ -55,5 +95,6 @@ for each in "${builds[@]}"; do wait "$each" || failed+=(build); done
 for name in chunk_io_test engine_test meter_test sink_windows_test glass_windows_test roots_windows_test update_windows_test now_playing_windows_test signin_windows_test; do
   timeout 90 "$dir/$name.exe" "$(cygpath -m "$dir")" || failed+=("$name")
 done
+https_check || failed+=(https_check)
 [ "${#failed[@]}" = 0 ] || { echo "test-windows: failed: ${failed[*]}" >&2; exit 1; }
-echo "checked the sound output, media keys, sign-in, updates, root certificates and the end of a session on Windows"
+echo "checked the sound output, media keys, sign-in, updates, https, root certificates and the end of a session on Windows"
