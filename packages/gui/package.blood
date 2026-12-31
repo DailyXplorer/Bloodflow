@@ -2,6 +2,13 @@ Package {
     name: "gui"
     version: "0.1.0"
     entry: "gui.main"
+    windows: Windows {
+        icon: "windows/bloodflow.ico"
+        product: "Bloodflow"
+        description: "Bloodflow"
+        company: "DailyXplorer"
+        copyright: "Copyright (c) 2026 DailyXplorer"
+    }
     ffi: Ffi {
         symbols: ["bfl_glass_*", "bfl_now_*"]
         linux: Link { c_sources: ["c/glass_linux.c", "c/title_bar_linux.c", "c/now_playing_linux.c"], include_dirs: ["c"], libs: ["wayland-client", "xcb"] }
@@ -10,6 +17,13 @@ Package {
             include_dirs: ["c"]
             c_flags: ["-fobjc-arc", "-O2", "-Wall", "-Wextra"]
             frameworks: ["Cocoa", "MediaPlayer", "QuartzCore"]
+        }
+        windows: Link {
+            c_sources: ["c/glass_windows.c", "c/now_playing_windows.c"]
+            include_dirs: ["c"]
+            c_flags: ["-std=gnu17", "-O2", "-Wall", "-Wextra"]
+            libs: ["ole32", "runtimeobject", "shcore", "shell32", "shlwapi", "user32"]
+            ld_flags: ["-Wl,/SUBSYSTEM:WINDOWS"]
         }
     }
     deps: [

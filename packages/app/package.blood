@@ -2,6 +2,12 @@ Package {
     name: "bloodflow"
     version: "0.1.0"
     entry: "bloodflow.main"
+    windows: Windows {
+        product: "Bloodflow"
+        description: "Bloodflow in the terminal"
+        company: "DailyXplorer"
+        copyright: "Copyright (c) 2026 DailyXplorer"
+    }
     ffi: Ffi {}
     deps: [
         Dep { name: "tui", source: .Blood, caps: [.Env], allow_ffi: true }

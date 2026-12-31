@@ -4,6 +4,7 @@ priv fn config_dir() -> str needs { std.sys.Env } {
     if std.sys.Env.var("XDG_CONFIG_HOME") is .Some(xdg) && !xdg.is_empty() {
         return "$xdg/bloodflow"
     }
+    if std.os.target() == .Windows { return "${std.sys.Env.var("APPDATA") ?? "."}/bloodflow" }
     let home = std.sys.Env.var("HOME") ?? "/tmp"
     "$home/.config/bloodflow"
 }

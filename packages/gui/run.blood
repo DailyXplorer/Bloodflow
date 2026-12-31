@@ -206,6 +206,13 @@ priv fn sync_window(mut r: ui.app.Runner<ui.app.Main, Msg>, l: Lines, mut look: 
     if changed { r.invalidate(ui.app.MAIN) }
 }
 
+priv fn answer_ring(mut r: ui.app.Runner<ui.app.Main, Msg>, mut s: State, l: Lines, save: str) needs { ui.WindowHost, audio.Native, Glass, NowCenter, std.os.Libc, std.sys.Clock, std.sys.Fs } {
+    if std.os.target() == .Windows {
+        if Glass.rung() == 0 { return }
+        let _ = r.send(mut s, ui.app.MAIN, .Pump, { mut s, move m, mut c => l.turn(mut s, move m, mut c, save) })
+    }
+}
+
 priv fn window_loop(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.WindowHost, audio.Native, Glass, NowCenter, std.os.Libc, std.sys.Clock, std.sys.Fs } {
     Glass.settle(l.wake.write)
     s.deck.live = NowCenter.open(l.wake.write) != 0
@@ -226,7 +233,7 @@ priv fn window_loop(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.Win
                 let size = ui.app.Size.new(1280.0, 820.0)
                 sh.window_with(ui.app.MAIN, "Bloodflow", ui.app.WindowSpec { kind: .Standard { initial_size: size, min: .Some(ui.app.Size.new(560.0, 480.0)) }, capacity: 1024 })
                 sh.on_change { i => .Resized { w: i.w, h: i.h, scale: i.scale } }
-                sh.fd(l.wake.read, .Pump)
+                if std.os.target() != .Windows { sh.fd(l.wake.read, .Pump) }
             },
             { _id, s, mut v => draw(mut v, look, s) },
             { mut s, move m, mut c =>
@@ -235,6 +242,7 @@ priv fn window_loop(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.Win
             },
         )
         if !more { break }
+        answer_ring(mut r, mut s, l, launch.save)
         s.waves = s.shows_waves(look)
         if r.is_open(ui.app.MAIN) { sync_window(mut r, l, mut look, s, mut dressed) }
     }
