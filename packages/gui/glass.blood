@@ -1,7 +1,8 @@
 namespace gui
 
 pub shareable extern service Glass {
-    fn settle() = "bfl_glass_settle"
+    fn settle(wake: i32) = "bfl_glass_settle"
     fn keep_title_bar() = "bfl_glass_keep_title_bar"
     fn seen() -> i32 = "bfl_glass_seen"
+    fn full() -> i32 = "bfl_glass_full"
 }

@@ -9,8 +9,8 @@ fn draw_drop(mut v: ui.View<Msg>, look: Covers, key: str, size: f32) {
     }
 }
 
-priv fn draw_brand(mut v: ui.View<Msg>, look: Covers) {
-    v.spacer("strip", .Fill, px(strip_h()))
+priv fn draw_brand(mut v: ui.View<Msg>, look: Covers, s: State) {
+    v.spacer("strip", .Fill, px(s.strip_h()))
     v.row("brand", ui.Box { h: px(BRAND_H), gap: 9.0, align: .Center, pad: pad(21.0, 0.0, 12.0, 8.0) }) { v =>
         draw_drop(mut v, look, "drop", 32.0)
         line(mut v, "name", "Bloodflow", .Fill, type_of(20.0, TITLES, TEXT))
@@ -60,7 +60,7 @@ priv fn draw_side_rows(mut v: ui.View<Msg>, look: Covers, s: State) {
 
 priv fn draw_side_whole(mut v: ui.View<Msg>, look: Covers, s: State) {
     v.col("side", ui.Box { w: px(s.side_full()), h: .Fill }) { v =>
-        draw_brand(mut v, look)
+        draw_brand(mut v, look, s)
         v.col("nav", ui.Box { h: px(NAV_H), gap: 2.0, pad: ui.Insets.xy(10.0, 0.0) }) { v =>
             for way in ways(s) { draw_nav(mut v, look, way) }
         }

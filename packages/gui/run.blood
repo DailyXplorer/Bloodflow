@@ -113,7 +113,8 @@ priv fn Lines.pump(l: Lines, mut s: State, mut cmds: ui.Cmds<Msg>) needs { NowCe
     s.carry_on(mut cmds)
 }
 
-priv fn Lines.turn(l: Lines, mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>, save: str) needs { audio.Native, NowCenter, std.os.Libc, std.sys.Clock, std.sys.Fs } {
+priv fn Lines.turn(l: Lines, mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>, save: str) needs { audio.Native, Glass, NowCenter, std.os.Libc, std.sys.Clock, std.sys.Fs } {
+    s.fill(Glass.full() != 0)
     s.now_ns = std.sys.Clock.now()
     s.core.wall_s = std.time.wall_ns().to_u64() / 1_000_000_000
     if msg is .Frame && s.dances() { s.flow.hear_beat(audio.beat()) }
@@ -206,7 +207,7 @@ priv fn sync_window(mut r: ui.app.Runner<ui.app.Main, Msg>, l: Lines, mut look: 
 }
 
 priv fn window_loop(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.WindowHost, audio.Native, Glass, NowCenter, std.os.Libc, std.sys.Clock, std.sys.Fs } {
-    Glass.settle()
+    Glass.settle(l.wake.write)
     s.deck.live = NowCenter.open(l.wake.write) != 0
     defer NowCenter.close()
     let r = ui.app.Runner.open<ui.app.Main, Msg>()

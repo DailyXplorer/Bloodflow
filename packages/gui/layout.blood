@@ -41,7 +41,7 @@ pub struct Span { pub first: u64, pub end: u64, pub top: f32 }
 pub struct Sight { pub block: u64, pub y: f32 }
 
 @derive(Copy)
-pub struct Spread { pub side: f32, pub room: f32, pub main: f32, pub right: f32 }
+pub struct Spread { pub side: f32, pub room: f32, pub main: f32, pub right: f32, pub lead: f32 }
 
 pub fn Page.blocks(p: Page) -> u64 { 3 + p.rows + p.racks.len() }
 
@@ -88,9 +88,13 @@ pub fn cards(w: f32, least: f32) -> (u64, f32) {
 
 pub fn State.slim(s: State) -> bool { s.w < 860.0 }
 
-pub fn strip_h() -> f32 { if on_mac() { 34.0 } else { 6.0 } }
+pub fn State.window_buttons(s: State) -> bool { on_mac() && !s.full }
 
-pub fn State.side_top(_s: State) -> f32 { strip_h() + BRAND_H + NAV_H + SHELF_H }
+pub fn State.strip_h(s: State) -> f32 { if s.window_buttons() { 34.0 } else { 3.0 } }
+
+pub fn State.lead_from(s: State, x: f32) -> f32 { std.f32.max((if s.window_buttons() { 88.0 } else { 20.0 }) - x, 20.0) }
+
+pub fn State.side_top(s: State) -> f32 { s.strip_h() + BRAND_H + NAV_H + SHELF_H }
 
 pub fn State.account_h(s: State) -> f32 {
     if s.core.account == .Off { return 0.0 }
@@ -118,7 +122,7 @@ priv fn State.right_beside(s: State, room: f32) -> f32 {
 pub fn State.spread(s: State, side: f32) -> Spread {
     let room = if s.side_over() { 0.0 } else { side }
     let right = s.right_beside(room)
-    Spread { side, room, main: s.w - room - right, right }
+    Spread { side, room, main: s.w - room - right, right, lead: s.lead_from(room) }
 }
 
 pub fn State.right_w(s: State) -> f32 { s.right_beside(s.side_room()) }
@@ -229,7 +233,7 @@ priv fn State.place_now(s: State) -> u64 {
     drawn.push(songs * 64 + s.core.lib.shelves.len())
     drawn.push(s.core.lib.found.len() * 2 + flag(s.core.finding))
     drawn.push(s.slips)
-    drawn.push(flag(s.staged()) + flag(s.stage_list) * 2 + flag(s.panel() == .Hidden) * 4 + flag(s.core.palette is .None) * 8 + flag(s.menu is .None) * 16 + flag(s.words.rolled_ns != 0) * 32)
+    drawn.push(flag(s.staged()) + flag(s.stage_list) * 2 + flag(s.panel() == .Hidden) * 4 + flag(s.core.palette is .None) * 8 + flag(s.menu is .None) * 16 + flag(s.words.rolled_ns != 0) * 32 + flag(s.full) * 64)
     stamp(drawn)
 }
 

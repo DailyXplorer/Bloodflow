@@ -29,14 +29,14 @@ fn draw_stage(mut v: ui.View<Msg>, look: Covers, s: State, risen: f32) {
         v.stack("in", ui.Box { h: px(s.main_h()), style: v.style(st) }) { v =>
             unseen(mut v, "b", "Now playing", bare(), .Nothing)
             draw_stage_parts(mut v, look, s, sh)
-            draw_stage_head(mut v, look)
+            draw_stage_head(mut v, look, s)
         }
         if !s.reads() { rolls(mut v) { dy => .RightScroll(dy) } }
     }
 }
 
-priv fn draw_stage_head(mut v: ui.View<Msg>, look: Covers) {
-    v.row("head", ui.Box { h: px(STAGE_TOP), gap: 6.0, align: .Center, pad: pad(if on_mac() { 88.0 } else { 20.0 }, 0.0, 20.0, 0.0) }) { v =>
+priv fn draw_stage_head(mut v: ui.View<Msg>, look: Covers, s: State) {
+    v.row("head", ui.Box { h: px(STAGE_TOP), gap: 6.0, align: .Center, pad: pad(s.lead_from(0.0), 0.0, 20.0, 0.0) }) { v =>
         icon(mut v, look, "x", "down", "Close the big view", Glyph { box: 36.0, size: 20.0, rgb: TEXT }, .Stage)
         line(mut v, "t", "Now playing", .Fill, type_of(15.0, TITLES, TEXT))
     }

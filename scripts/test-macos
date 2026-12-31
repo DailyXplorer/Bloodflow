@@ -17,5 +17,8 @@ clang "${flags[@]}" -g -fsanitize=address,undefined scripts/now_playing_test.m \
 clang "${flags[@]}" -Wno-unused-parameter -g -fsanitize=address,undefined scripts/signin_test.m \
   -framework Cocoa -framework WebKit -framework Security -o "$dir/signin_test"
 "$dir/signin_test"
+clang "${flags[@]}" -g -fsanitize=address,undefined scripts/glass_test.m \
+  -framework Cocoa -framework QuartzCore -o "$dir/glass_test"
+"$dir/glass_test"
 wait "$updates"
-echo "checked now playing and the sign-in window"
+echo "checked now playing, the sign-in window and full screen"

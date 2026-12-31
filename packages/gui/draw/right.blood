@@ -9,7 +9,7 @@ fn draw_right(mut v: ui.View<Msg>, look: Covers, s: State) {
 }
 
 priv fn draw_right_head(mut v: ui.View<Msg>, look: Covers, s: State, title: str, d: core.Drawer) {
-    v.row("head", ui.Box { h: px(56.0), align: .Center, pad: pad(lead_from(s.w - s.right_w()), 0.0, 12.0, 0.0) }) { v =>
+    v.row("head", ui.Box { h: px(56.0), align: .Center, pad: pad(s.lead_from(s.w - s.right_w()), 0.0, 12.0, 0.0) }) { v =>
         line(mut v, "t", title, .Fill, type_of(17.0, TITLES, TEXT))
         icon(mut v, look, "x", "close", "Close the panel", Glyph { box: 32.0, size: 15.0 }, .Core(.ToggleDrawer(d)))
     }
