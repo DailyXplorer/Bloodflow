@@ -21,6 +21,29 @@ static void turn(FakeWindow *window, BOOL full, NSNotificationName name) {
     [NSNotificationCenter.defaultCenter postNotificationName:name object:window];
 }
 
+static int veiled(NSWindow *window) {
+    int count = 0;
+    for (NSWindowButton b = NSWindowCloseButton; b <= NSWindowZoomButton; b++) {
+        NSButton *button = [window standardWindowButton:b];
+        assert(button);
+        count += button.hidden;
+    }
+    return count;
+}
+
+static void leave_with_veiled_buttons(FakeWindow *window, BOOL full, NSNotificationName end) {
+    assert(veiled(window) == 0);
+    turn(window, YES, NSWindowWillExitFullScreenNotification);
+    assert(veiled(window) == 3);
+    turn(window, full, end);
+    assert(veiled(window) == 0);
+}
+
+static void fail_to_leave(FakeWindow *window, int wake) {
+    leave_with_veiled_buttons(window, YES, @"BloodUiWindowDidFailToExitFullScreenNotification");
+    assert(bfl_glass_full() && rings(wake) == 0);
+}
+
 int main(void) {
     @autoreleasepool {
         [NSApplication sharedApplication];
@@ -28,7 +51,8 @@ int main(void) {
         assert(pipe(wake) == 0 && fcntl(wake[0], F_SETFL, O_NONBLOCK) == 0);
         bfl_glass_settle(wake[1]);
         FakeWindow *window = [[FakeWindow alloc] initWithContentRect:NSMakeRect(0, 0, 200, 100)
-                                                           styleMask:NSWindowStyleMaskTitled
+                                                           styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable |
+                                                                     NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable
                                                              backing:NSBackingStoreBuffered
                                                                defer:NO];
         window.releasedWhenClosed = NO;
@@ -36,7 +60,8 @@ int main(void) {
         assert(!bfl_glass_full() && rings(wake[0]) == 0);
         turn(window, YES, NSWindowDidEnterFullScreenNotification);
         assert(bfl_glass_full() && rings(wake[0]) == 1);
-        turn(window, NO, NSWindowDidExitFullScreenNotification);
+        fail_to_leave(window, wake[0]);
+        leave_with_veiled_buttons(window, NO, NSWindowDidExitFullScreenNotification);
         assert(!bfl_glass_full() && rings(wake[0]) == 1);
     }
     return 0;

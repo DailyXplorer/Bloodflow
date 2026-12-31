@@ -35,12 +35,27 @@ static void watch(NSNotificationName name, void (^heard)(void)) {
                                                }];
 }
 
+static void veil_buttons_on(NSNotificationName name, BOOL veiled) {
+    [NSNotificationCenter.defaultCenter addObserverForName:name
+                                                    object:nil
+                                                     queue:nil
+                                                usingBlock:^(NSNotification *note) {
+                                                    NSWindow *window = note.object;
+                                                    for (NSWindowButton b = NSWindowCloseButton; b <= NSWindowZoomButton; b++) {
+                                                        [window standardWindowButton:b].hidden = veiled;
+                                                    }
+                                                }];
+}
+
 void bfl_glass_settle(int32_t wake) {
     @autoreleasepool {
         spare_buffers();
         watch(NSWindowDidChangeOcclusionStateNotification, ^{ look_again(); });
         watch(NSWindowDidEnterFullScreenNotification, ^{ write(wake, "", 1); });
         watch(NSWindowDidExitFullScreenNotification, ^{ write(wake, "", 1); });
+        veil_buttons_on(NSWindowWillExitFullScreenNotification, YES);
+        veil_buttons_on(NSWindowDidExitFullScreenNotification, NO);
+        veil_buttons_on(@"BloodUiWindowDidFailToExitFullScreenNotification", NO);
     }
 }
 
