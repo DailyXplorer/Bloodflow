@@ -4,6 +4,7 @@
 #include <stdatomic.h>
 #include <unistd.h>
 
+static const int64_t old_picture_ns = 100 * NSEC_PER_MSEC;
 static atomic_int glass_seen = 1;
 
 static void look_again(void) {
@@ -35,15 +36,27 @@ static void watch(NSNotificationName name, void (^heard)(void)) {
                                                }];
 }
 
-static void veil_buttons_on(NSNotificationName name, BOOL veiled) {
+static void veil_buttons(NSWindow *window, BOOL veiled) {
+    for (NSWindowButton b = NSWindowCloseButton; b <= NSWindowZoomButton; b++) {
+        [window standardWindowButton:b].hidden = veiled;
+    }
+}
+
+static void veil_buttons_on(NSNotificationName name) {
+    [NSNotificationCenter.defaultCenter addObserverForName:name
+                                                    object:nil
+                                                     queue:nil
+                                                usingBlock:^(NSNotification *note) { veil_buttons(note.object, YES); }];
+}
+
+static void unveil_buttons_after(NSNotificationName name) {
     [NSNotificationCenter.defaultCenter addObserverForName:name
                                                     object:nil
                                                      queue:nil
                                                 usingBlock:^(NSNotification *note) {
                                                     NSWindow *window = note.object;
-                                                    for (NSWindowButton b = NSWindowCloseButton; b <= NSWindowZoomButton; b++) {
-                                                        [window standardWindowButton:b].hidden = veiled;
-                                                    }
+                                                    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, old_picture_ns),
+                                                                   dispatch_get_main_queue(), ^{ veil_buttons(window, NO); });
                                                 }];
 }
 
@@ -53,9 +66,9 @@ void bfl_glass_settle(int32_t wake) {
         watch(NSWindowDidChangeOcclusionStateNotification, ^{ look_again(); });
         watch(NSWindowDidEnterFullScreenNotification, ^{ write(wake, "", 1); });
         watch(NSWindowDidExitFullScreenNotification, ^{ write(wake, "", 1); });
-        veil_buttons_on(NSWindowWillExitFullScreenNotification, YES);
-        veil_buttons_on(NSWindowDidExitFullScreenNotification, NO);
-        veil_buttons_on(@"BloodUiWindowDidFailToExitFullScreenNotification", NO);
+        veil_buttons_on(NSWindowWillExitFullScreenNotification);
+        unveil_buttons_after(NSWindowDidExitFullScreenNotification);
+        unveil_buttons_after(@"BloodUiWindowDidFailToExitFullScreenNotification");
     }
 }
 
