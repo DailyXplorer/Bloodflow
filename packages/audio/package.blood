@@ -25,7 +25,8 @@ Package {
             include_dirs: ["c/windows", "ffmpeg/include"]
             lib_dirs: ["ffmpeg/lib"]
             c_flags: ["-D_CRT_SECURE_NO_WARNINGS"]
-            libs: ["avformat", "avcodec", "avutil", "swresample", "ole32"]
+            libs: ["avformat", "avcodec", "avutil", "swresample", "ole32", "delayimp"]
+            ld_flags: ["-Wl,/DELAYLOAD:avformat-63.dll", "-Wl,/DELAYLOAD:avcodec-63.dll", "-Wl,/DELAYLOAD:avutil-61.dll", "-Wl,/DELAYLOAD:swresample-7.dll"]
         }
     }
 }

@@ -75,6 +75,14 @@ jobs:
       - if: ${{ !cancelled() }}
         run: scripts/test-setup-windows
       - if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./scripts/explore-sound.ps1
+      - if: ${{ !cancelled() }}
+        run: |
+          clang -std=c17 -O2 -D_CRT_SECURE_NO_WARNINGS -Ipackages/audio/c -Ipackages/audio/c/windows scripts/explore_sound.c packages/audio/c/sink_windows.c -lole32 -o out/sound.exe
+          timeout 60 out/sound.exe
+          out/windows/bin/bloodflow.exe --live-check || echo "live check: $?"
+      - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: windows

@@ -14,7 +14,8 @@ trap 'rm -rf "$work"' EXIT
 curl -fsSL --retry 5 --retry-all-errors -o "$work/webview2.zip" \
   "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/$VERSION/microsoft.web.webview2.$VERSION.nupkg"
 echo "$SHA256  $work/webview2.zip" | sha256sum -c - >/dev/null
-unzip -q "$work/webview2.zip" -d "$work/webview2"
+mkdir "$work/webview2"
+"$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$(cygpath -w "$work/webview2.zip")" -C "$(cygpath -w "$work/webview2")"
 rm -rf out/webview2
 mkdir -p "$KEPT"
 cp "$work"/webview2/build/native/include/WebView2.h "$work"/webview2/build/native/x64/WebView2LoaderStatic.lib "$KEPT/"
