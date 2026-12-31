@@ -1,8 +1,8 @@
 #!/usr/bin/python3 -I
 import http.client, json, os, platform, re, subprocess, sys, urllib.request
 
-FEED = "https://api.github.com/repos/DailyXplorer/Boodflow/releases/latest"
-PAGE = "https://github.com/DailyXplorer/Boodflow/releases/latest"
+FEED = "https://api.github.com/repos/DailyXplorer/Bloodflow/releases/latest"
+PAGE = "https://github.com/DailyXplorer/Bloodflow/releases/latest"
 MINE = os.path.join(os.path.dirname(os.path.realpath(__file__)), "../version")
 PACKAGES = {"x86_64": "Bloodflow-amd64.deb", "aarch64": "Bloodflow-arm64.deb"}
 BROKEN = (OSError, ValueError, KeyError, TypeError, http.client.HTTPException)
