@@ -84,9 +84,24 @@ jobs:
           pacman -S --noconfirm --needed diffutils make nasm
           scripts/ffmpeg
       - run: blood pkg fetch
-      - run: scripts/test-windows
       - name: Run the Blood tests
         run: |
           export PATH="$PWD/out/ffmpeg/bin:$PATH"
           blood check
           blood test
+      - if: ${{ !cancelled() }}
+        run: scripts/package-windows
+      - if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./scripts/explore-windows.ps1
+      - if: ${{ !cancelled() }}
+        run: scripts/test-setup-windows
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: windows
+          path: |
+            out/looks
+            out/windows
+            out/Bloodflow-setup.exe
+            out/shots

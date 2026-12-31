@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+fail() { echo "package-windows: $1" >&2; exit 1; }
+
+case "$(uname -s)" in
+  MSYS* | MINGW*) ;;
+  *) fail "run this on Windows, in Git Bash" ;;
+esac
+
+VERSION="${VERSION:-0.0.0}"
+STAGE=out/windows
+BIN="$STAGE/bin"
+FFMPEG=out/ffmpeg
+export BLOOD_CPU=x86-64
+
+[ -d "$FFMPEG/bin" ] || fail "build FFmpeg first: scripts/ffmpeg, in MSYS2"
+scripts/test-windows || touch out/tests-failed
+source windows/msvc.sh
+source windows/helper.sh
+
+inno="$(cygpath -u "$(printenv 'ProgramFiles(x86)')")/Inno Setup 6/ISCC.exe"
+[ -x "$inno" ] || fail "install Inno Setup 6"
+
+rm -rf "$STAGE"
+mkdir -p "$BIN" "$STAGE/assets" "$STAGE/licenses"
+
+blood build gui.main --opt 3 -o "$BIN/bloodflow-gui.exe"
+blood build bloodflow.main --opt 3 -o "$BIN/bloodflow.exe"
+build_helper signin "$VERSION" "$BIN" "${SIGNIN_LIBS[@]}"
+build_helper update "$VERSION" "$BIN" "${UPDATE_LIBS[@]}"
+echo "$VERSION" >"$STAGE/version"
+cp "$FFMPEG"/bin/*.dll "$BIN/"
+cp "$(cygpath -u "$VCToolsRedistDir")"/x64/Microsoft.VC*.CRT/vcruntime140.dll "$BIN/"
+cp -R assets/{fonts,licenses} "$STAGE/assets/"
+cp LICENSE THIRD-PARTY.md "$FFMPEG/FFmpeg-LGPL.txt" "$STAGE/licenses/"
+cp "$WEBVIEW2/LICENSE.txt" "$STAGE/licenses/WebView2-LICENSE.txt"
+rm -f "$BIN"/*.pdb
+
+python windows/check_libs.py "$BIN"
+"$BIN/bloodflow.exe" --replay fixtures | grep -Eq '"frames_decoded": ?4800' || fail "the packaged player does not decode"
+
+MSYS2_ARG_CONV_EXCL='*' "$inno" /Qp "/DVersion=$VERSION" "$(cygpath -w windows/bloodflow.iss)"
+echo out/Bloodflow-setup.exe

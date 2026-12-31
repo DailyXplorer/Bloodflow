@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+SETUP=out/Bloodflow-setup.exe
+APP="$(cygpath -u "$LOCALAPPDATA")/Programs/Bloodflow"
+MENU="$(cygpath -u "$APPDATA")/Microsoft/Windows/Start Menu/Programs/Bloodflow.lnk"
+BIN="$(cygpath -w "$APP/bin")"
+export MSYS2_ARG_CONV_EXCL='*'
+
+fail() { echo "test-setup-windows: $1" >&2; exit 1; }
+
+user_path() { powershell.exe -NoProfile -Command "[Environment]::GetEnvironmentVariable('Path', 'User')" | tr -d '\r' | tr ';' '\n'; }
+
+times_in_path() { user_path | grep -Fixc "$BIN" || true; }
+
+set_up() { "$SETUP" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART "$@" || fail "the setup stopped with $?"; }
+
+is_running() { tasklist.exe /FI "IMAGENAME eq bloodflow-gui.exe" /NH | grep -q bloodflow-gui; }
+
+wait_until() {
+  for _ in $(seq 60); do
+    if "$@"; then return 0; fi
+    sleep 0.5
+  done
+  return 1
+}
+
+[ -f "$SETUP" ] || fail "run scripts/package-windows first"
+[ ! -e "$APP" ] || fail "Bloodflow is already installed here"
+before="$(user_path)"
+
+set_up /TASKS=path
+[ -f "$MENU" ] || fail "nothing in the Start menu"
+[ "$(times_in_path)" = 1 ] || fail "the command is not in the PATH"
+
+dir="$(mktemp -d)"
+trap 'rm -rf "$dir"' EXIT
+cp -R fixtures "$dir/"
+(cd "$dir" && "$APP/bin/bloodflow-gui.exe" --shot shots home)
+[ "$(wc -c <"$dir/shots/home.png")" -gt 200000 ] || fail "the installed app does not draw its home page"
+grep -Eq '^(none|manual [0-9.]+)$' <("$APP/bin/bloodflow-update.exe" check) || fail "the installed app cannot look for updates"
+if "$APP/bin/bloodflow-signin.exe" session 2>/dev/null; then fail "any program may ask for the session"; fi
+
+"$APP/bin/bloodflow-gui.exe" &
+wait_until is_running || fail "the installed app does not start"
+sleep 3
+is_running || fail "the installed app did not stay open"
+touch "$APP/bin/old.dll"
+set_up
+[ ! -e "$APP/bin/old.dll" ] || fail "an update leaves old files behind"
+is_running && fail "an update left the old app running"
+[ "$(times_in_path)" = 1 ] || fail "an update changed the PATH"
+
+"$APP/unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+is_gone() { [ ! -e "$APP/bin" ]; }
+wait_until is_gone || fail "files stayed after removing the app"
+[ ! -e "$MENU" ] || fail "the Start menu still has the app"
+[ ! -e "$(cygpath -u "$LOCALAPPDATA")/bloodflow" ] || fail "the covers stayed after removing the app"
+[ "$(user_path)" = "$before" ] || fail "removing the app did not restore the PATH"
+echo "checked the setup: installs, opens, updates in place and leaves nothing behind"

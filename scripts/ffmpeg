@@ -6,7 +6,10 @@ cd "$(dirname "$0")/.."
 case "$(uname -s)" in
   Darwin) system=(--cc=clang --install-name-dir=@rpath --enable-securetransport --extra-cflags=-mmacosx-version-min=15.0 --extra-ldflags="-mmacosx-version-min=15.0 -Wl,-headerpad_max_install_names") ;;
   Linux) system=(--cc=clang --enable-gnutls) ;;
-  MSYS* | MINGW*) system=(--toolchain=msvc --target-os=win64 --arch=x86_64 --enable-schannel) ;;
+  MSYS* | MINGW*)
+    system=(--toolchain=msvc --target-os=win64 --arch=x86_64 --enable-schannel)
+    shasum() { sha256sum "${@:3}"; }
+    ;;
   *) echo "ffmpeg: run this on a Mac, on Linux or in MSYS2" >&2; exit 1 ;;
 esac
 
