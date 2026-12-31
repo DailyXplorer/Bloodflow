@@ -7,6 +7,7 @@ SETUP=out/Bloodflow-setup.exe
 APP="$(cygpath -u "$LOCALAPPDATA")/Programs/Bloodflow"
 MENU="$(cygpath -u "$APPDATA")/Microsoft/Windows/Start Menu/Programs/Bloodflow.lnk"
 BIN="$(cygpath -w "$APP/bin")"
+FEED=https://api.github.com/repos/DailyXplorer/Bloodflow/releases/latest
 FONTS="$(cygpath -w "$PWD/assets/fonts")"
 export MSYS2_ARG_CONV_EXCL='*'
 
@@ -21,6 +22,10 @@ set_up() { "$SETUP" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART "$@" || fail "the s
 keeps_session() { cmdkey.exe /list | grep -q bloodflow/deezer; }
 
 is_running() { tasklist.exe /FI "IMAGENAME eq bloodflow-gui.exe" /NH | grep -q bloodflow-gui; }
+
+looks_for_updates() { grep -Eq '^(none|manual [0-9.]+)$' <("$APP/bin/bloodflow-update.exe" check); }
+
+github_answers() { [ "$(curl -s -m 30 -o /dev/null -w '%{http_code}' "$FEED")" = 200 ]; }
 
 wait_until() {
   for _ in $(seq 60); do
@@ -45,7 +50,13 @@ cp -R fixtures "$dir/"
 (cd "$dir" && BLOODFLOW_FONTS="$FONTS" "$APP/bin/bloodflow-gui.exe" --shot wanted home)
 (cd "$dir" && "$APP/bin/bloodflow-gui.exe" --shot shots home)
 cmp "$dir/wanted/home.png" "$dir/shots/home.png" || fail "the installed app does not find its fonts"
-grep -Eq '^(none|manual [0-9.]+)$' <("$APP/bin/bloodflow-update.exe" check) || fail "the installed app cannot look for updates"
+if ! looks_for_updates; then
+  if github_answers; then
+    looks_for_updates || fail "the installed app cannot look for updates"
+  else
+    echo "::warning::GitHub refused this machine, so the installed app did not look for updates"
+  fi
+fi
 if "$APP/bin/bloodflow-signin.exe" session 2>/dev/null; then fail "any program may ask for the session"; fi
 
 home="$dir/Loïc Šimůnek"
@@ -72,6 +83,11 @@ taskkill.exe /IM bloodflow-gui.exe >/dev/null
 is_closed() { ! is_running; }
 wait_until is_closed || fail "the app does not close when asked"
 [ -f "$home/bloodflow/state.json" ] || fail "the app keeps nothing in a folder with accents"
+
+clang -std=c17 -O2 -Wall -Wextra -Werror "$(cygpath -w scripts/console_windows_test.c)" -o "$(cygpath -w "$dir/console.exe")"
+mkdir "$dir/terminal"
+APPDATA="$(cygpath -w "$dir/terminal")" "$dir/console.exe" "$(cygpath -w "$APP/bin/bloodflow.exe")" || fail "the terminal app does not work in a console"
+grep -q '"volume":85' "$dir/terminal/bloodflow/state.json" || fail "the terminal app does not keep its volume"
 
 "$APP/bin/bloodflow-gui.exe" &
 wait_until is_running || fail "the installed app does not start"

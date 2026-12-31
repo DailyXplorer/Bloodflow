@@ -27,6 +27,14 @@ inno="$(cygpath -u "$(printenv 'ProgramFiles(x86)')")/Inno Setup 6/ISCC.exe"
 rm -rf "$STAGE"
 mkdir -p "$BIN" "$STAGE/assets" "$STAGE/licenses"
 
+IFS=. read -r major minor patch _ <<<"$VERSION.0.0"
+NUMBERS="$((10#$major)).$((10#$minor)).$((10#$patch))"
+manifests=(packages/gui/package.blood packages/app/package.blood)
+kept="$(mktemp -d)"
+trap 'cp -R "$kept/packages" . && rm -rf "$kept"' EXIT
+cp --parents "${manifests[@]}" "$kept/"
+sed -i "s/^    version: \".*\"/    version: \"$NUMBERS\"/" "${manifests[@]}"
+
 blood build gui.main --opt 3 -o "$BIN/bloodflow-gui.exe"
 blood build bloodflow.main --opt 3 -o "$BIN/bloodflow.exe"
 build_helper signin "$VERSION" "$BIN" "${SIGNIN_LIBS[@]}"
@@ -40,6 +48,10 @@ cp "$WEBVIEW2/LICENSE.txt" "$STAGE/licenses/WebView2-LICENSE.txt"
 rm -f "$BIN"/*.pdb
 
 python windows/check_libs.py "$BIN"
+for program in "$BIN"/bloodflow*.exe; do
+  told="$(powershell.exe -NoProfile -Command "\$v = (Get-Item '$(cygpath -w "$program")').VersionInfo; '{0}.{1}.{2}' -f \$v.FileMajorPart, \$v.FileMinorPart, \$v.FileBuildPart" | tr -d '\r')"
+  [ "$told" = "$NUMBERS" ] || fail "$(basename "$program") says it is version $told, not $NUMBERS"
+done
 "$BIN/bloodflow.exe" --replay fixtures | grep -Eq '"frames_decoded": ?4800' || fail "the packaged player does not decode"
 
 MSYS2_ARG_CONV_EXCL='*' "$inno" /Q "/DVersion=$VERSION" "$(cygpath -w windows/bloodflow.iss)"
