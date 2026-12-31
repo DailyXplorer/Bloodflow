@@ -31,12 +31,21 @@ static int veiled(NSWindow *window) {
     return count;
 }
 
+static void wait_for_buttons(NSWindow *window) {
+    NSDate *limit = [NSDate dateWithTimeIntervalSinceNow:2];
+    while (veiled(window) && limit.timeIntervalSinceNow > 0) {
+        [NSRunLoop.mainRunLoop runMode:NSDefaultRunLoopMode beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.02]];
+    }
+    assert(veiled(window) == 0);
+}
+
 static void leave_with_veiled_buttons(FakeWindow *window, BOOL full, NSNotificationName end) {
     assert(veiled(window) == 0);
     turn(window, YES, NSWindowWillExitFullScreenNotification);
     assert(veiled(window) == 3);
     turn(window, full, end);
-    assert(veiled(window) == 0);
+    assert(veiled(window) == 3);
+    wait_for_buttons(window);
 }
 
 static void fail_to_leave(FakeWindow *window, int wake) {
