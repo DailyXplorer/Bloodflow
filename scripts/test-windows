@@ -44,7 +44,7 @@ c_test engine_test packages/audio/c/{chunk_io,meter,stripe}.c "${AV[@]}" & build
 c_test meter_test & builds+=($!)
 c_test sink_windows_test -lole32 & builds+=($!)
 c_test glass_windows_test -Ipackages/gui/c -lole32 -lshell32 -luser32 & builds+=($!)
-c_test roots_windows_test -Ipackages/deezer/c -lcrypt32 & builds+=($!)
+c_test roots_windows_test -Ipackages/deezer/c -lcrypt32 -ladvapi32 & builds+=($!)
 now_playing_test & builds+=($!)
 cxx_test signin_windows_test wmainCRTStartup "${SIGNIN_LIBS[@]}" & builds+=($!)
 cxx_test update_windows_test wmainCRTStartup "${UPDATE_LIBS[@]}" & builds+=($!)

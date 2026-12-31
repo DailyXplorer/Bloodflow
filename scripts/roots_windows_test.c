@@ -30,6 +30,13 @@ static void put_back(PCCERT_CONTEXT root) {
     CertCloseStore(store, 0);
 }
 
+static int windows_may_add_roots(void) {
+    DWORD forbidden = 0, size = sizeof(forbidden);
+    RegGetValueW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Policies\\Microsoft\\SystemCertificates\\AuthRoot", L"DisableRootAutoUpdate",
+                 RRF_RT_REG_DWORD, NULL, &forbidden, &size);
+    return forbidden == 0;
+}
+
 static int may_change_roots(void) {
     HCERTSTORE store = open_store(L"AuthRoot", CERT_SYSTEM_STORE_LOCAL_MACHINE);
     if (store) CertCloseStore(store, 0);
@@ -63,8 +70,8 @@ int main(void) {
         assert(root && root->cbCertEncoded > 500);
         CertFreeCertificateContext(root);
     }
-    if (!may_change_roots()) {
-        puts("read the root certificates; only an administrator can check that Windows adds a missing one");
+    if (!windows_may_add_roots() || !may_change_roots()) {
+        puts("read the root certificates, but not checked that Windows adds a missing one: that takes an administrator, and a PC allowed to add them");
         return 0;
     }
     for (size_t i = 0; i < ARRAYSIZE(kRoots); i++) good &= comes_back(kRoots[i]);

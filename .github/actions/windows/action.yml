@@ -30,5 +30,8 @@ runs:
       with:
         path: out/ffmpeg
         key: ${{ steps.ffmpeg.outputs.cache-primary-key }}
+    - name: Let Windows add root certificates, as on a PC at home
+      shell: pwsh
+      run: Remove-ItemProperty HKLM:\SOFTWARE\Policies\Microsoft\SystemCertificates\AuthRoot DisableRootAutoUpdate -ErrorAction Ignore
     - run: blood pkg fetch
       shell: bash
