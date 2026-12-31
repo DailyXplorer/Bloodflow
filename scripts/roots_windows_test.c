@@ -40,7 +40,7 @@ static int windows_may_add_roots(void) {
 static int may_change_roots(void) {
     HCERTSTORE store = open_store(L"AuthRoot", CERT_SYSTEM_STORE_LOCAL_MACHINE);
     if (store) CertCloseStore(store, 0);
-    return store != NULL;
+    return store && windows_may_add_roots();
 }
 
 static int take_away(PCCERT_CONTEXT root) {
@@ -63,15 +63,19 @@ static int comes_back(const char *pem) {
     return gone && after;
 }
 
-int main(void) {
-    int good = 1;
+static void both_can_be_read(void) {
     for (size_t i = 0; i < ARRAYSIZE(kRoots); i++) {
         PCCERT_CONTEXT root = read_root(kRoots[i]);
         assert(root && root->cbCertEncoded > 500);
         CertFreeCertificateContext(root);
     }
-    if (!windows_may_add_roots() || !may_change_roots()) {
-        puts("read the root certificates, but not checked that Windows adds a missing one: that takes an administrator, and a PC allowed to add them");
+}
+
+int main(void) {
+    int good = 1;
+    both_can_be_read();
+    if (!may_change_roots()) {
+        puts("not checked that Windows adds a missing root certificate: it takes an administrator, on a PC that may add them");
         return 0;
     }
     for (size_t i = 0; i < ARRAYSIZE(kRoots); i++) good &= comes_back(kRoots[i]);
