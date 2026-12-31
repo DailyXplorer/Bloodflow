@@ -51,3 +51,42 @@ jobs:
           ln -sfn "$PWD"/out/ffmpeg/lib/lib* /opt/homebrew/lib/
       - run: scripts/test-macos
       - run: blood test
+
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      BLOOD_CPU: x86-64
+    steps:
+      - name: Keep the line endings of the repository
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: out/ffmpeg
+          key: ffmpeg-windows-${{ hashFiles('scripts/ffmpeg', 'windows/msvc.sh') }}
+      - name: Install Blood
+        shell: pwsh
+        run: |
+          $install = "$env:RUNNER_TEMP/install-blood.ps1"
+          Invoke-WebRequest "https://github.com/anomalyco/blood/raw/v$env:BLOOD_VERSION/tools/install/install.ps1" -OutFile $install
+          & $install -Version $env:BLOOD_VERSION -NoPathUpdate
+          "$env:LOCALAPPDATA/Programs/Blood/bin" >> $env:GITHUB_PATH
+      - name: Build FFmpeg
+        shell: C:\msys64\usr\bin\bash.exe -leo pipefail {0}
+        env:
+          MSYS2_PATH_TYPE: inherit
+          CHERE_INVOKING: 1
+        run: |
+          pacman -S --noconfirm --needed diffutils make nasm
+          scripts/ffmpeg
+      - run: blood pkg fetch
+      - run: scripts/test-windows
+      - name: Run the Blood tests
+        run: |
+          export PATH="$PWD/out/ffmpeg/bin:$PATH"
+          blood check
+          blood test
