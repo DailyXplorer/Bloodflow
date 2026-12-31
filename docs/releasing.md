@@ -1,6 +1,6 @@
 # Releasing
 
-On GitHub, open **Actions → Release → Run workflow**, type the version number and start it. Pushing a tag such as `v0.2.0` does the same. `.github/workflows/release.yml` builds `Bloodflow.dmg` on a GitHub Mac and a `.deb` for each kind of Linux computer, and attaches them to a draft GitHub release, with a checksum and the FFmpeg source code, which its license asks for.
+On GitHub, open **Actions → Release → Run workflow**, type the version number and start it. Pushing a tag such as `v0.2.0` does the same. `.github/workflows/release.yml` builds `Bloodflow.dmg` on a GitHub Mac, `Bloodflow-setup.exe` on a GitHub Windows machine and a `.deb` for each kind of Linux computer, and attaches them to a draft GitHub release, with a checksum and the FFmpeg source code, which its license asks for.
 
 ```sh
 git tag v0.2.0
@@ -16,6 +16,12 @@ gh release edit v0.2.0 --draft=false
 ```
 
 Publishing is what tells everyone who has the app about the new version, if the repository is public. The release must be the latest one, not a pre-release.
+
+## Windows
+
+`scripts/package-windows` tests the Windows parts, builds both apps and the two helpers, checks that every library they need is packed or comes with Windows, and makes the setup with Inno Setup from `windows/bloodflow.iss`. `scripts/test-setup-windows` then installs it, draws the home page, updates it in place and removes it again.
+
+The setup is not signed, so Windows asks each person to choose **More info → Run anyway**. A certificate would remove that: sign the programs in `out/windows/bin` before Inno Setup runs, then the setup itself.
 
 ## With or without an Apple certificate
 
