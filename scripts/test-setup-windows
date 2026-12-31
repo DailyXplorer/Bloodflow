@@ -17,6 +17,8 @@ times_in_path() { user_path | grep -Fixc "$BIN" || true; }
 
 set_up() { "$SETUP" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART "$@" || fail "the setup stopped with $?"; }
 
+keeps_session() { cmdkey.exe /list | grep -q bloodflow/deezer; }
+
 is_running() { tasklist.exe /FI "IMAGENAME eq bloodflow-gui.exe" /NH | grep -q bloodflow-gui; }
 
 wait_until() {
@@ -29,6 +31,7 @@ wait_until() {
 
 [ -f "$SETUP" ] || fail "run scripts/package-windows first"
 [ ! -e "$APP" ] || fail "Bloodflow is already installed here"
+! keeps_session || fail "a Deezer session is kept here, and this test would remove it"
 before="$(user_path)"
 
 set_up /TASKS=path
@@ -53,9 +56,12 @@ set_up
 is_running && fail "an update left the old app running"
 [ "$(times_in_path)" = 1 ] || fail "an update changed the PATH"
 
+cmdkey.exe /generic:bloodflow/deezer /user:deezer /pass:made-up >/dev/null
+keeps_session || fail "the made-up session was not kept"
 "$APP/unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
 is_gone() { [ ! -e "$APP/bin" ]; }
 wait_until is_gone || fail "files stayed after removing the app"
+! keeps_session || fail "the Deezer session stayed after removing the app"
 [ ! -e "$MENU" ] || fail "the Start menu still has the app"
 [ ! -e "$(cygpath -u "$LOCALAPPDATA")/bloodflow" ] || fail "the covers stayed after removing the app"
 [ "$(user_path)" = "$before" ] || fail "removing the app did not restore the PATH"

@@ -99,7 +99,7 @@ The first line is the desktop app, the second the terminal one. Signing in needs
 
 ### Windows
 
-Install [Blood](https://github.com/anomalyco/blood/blob/v0.0.25/docs/windows-bootstrap.md#install-it), LLVM, the Visual Studio Build Tools with the C++ workload, [MSYS2](https://www.msys2.org) and [Git](https://git-scm.com). Clone with `git clone -c core.autocrlf=false`. Build FFmpeg once, in an MSYS2 window started with `MSYS2_PATH_TYPE=inherit`:
+Install [Blood](https://github.com/anomalyco/blood/blob/v0.0.25/docs/windows-bootstrap.md#install-it), LLVM, the Visual Studio Build Tools with the C++ workload, [MSYS2](https://www.msys2.org) and [Git](https://git-scm.com). Build FFmpeg once, in an MSYS2 window started with `MSYS2_PATH_TYPE=inherit`:
 
 ```sh
 pacman -S --needed diffutils make nasm
@@ -114,7 +114,7 @@ blood build gui.main --opt 3 -o out/bloodflow-gui.exe && ./out/bloodflow-gui.exe
 blood build bloodflow.main --opt 3 -o out/bloodflow.exe && ./out/bloodflow.exe
 ```
 
-Signing in needs the packaged app: with [Inno Setup 6](https://jrsoftware.org/isinfo.php), `scripts/package-windows` builds it as `out/Bloodflow-setup.exe`.
+Signing in needs the packaged app: with [Inno Setup 6](https://jrsoftware.org/isinfo.php) and Python 3, `scripts/package-windows` builds it as `out/Bloodflow-setup.exe`.
 
 ### Linux
 
