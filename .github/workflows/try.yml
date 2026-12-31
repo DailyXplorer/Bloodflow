@@ -20,23 +20,26 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: See how Windows updates its roots here
-        run: |
-          export MSYS2_ARG_CONV_EXCL='*'
-          for key in 'HKLM\SOFTWARE\Policies\Microsoft\SystemCertificates' 'HKLM\SOFTWARE\Microsoft\SystemCertificates\AuthRoot\AutoUpdate' 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate' 'HKLM\SOFTWARE\Policies\Microsoft\InternetManagement' 'HKLM\SOFTWARE\Policies\Microsoft\Internet Explorer\InternetManagement'; do
-            echo "== $key"; reg.exe query "$key" /s 2>&1 | cut -c1-200 | head -30
-          done
-          echo "== services"; sc.exe query cryptsvc | grep STATE; sc.exe query wuauserv | grep STATE; sc.exe qc wuauserv | grep START
-          echo "== ctl"; curl -sS -m 20 -o /dev/null -w '%{http_code} %{size_download}\n' http://ctldl.windowsupdate.com/msdownload/update/v3/static/trustedr/en/authrootstl.cab || true
-          certutil.exe -verifyCTL AuthRootWU 2>&1 | grep -iE 'DF3C24F9BFD666761B268073FE06D1CC8D4F82A4|B51C067CEE2B0C3DF855AB2D92F4FE39D4E70F0E|error|command|ThisUpdate' | head -20
       - name: Try each way to ask
         run: |
+          set +e
+          export MSYS2_ARG_CONV_EXCL='*'
           clang -std=c17 -O1 -w -D_CRT_SECURE_NO_WARNINGS -Ipackages/deezer/c .github/try/try.c -o try.exe -lcrypt32
           inter=(.github/try/DigiCertGlobalG2TLSRSASHA2562020CA1-1.crt.pem .github/try/sfig2.crt.pem)
-          for root in 0 1; do
-            for how in "self 0 1" "self 0 0" "self 1 1" "${inter[$root]} 0 1" "${inter[$root]} 0 0" "${inter[$root]} 1 1"; do
-              echo "== root $root: $how"
-              ./try.exe take $root
-              ./try.exe ask $root $how
+          round() {
+            echo "==== $1"
+            for root in 0 1; do
+              for how in "self 0 1" "self 0 0" "self 1 1" "${inter[$root]} 0 1" "${inter[$root]} 1 1"; do
+                echo "== root $root: $how"
+                ./try.exe take $root
+                ./try.exe ask $root $how
+              done
             done
-          done
+          }
+          sc.exe query cryptsvc | grep STATE
+          curl -sS -m 20 -o /dev/null -w 'ctl %{http_code} %{size_download}\n' http://ctldl.windowsupdate.com/msdownload/update/v3/static/trustedr/en/authrootstl.cab
+          reg.exe delete 'HKLM\SOFTWARE\Policies\Microsoft\SystemCertificates\AuthRoot' /v DisableRootAutoUpdate /f
+          round "roots may be added"
+          reg.exe delete 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate' /f
+          round "and Windows Update may be reached"
+          exit 0
