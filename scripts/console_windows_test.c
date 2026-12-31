@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { LONGEST = 1 << 22, OPEN_MS = 30000, CLOSE_MS = 60000 };
+enum { LONGEST = 1 << 22, LAST_SHOWN = 6000, OPEN_MS = 30000, CLOSE_MS = 60000 };
 
 static struct {
     SRWLOCK lock;
@@ -17,7 +17,8 @@ static void check(int good, const char *trouble) {
     if (good) return;
     fprintf(stderr, "console_windows_test: %s (error %lu)\n", trouble, GetLastError());
     AcquireSRWLockShared(&screen.lock);
-    fwrite(screen.text, 1, screen.size < 6000 ? screen.size : 6000, stderr);
+    size_t shown = screen.size < LAST_SHOWN ? screen.size : LAST_SHOWN;
+    fwrite(screen.text + screen.size - shown, 1, shown, stderr);
     exit(1);
 }
 
@@ -77,6 +78,11 @@ static HANDLE start_in(HPCON console, const wchar_t *program) {
     return app.hProcess;
 }
 
+static void forget_the_calling_shell(void) {
+    SetEnvironmentVariableW(L"TERM", NULL);
+    SetEnvironmentVariableW(L"COLORTERM", NULL);
+}
+
 static void press(HANDLE keys, const char *key) {
     DWORD sent = 0;
     check(WriteFile(keys, key, (DWORD)strlen(key), &sent, NULL), "a key was not sent");
@@ -87,9 +93,10 @@ int wmain(int count, wchar_t **words) {
     HANDLE keys = NULL;
     DWORD code = 1;
     check(count == 2, "usage: console_windows_test PROGRAM");
+    forget_the_calling_shell();
     HPCON console = open_console(&keys);
     HANDLE app = start_in(console, words[1]);
-    check(comes_to_show("Bloodflow"), "the app draws nothing");
+    check(comes_to_show("QUEUE"), "the app draws nothing");
     check(comes_to_show("38;2;"), "the app does not use full colour");
     press(keys, "\x0b");
     check(comes_to_show("^K"), "Ctrl+K opens no palette, or the palette names other keys");
