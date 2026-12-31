@@ -1,0 +1,40 @@
+name: Try the browser and the version
+
+on:
+  push:
+    branches: [dailyxplorer/relaxed-bell-7t1gkz]
+
+permissions:
+  contents: read
+
+jobs:
+  try:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Does a browser keep the helper's output open
+        run: |
+          set +e
+          clang -std=c17 -O1 -w -D_CRT_SECURE_NO_WARNINGS .github/try/try.c -o try.exe -lshell32 -lole32
+          ./try.exe exe 0
+          ./try.exe exe 1
+          for fixed in 0 1; do
+            (sleep 15; tasklist.exe /FI "IMAGENAME eq msedge.exe" /NH | grep -c msedge; taskkill.exe //F //IM msedge.exe >/dev/null 2>&1) &
+            ./try.exe url $fixed
+            wait
+          done
+          exit 0
+      - name: Does the resource compiler take 08
+        run: |
+          set +e
+          scripts/webview2; source windows/msvc.sh; source windows/helper.sh; mkdir -p out/w
+          for v in 0.1.8 2026.08.1 2026.010.1; do
+            build_helper update $v out/w "${UPDATE_LIBS[@]}"; echo "$v rc=$?"
+            powershell.exe -NoProfile -Command "\$v=(Get-Item out/w/bloodflow-update.exe).VersionInfo; '$v is ' + \$v.FileVersionRaw + ' / ' + \$v.ProductVersion"
+            rm -f out/w/*
+          done
+          exit 0
