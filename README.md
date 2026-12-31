@@ -114,7 +114,7 @@ blood build gui.main --opt 3 -o out/bloodflow-gui.exe && ./out/bloodflow-gui.exe
 blood build bloodflow.main --opt 3 -o out/bloodflow.exe && ./out/bloodflow.exe
 ```
 
-Signing in needs the packaged app: with [Inno Setup 6](https://jrsoftware.org/isinfo.php) and Python 3, `scripts/package-windows` builds it as `out/Bloodflow-setup.exe`.
+Signing in needs the packaged app: with [Inno Setup](https://jrsoftware.org/isinfo.php) 6.3 or later and Python 3, `scripts/package-windows` builds it as `out/Bloodflow-setup.exe`.
 
 ### Linux
 

@@ -53,6 +53,7 @@ jobs:
       - run: blood test
 
   windows:
+    needs: quality
     runs-on: windows-2025
     timeout-minutes: 45
     defaults:
@@ -63,24 +64,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/windows
-      - if: ${{ !cancelled() }}
-        run: scripts/package-windows
-      - if: ${{ !cancelled() }}
-        shell: pwsh
-        run: ./scripts/explore-windows.ps1
-      - if: ${{ !cancelled() }}
-        run: scripts/test-setup-windows
-      - if: ${{ !cancelled() }}
-        name: Run the Blood tests
-        run: |
-          blood check
-          blood test
-      - if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: windows
-          path: |
-            out/looks
-            out/windows
-            out/Bloodflow-setup.exe
-            out/shots
+      - run: blood check
+      - run: blood test
+      - run: scripts/package-windows
+      - run: scripts/test-setup-windows
