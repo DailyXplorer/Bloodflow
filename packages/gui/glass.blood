@@ -5,4 +5,6 @@ pub shareable extern service Glass {
     fn keep_title_bar() = "bfl_glass_keep_title_bar"
     fn seen() -> i32 = "bfl_glass_seen"
     fn full() -> i32 = "bfl_glass_full"
+    @target(os: "windows") fn ring() = "bfl_glass_ring"
+    @target(os: "windows") fn rung() -> i32 = "bfl_glass_rung"
 }

@@ -3,6 +3,10 @@
 #include <assert.h>
 #include <stdio.h>
 
+#ifdef _WIN32
+#define nanosleep(span, left) Sleep((DWORD)((span)->tv_nsec / 1000000))
+#endif
+
 #define RATE 48000
 #define SECONDS 4
 #define BEAT (RATE / 2)
@@ -76,7 +80,8 @@ static void check_moments_wait_for_the_speakers(void) {
 static void check_a_pause_stops_the_clock(void) {
     bfl_meter_hold(1);
     int64_t was = song_us(&g_meter);
-    nanosleep(&(struct timespec){ 0, 30000000 }, NULL);
+    struct timespec nap = { 0, 30000000 };
+    nanosleep(&nap, NULL);
     assert(song_us(&g_meter) == was);
     bfl_meter_hold(1);
     bfl_meter_hold(0);

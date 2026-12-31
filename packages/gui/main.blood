@@ -2,7 +2,7 @@ namespace gui
 
 priv fn exe_dir() -> str needs { std.sys.Process } {
     let exe = (try std.sys.Process.self_path()).ok() ?? "bloodflow-gui"
-    std.path.parent(exe) ?? "."
+    std.path.parent_in(std.path.host_flavor(), exe) ?? "."
 }
 
 priv fn font_dir() -> str needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
@@ -15,16 +15,21 @@ priv fn font_dir() -> str needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
 }
 
 priv fn helper_path(name: str) -> str needs { std.sys.Fs, std.sys.Process } {
-    let path = "${exe_dir()}/$name"
+    let path = "${exe_dir()}/$name${if std.os.target() == .Windows { ".exe" } else { "" }}"
     if std.sys.Fs.exists(path) ?? false { path } else { "" }
 }
 
 priv fn config_dir() -> str needs { std.sys.Env } {
     if std.sys.Env.var("XDG_CONFIG_HOME") is .Some(xdg) && !xdg.is_empty() { return "$xdg/bloodflow" }
+    if std.os.target() == .Windows { return "${std.sys.Env.var("APPDATA") ?? "."}/bloodflow" }
     "${std.sys.Env.var("HOME") ?? "/tmp"}/.config/bloodflow"
 }
 
 priv fn cache_dir() -> str needs { std.sys.Env } {
+    if std.os.target() == .Windows {
+        let local = std.sys.Env.var("LOCALAPPDATA") ?? ""
+        return if local.is_empty() { "" } else { "$local/bloodflow/cache" }
+    }
     let home = std.sys.Env.var("HOME") ?? ""
     if home.is_empty() { return "" }
     if on_mac() { return "$home/Library/Caches/bloodflow" }
@@ -82,8 +87,8 @@ priv fn dispatch(args: Vec<str>) -> u8 needs { ui.WindowHost, std.sys.Host, std.
 
 pub fn main() -> u8 {
     let dns_key = std.crypto.SipKey.from_bytes([0x62u8, 0x6c, 0x6f, 0x6f, 0x64, 0x79, 0x6d, 0x31, 0x32, 0x30, 0x32, 0x36, 0x66, 0x61, 0x73, 0x74])
-    provide { std.sys.Host, std.tasks.PoolTasks, http.DnsLookup, ui.WindowHost, std.sys.ProcSys, std.os.Libc, std.os.ExitCleanup, audio.Native, Glass, NowCenter } {
-        provide { http.HostLookup.CachedWithKey(dns_key, DNS_TTL_NS) } {
+    provide { std.sys.Host, std.tasks.PoolTasks, http.DnsLookup, ui.WindowHost, std.sys.ProcSys, std.os.Libc, std.os.ExitCleanup, audio.Native, Glass, NowCenter, deezer.WindowsRoots } {
+        provide { deezer.CompleteRoots, http.HostLookup.CachedWithKey(dns_key, DNS_TTL_NS) } {
             provide { http.Client.Live } {
                 provide { http.Client.Decompress(MAX_DECOMPRESS_BYTES) } {
                     dispatch(std.os.args())

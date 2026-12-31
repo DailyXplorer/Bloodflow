@@ -1,0 +1,141 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+SETUP=out/Bloodflow-setup.exe
+APP="$(cygpath -u "$LOCALAPPDATA")/Programs/Bloodflow"
+MENU="$(cygpath -u "$APPDATA")/Microsoft/Windows/Start Menu/Programs/Bloodflow.lnk"
+BIN="$(cygpath -w "$APP/bin")"
+FEED=https://api.github.com/repos/DailyXplorer/Bloodflow/releases/latest
+ROOT=B51C067CEE2B0C3DF855AB2D92F4FE39D4E70F0E
+ROOT_RULES='HKLM\SOFTWARE\Policies\Microsoft\SystemCertificates\AuthRoot'
+FONTS="$(cygpath -w "$PWD/assets/fonts")"
+export MSYS2_ARG_CONV_EXCL='*'
+
+fail() { echo "test-setup-windows: $1" >&2; exit 1; }
+
+user_path() { powershell.exe -NoProfile -Command "[Environment]::GetEnvironmentVariable('Path', 'User')" | tr -d '\r' | tr ';' '\n'; }
+
+times_in_path() { user_path | grep -Fixc "$BIN" || true; }
+
+set_up() { "$SETUP" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART "$@" || fail "the setup stopped with $?"; }
+
+keeps_session() { cmdkey.exe /list | grep -q bloodflow/deezer; }
+
+is_running() { tasklist.exe /FI "IMAGENAME eq bloodflow-gui.exe" /NH | grep -q bloodflow-gui; }
+
+looks_for_updates() { grep -Eq '^(none|manual [0-9.]+)$' <("$APP/bin/bloodflow-update.exe" check); }
+
+github_answers() { [ "$(curl -s -m 30 -o /dev/null -w '%{http_code}' "$FEED")" = 200 ]; }
+
+root_is_trusted() { [ "$(powershell.exe -NoProfile -Command "Test-Path Cert:\\CurrentUser\\Root\\$ROOT" | tr -d '\r')" = True ]; }
+
+take_root_away() {
+  if reg.exe query "$ROOT_RULES" /v DisableRootAutoUpdate >/dev/null 2>&1; then
+    echo "::warning::Windows may not add root certificates here, so the app was not tried without one"
+    return
+  fi
+  if ! root_is_trusted; then
+    echo "this PC does not have the root certificate yet"
+    return
+  fi
+  powershell.exe -NoProfile -Command "Export-Certificate -Cert Cert:\\CurrentUser\\Root\\$ROOT -FilePath '$(cygpath -w "$dir/root.cer")' | Out-Null" || true
+  [ -s "$dir/root.cer" ] || fail "no copy of the root certificate, so it stays where it is"
+  powershell.exe -NoProfile -Command "Remove-Item Cert:\\LocalMachine\\AuthRoot\\$ROOT, Cert:\\LocalMachine\\Root\\$ROOT -ErrorAction Ignore; exit 0"
+  if root_is_trusted; then echo "::warning::only an administrator can try the app without a root certificate"; else echo "took a root certificate away"; fi
+}
+
+put_root_back() {
+  if [ ! -s "$dir/root.cer" ] || root_is_trusted; then return 0; fi
+  certutil.exe -addstore AuthRoot "$(cygpath -w "$dir/root.cer")" >/dev/null || echo "test-setup-windows: could not put the root certificate $ROOT back" >&2
+}
+
+wait_until() {
+  for _ in $(seq 60); do
+    if "$@"; then return 0; fi
+    sleep 0.5
+  done
+  return 1
+}
+
+[ -f "$SETUP" ] || fail "run scripts/package-windows first"
+[ ! -e "$APP" ] || fail "Bloodflow is already installed here"
+! keeps_session || fail "a Deezer session is kept here, and this test would remove it"
+before="$(user_path)"
+
+set_up /TASKS=path
+[ -f "$MENU" ] || fail "nothing in the Start menu"
+[ "$(times_in_path)" = 1 ] || fail "the command is not in the PATH"
+
+dir="$(mktemp -d)"
+trap 'put_root_back; rm -rf "$dir"' EXIT
+cp -R fixtures "$dir/"
+(cd "$dir" && BLOODFLOW_FONTS="$FONTS" "$APP/bin/bloodflow-gui.exe" --shot wanted home)
+(cd "$dir" && "$APP/bin/bloodflow-gui.exe" --shot shots home)
+cmp "$dir/wanted/home.png" "$dir/shots/home.png" || fail "the installed app does not find its fonts"
+if ! looks_for_updates; then
+  if github_answers; then
+    looks_for_updates || fail "the installed app cannot look for updates"
+  else
+    echo "::warning::GitHub refused this machine, so the installed app did not look for updates"
+  fi
+fi
+if "$APP/bin/bloodflow-signin.exe" session 2>/dev/null; then fail "any program may ask for the session"; fi
+
+home="$dir/Loïc Šimůnek"
+mkdir "$home"
+cp -R "$APP" "$home/app"
+(cd "$dir" && "$home/app/bin/bloodflow-gui.exe" --shot accents home)
+cmp "$dir/wanted/home.png" "$dir/accents/home.png" || fail "the app draws differently from a folder with accents"
+
+cat >"$dir/note.c" <<'END'
+#include <stdio.h>
+int main(int count, char **words) {
+    FILE *asked = fopen("asked.txt", "ab");
+    fprintf(asked, "%s\n", words[count - 1]);
+    return fclose(asked) + 1;
+}
+END
+clang -D_CRT_SECURE_NO_WARNINGS "$(cygpath -w "$dir/note.c")" -o "$(cygpath -w "$home/app/bin/bloodflow-signin.exe")"
+cp "$home/app/bin/bloodflow-signin.exe" "$home/app/bin/bloodflow-update.exe"
+was_asked() { grep -qx "$1" "$dir/asked.txt" 2>/dev/null; }
+(cd "$dir" && APPDATA="$(cygpath -w "$home")" LOCALAPPDATA="$(cygpath -w "$home")" "$home/app/bin/bloodflow-gui.exe") &
+wait_until was_asked session || fail "the app does not ask for the session"
+wait_until was_asked check || fail "the app does not look for updates"
+taskkill.exe /IM bloodflow-gui.exe >/dev/null
+is_closed() { ! is_running; }
+wait_until is_closed || fail "the app does not close when asked"
+[ -f "$home/bloodflow/state.json" ] || fail "the app keeps nothing in a folder with accents"
+
+clang -std=c17 -O2 -Wall -Wextra -Werror "$(cygpath -w scripts/console_windows_test.c)" -o "$(cygpath -w "$dir/console.exe")"
+mkdir "$dir/terminal"
+take_root_away
+APPDATA="$(cygpath -w "$dir/terminal")" "$dir/console.exe" "$(cygpath -w "$APP/bin/bloodflow.exe")" || fail "the terminal app does not work in a console"
+grep -q '"volume":85' "$dir/terminal/bloodflow/state.json" || fail "the terminal app does not keep its volume"
+wait_until root_is_trusted || fail "the terminal app does not have Windows add a missing root certificate"
+
+take_root_away
+"$APP/bin/bloodflow-gui.exe" &
+wait_until is_running || fail "the installed app does not start"
+sleep 3
+is_running || fail "the installed app did not stay open"
+wait_until root_is_trusted || fail "the app does not have Windows add a missing root certificate"
+touch "$APP/bin/old.dll"
+set_up
+[ ! -e "$APP/bin/old.dll" ] || fail "an update leaves old files behind"
+is_running && fail "an update left the old app running"
+[ "$(times_in_path)" = 1 ] || fail "an update changed the PATH"
+
+cmdkey.exe /generic:bloodflow/deezer /user:deezer /pass:made-up >/dev/null
+keeps_session || fail "the made-up session was not kept"
+"$APP/bin/bloodflow-gui.exe" &
+wait_until is_running || fail "the updated app does not start"
+"$APP/unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+is_gone() { [ ! -e "$APP" ]; }
+wait_until is_gone || fail "files stayed after removing the app"
+! keeps_session || fail "the Deezer session stayed after removing the app"
+[ ! -e "$MENU" ] || fail "the Start menu still has the app"
+[ ! -e "$(cygpath -u "$LOCALAPPDATA")/bloodflow" ] || fail "the covers stayed after removing the app"
+[ "$(user_path)" = "$before" ] || fail "removing the app did not restore the PATH"
+echo "checked the setup: installs, opens, updates in place and leaves nothing behind"

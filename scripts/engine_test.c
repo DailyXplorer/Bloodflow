@@ -46,6 +46,10 @@ static int fake_timedwait(pthread_cond_t *cv, pthread_mutex_t *mu, const struct 
 #include <assert.h>
 #include <libavutil/time.h>
 
+#ifdef _WIN32
+#define sched_yield SwitchToThread
+#endif
+
 #define RUNS 21
 #define TONE_MS 1000
 #define TONE_FRAMES (BFL_RATE * TONE_MS / 1000)

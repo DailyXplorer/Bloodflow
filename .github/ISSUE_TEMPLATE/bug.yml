@@ -13,7 +13,7 @@ body:
     id: where
     attributes:
       label: Where?
-      options: [Mac app, Linux window, Terminal]
+      options: [Mac app, Windows app, Linux window, Terminal]
     validations:
       required: true
   - type: input

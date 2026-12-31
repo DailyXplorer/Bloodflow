@@ -3,7 +3,7 @@ namespace bloodflow
 priv fn nav_item(mut v: tui.View<core.Msg>, label: str, key_hint: str, active: bool) {
     let bg = if active { c_selected() } else { c_side() }
     let fg = if active { c_text() } else { c_dim() }
-    let mark = if active { "▎" } else { " " }
+    let mark = if active { sign("▎", "▌") } else { " " }
     let mark_col = if active { c_accent() } else { c_side() }
     v.row(tui.Box { width: .Fill, height: .Fixed { cells: 1 }, background: bg }) { mut v =>
         v.text(mark, tui.TextOptions { foreground: mark_col, background: bg, bold: active })
@@ -31,7 +31,7 @@ priv fn draw_playlists(mut v: tui.View<core.Msg>, s: core.State) {
 priv fn draw_side_hints(mut v: tui.View<core.Msg>) {
     v.col(tui.Box { width: .Fill, padding: tui.Insets { left: 1, right: 1, bottom: 1 } }) { mut v =>
         v.text("^K palette  / search", tui.TextOptions { foreground: c_faint() })
-        v.text("j/k move    ⏎ open", tui.TextOptions { foreground: c_faint() })
+        v.text(sign("j/k move    ⏎ open", "j/k go  Enter open"), tui.TextOptions { foreground: c_faint() })
         v.text("Esc back", tui.TextOptions { foreground: c_faint() })
         v.text("Space pause q quit", tui.TextOptions { foreground: c_faint() })
     }

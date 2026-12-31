@@ -6,7 +6,7 @@
 >
 > **The design has been redone since.** Colors, fonts, icons, buttons and the app icon are new, and the player bar now stands beside a sidebar as tall as the window. The pages and the shortcuts are still Bloodym's.
 
-**Deezer without the browser.** A fast native player for Mac and Linux, with a desktop window, a terminal interface and its own audio engine.
+**Deezer without the browser.** A fast native player for Mac, Windows and Linux, with a desktop window, a terminal interface and its own audio engine.
 
 ![Bloodflow's home page, playing Get Lucky](docs/images/home.webp)
 
@@ -16,8 +16,8 @@
 - **A menu on every song.** Three dots or a right click play it next, queue it, start a mix, like it, and add it to one of your playlists or take it out.
 - **Lyrics that follow the song**, in the side drawer or on a full Now Playing page.
 - **Built for the keyboard.** `⌘K` finds any song, playlist or command.
-- **At home on the Mac.** Media keys and macOS's Now Playing controls work, and your session stays in the Keychain.
-- **Small.** The Mac download is 4.9 MB, and the Linux one is 6.3 MB with both players in it. No Electron, and no web page behind the player.
+- **At home on your system.** Media keys and the song controls of macOS and Windows work, and your session stays in the Keychain, the Windows Credential Manager or your Linux keyring.
+- **Small.** The Mac download is 4.9 MB, and the Windows and Linux ones are 6.3 MB each, with both players in them. No Electron, and no web page behind the player.
 
 | Now Playing | A playlist and a song's menu |
 | --- | --- |
@@ -60,13 +60,17 @@ Bloodflow does not hand playback to a browser or a media player. Its engine is a
 - **Never waits for the network to obey.** Pause, skip and seek interrupt whatever it is doing.
 - **Keeps honest time.** The clock subtracts the delay of your sound device, so lyrics match what you hear.
 
-It plays straight to AudioToolbox on the Mac and PulseAudio or PipeWire on Linux. The tests break streams, stall servers and take sound devices away on purpose.
+It plays straight to AudioToolbox on the Mac, WASAPI on Windows, and PulseAudio or PipeWire on Linux. The tests break streams, stall servers and take sound devices away on purpose.
 
 ## Install
 
 **Mac** (Apple Silicon, macOS 15 or later): download `Bloodflow.dmg` from the [latest release](https://github.com/DailyXplorer/Bloodflow/releases/latest), open it and drag Bloodflow to Applications.
 
 These builds are not signed with an Apple developer certificate, so macOS stops the first start. Open **System Settings → Privacy & Security**, scroll down and choose **Open Anyway**. You need to do this once per version.
+
+**Windows** (64-bit Windows 10 version 1809 or later, or Windows 11): download `Bloodflow-setup.exe` from the [latest release](https://github.com/DailyXplorer/Bloodflow/releases/latest) and open it. It installs for you alone and asks for no administrator password.
+
+These builds are not signed with a paid certificate, so Windows may say **Windows protected your PC**. Choose **More info**, then **Run anyway**. You need to do this once per version. On some Windows 11 PCs, **Smart App Control** blocks the setup instead and [allows no exception for one app](https://support.microsoft.com/en-us/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions): there, Bloodflow has to wait for a signed build. Once installed, Bloodflow is in the Start menu, and `bloodflow` in a new terminal starts the terminal version. Remove it under **Settings → Apps**, which also forgets your Deezer session.
 
 **Linux** (Ubuntu 24.04 or later, Debian 13 or later): download the file for your processor from the [latest release](https://github.com/DailyXplorer/Bloodflow/releases/latest), `Bloodflow-amd64.deb` for Intel and AMD with AVX2 or `Bloodflow-arm64.deb` for Armv8.2 with dot product, such as a Raspberry Pi 5. Then install it:
 
@@ -92,6 +96,25 @@ blood build bloodflow.main --opt 3 -o out/bloodflow && ./out/bloodflow
 ```
 
 The first line is the desktop app, the second the terminal one. Signing in needs the packaged app: `scripts/package-macos` builds it as `out/Bloodflow.dmg`.
+
+### Windows
+
+Install [Blood](https://github.com/anomalyco/blood/blob/v0.0.25/docs/windows-bootstrap.md#install-it), LLVM, the Visual Studio Build Tools with the C++ workload, [MSYS2](https://www.msys2.org) and [Git](https://git-scm.com). Build FFmpeg once, in an MSYS2 window started with `MSYS2_PATH_TYPE=inherit`:
+
+```sh
+pacman -S --needed diffutils make nasm
+scripts/ffmpeg
+```
+
+Then, in Git Bash:
+
+```sh
+export PATH="$PWD/out/ffmpeg/bin:$PATH"
+blood build gui.main --opt 3 -o out/bloodflow-gui.exe && ./out/bloodflow-gui.exe
+blood build bloodflow.main --opt 3 -o out/bloodflow.exe && ./out/bloodflow.exe
+```
+
+Signing in needs the packaged app: with [Inno Setup](https://jrsoftware.org/isinfo.php) 6.3 or later and Python 3, `scripts/package-windows` builds it as `out/Bloodflow-setup.exe`.
 
 ### Linux
 
@@ -121,7 +144,7 @@ The package names are for Ubuntu and Debian. The session is kept in your keyring
 
 ## Keys
 
-In the desktop app, `⌘` on a Mac is `Ctrl` on Linux:
+In the desktop app, `⌘` on a Mac is `Ctrl` on Windows and Linux:
 
 | Key | Action |
 | --- | --- |
@@ -163,7 +186,7 @@ scripts/quality
 blood test
 ```
 
-`scripts/test-macos` tests the Mac helpers, `scripts/perf` measures speed, and `scripts/live-check` searches Deezer and plays a preview of a real song without sound. `./out/bloodflow-gui --shot out/shots` saves pictures of the main screens.
+`scripts/test-macos` and `scripts/test-windows` test what only a Mac or a Windows PC can, `scripts/perf` measures speed, and `scripts/live-check` searches Deezer and plays a preview of a real song without sound. `./out/bloodflow-gui --shot out/shots` saves pictures of the main screens.
 
 - [Architecture](docs/architecture.md): how the packages fit together
 - [Releasing](docs/releasing.md): how a release is made

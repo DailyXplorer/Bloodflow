@@ -4,9 +4,13 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 case "$(uname -s)" in
-  Darwin) system=(--install-name-dir=@rpath --enable-securetransport --extra-cflags=-mmacosx-version-min=15.0 --extra-ldflags="-mmacosx-version-min=15.0 -Wl,-headerpad_max_install_names") ;;
-  Linux) system=(--enable-gnutls) ;;
-  *) echo "ffmpeg: run this on a Mac or on Linux" >&2; exit 1 ;;
+  Darwin) system=(--cc=clang --install-name-dir=@rpath --enable-securetransport --extra-cflags=-mmacosx-version-min=15.0 --extra-ldflags="-mmacosx-version-min=15.0 -Wl,-headerpad_max_install_names") ;;
+  Linux) system=(--cc=clang --enable-gnutls) ;;
+  MSYS* | MINGW*)
+    system=(--toolchain=msvc --target-os=win64 --arch=x86_64 --enable-schannel)
+    shasum() { sha256sum "${@:3}"; }
+    ;;
+  *) echo "ffmpeg: run this on a Mac, on Linux or in MSYS2" >&2; exit 1 ;;
 esac
 
 VERSION=9.1
@@ -14,7 +18,22 @@ SHA256=1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433
 PREFIX="$PWD/out/ffmpeg"
 STAMP="$PREFIX/.built-$(shasum -a 256 "$0" | cut -c1-16)"
 
-[ -f "$STAMP" ] && exit 0
+on_windows() { [[ "${system[*]}" == *msvc* ]]; }
+
+offer_to_blood() {
+  on_windows || return 0
+  local here=packages/audio/ffmpeg
+  rm -rf "$here"
+  mkdir -p "$here/lib"
+  cp -R "$PREFIX/include" "$here/"
+  cp "$PREFIX"/bin/*.lib "$here/lib/"
+}
+
+if [ -f "$STAMP" ]; then
+  offer_to_blood
+  exit 0
+fi
+if on_windows; then source windows/msvc.sh; fi
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -23,7 +42,13 @@ echo "$SHA256  $work/ffmpeg.tar.xz" | shasum -a 256 -c - >/dev/null
 tar -xf "$work/ffmpeg.tar.xz" -C "$work"
 cd "$work/ffmpeg-$VERSION"
 
-./configure --prefix="$work/ffmpeg" --cc=clang --enable-shared --disable-static \
+if on_windows; then
+  strict='SCH_CRED_AUTO_CRED_VALIDATION |'
+  grep -qF "$strict" libavformat/tls_schannel.c
+  sed -i "s/$strict/$strict SCH_CRED_IGNORE_NO_REVOCATION_CHECK | SCH_CRED_IGNORE_REVOCATION_OFFLINE |/" libavformat/tls_schannel.c
+fi
+
+./configure --prefix="$work/ffmpeg" --enable-shared --disable-static \
   --disable-autodetect --disable-everything --disable-programs --disable-doc --disable-debug \
   --disable-avdevice --disable-avfilter --disable-swscale \
   --enable-protocol=file,http,https,tcp,tls \
@@ -38,4 +63,6 @@ mv "$work/ffmpeg" "$PREFIX"
 cp COPYING.LGPLv2.1 "$PREFIX/FFmpeg-LGPL.txt"
 cp "$work/ffmpeg.tar.xz" "$PREFIX/ffmpeg-$VERSION.tar.xz"
 touch "$STAMP"
+cd "${PREFIX%/out/*}"
+offer_to_blood
 echo "out/ffmpeg (FFmpeg $VERSION, audio only, LGPL)"

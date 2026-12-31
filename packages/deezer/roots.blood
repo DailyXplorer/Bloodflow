@@ -1,0 +1,12 @@
+namespace deezer
+
+pub shareable extern service WindowsRoots {
+    @target(os: "windows") fn complete() = "bfl_roots_complete"
+}
+
+pub layer CompleteRoots: std.sys.TlsRoots needs { std.sys.TlsRoots, WindowsRoots } {
+    fn system_roots() -> std.sys.RootSource fails { std.sys.IoError } {
+        if std.os.target() == .Windows { WindowsRoots.complete() }
+        std.sys.TlsRoots.system_roots()?
+    }
+}

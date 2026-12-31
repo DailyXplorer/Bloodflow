@@ -1,6 +1,7 @@
 #ifndef BLOODFLOW_DEADLINE_H
 #define BLOODFLOW_DEADLINE_H
 
+#include <pthread.h>
 #include <stdint.h>
 #include <time.h>
 

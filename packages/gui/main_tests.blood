@@ -1,0 +1,59 @@
+namespace gui
+
+priv fn on_windows() -> bool { std.os.target() == .Windows }
+
+priv const HOMES: [(str, str); 4] = [("HOME", "/home/me"), ("APPDATA", "C:/me/Roaming"), ("LOCALAPPDATA", "C:/me/Local"), ("XDG_CONFIG_HOME", "")]
+
+priv fn move_in() needs { std.sys.Env.TestControl } {
+    for (name, path) in HOMES { std.sys.Env.Test.set(name, path) }
+}
+
+test "the settings stay where each system keeps them" {
+    provide { std.sys.Env.Test } {
+        move_in()
+        assert(config_dir() == if on_windows() { "C:/me/Roaming/bloodflow" } else { "/home/me/.config/bloodflow" })
+        std.sys.Env.Test.set("XDG_CONFIG_HOME", "/xdg")
+        assert(config_dir() == "/xdg/bloodflow")
+    }
+}
+
+test "the covers stay where each system keeps them, and where the Windows setup removes them" {
+    provide { std.sys.Env.Test } {
+        assert(cache_dir() == "")
+        move_in()
+        let usual = if on_windows() { "C:/me/Local/bloodflow/cache" } else if on_mac() { "/home/me/Library/Caches/bloodflow" } else { "/home/me/.cache/bloodflow" }
+        assert(cache_dir() == usual)
+        std.sys.Env.Test.set("XDG_CACHE_HOME", "/xdg")
+        assert(cache_dir() == if on_windows() || on_mac() { usual } else { "/xdg/bloodflow" })
+    }
+}
+
+test "the helpers are looked for beside the app, under the name they have on this system" {
+    provide { std.sys.Host } {
+        let me = std.sys.Process.self_path()?
+        let name = std.path.file_name_in(std.path.host_flavor(), me)?
+        let plain = if on_windows() { name[0..name.len() - 4].clone() } else { name.clone() }
+        assert(std.sys.Fs.exists("${exe_dir()}/$name")?)
+        assert(helper_path(plain) == "${exe_dir()}/$name")
+        assert(helper_path("bloodflow-nothing") == "")
+    }
+}
+
+test "a worker wakes the window through the pipe it listens to, or through Windows itself" {
+    provide { std.os.Libc, std.sys.ProcSys, Glass } {
+        let wake = Wake.open()
+        if std.os.target() == .Windows {
+            wake.ring()
+            assert(wake.pipe() is .None && Glass.rung() == 1 && Glass.rung() == 0)
+            return
+        }
+        let .Some(read) = wake.pipe() else { return assert(false) }
+        let heard: [u8; 8] = [0; 8]
+        assert((std.os.Libc.read(read, mut heard) ?? 0) == 0)
+        for _ in 0u64..3 { wake.ring() }
+        assert((std.os.Libc.read(read, mut heard) ?? 0) == 3)
+        for _ in 0u64..100 { wake.ring() }
+        wake.hush()
+        assert((std.os.Libc.read(read, mut heard) ?? 0) == 0)
+    }
+}

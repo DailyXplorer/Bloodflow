@@ -51,3 +51,20 @@ jobs:
           ln -sfn "$PWD"/out/ffmpeg/lib/lib* /opt/homebrew/lib/
       - run: scripts/test-macos
       - run: blood test
+
+  windows:
+    needs: quality
+    runs-on: windows-2025
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      BLOOD_CPU: x86-64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/windows
+      - run: blood check
+      - run: blood test
+      - run: scripts/package-windows
+      - run: scripts/test-setup-windows

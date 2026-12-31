@@ -1626,7 +1626,7 @@ test "a mood asks for its own home and a second click goes back" {
 }
 
 test "an expired session leaves a guest at the door and says so" {
-    provide { std.sys.Host, std.sys.ProcSys, std.os.Libc, http.Client.Stub(.empty()) } {
+    provide { std.sys.Host, std.sys.ProcSys, std.os.Libc, Glass, http.Client.Stub(.empty()) } {
         say("deezer.getUserData", r#"{"error":[],"results":{"checkForm":"t1","USER":{"USER_ID":0,"OPTIONS":{}}}}"#)
         provide { deezer.ByMethod } {
             let l = Lines.open()

@@ -1,5 +1,6 @@
 /out/
 /target/
+/packages/audio/ffmpeg/
 /.blood/
 *.o
 *.a

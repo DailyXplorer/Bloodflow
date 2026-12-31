@@ -1,6 +1,6 @@
 # Releasing
 
-On GitHub, open **Actions → Release → Run workflow**, type the version number and start it. Pushing a tag such as `v0.2.0` does the same. `.github/workflows/release.yml` builds `Bloodflow.dmg` on a GitHub Mac and a `.deb` for each kind of Linux computer, and attaches them to a draft GitHub release, with a checksum and the FFmpeg source code, which its license asks for.
+On GitHub, open **Actions → Release → Run workflow**, type the version number and start it. It has two to four numbers, none above 65535, which is as far as Windows counts. Pushing a tag such as `v0.2.0` does the same. `.github/workflows/release.yml` builds `Bloodflow.dmg` on a GitHub Mac, `Bloodflow-setup.exe` on a GitHub Windows machine and a `.deb` for each kind of Linux computer, and attaches them to a draft GitHub release, with a checksum and the FFmpeg source code, which its license asks for.
 
 ```sh
 git tag v0.2.0
@@ -16,6 +16,12 @@ gh release edit v0.2.0 --draft=false
 ```
 
 Publishing is what tells everyone who has the app about the new version, if the repository is public. The release must be the latest one, not a pre-release.
+
+## Windows
+
+`scripts/package-windows` tests the Windows parts, builds both apps and the two helpers with the version number in them, checks that every library they need is packed or comes with Windows, and makes the setup with Inno Setup from `windows/bloodflow.iss`. `scripts/test-setup-windows` then installs it, draws the home page, presses keys in the terminal app, checks that both apps have Windows add a root certificate that is missing, updates it in place and removes it again. If GitHub refuses the machine that runs it, for example because it asked too often, the test says so and goes on without looking for updates.
+
+The setup is not signed, so Windows asks each person to choose **More info → Run anyway**, and blocks the setup outright where **Smart App Control** is on, as it can be on Windows 11. A certificate puts your name on the setup and lets it run under Smart App Control. The first warning only goes away [once Windows has seen the setup often enough](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation). To sign, sign every program and library in `out/windows/bin` before Inno Setup runs, and let Inno Setup sign the setup and its uninstaller itself with [`SignTool`](https://jrsoftware.org/ishelp/topic_setup_signtool.htm).
 
 ## With or without an Apple certificate
 

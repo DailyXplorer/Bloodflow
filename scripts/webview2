@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+VERSION=1.0.4443.33
+SHA256=a570cb0767db31c525040c4f889aa32cedbd71ff92d5fc2e0e98b85f9530d44b
+KEPT="out/webview2/$VERSION"
+
+[ -f "$KEPT/LICENSE.txt" ] && exit 0
+
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+curl -fsSL --retry 5 --retry-all-errors -o "$work/webview2.zip" \
+  "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/$VERSION/microsoft.web.webview2.$VERSION.nupkg"
+echo "$SHA256  $work/webview2.zip" | sha256sum -c - >/dev/null
+mkdir "$work/webview2"
+"$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$(cygpath -w "$work/webview2.zip")" -C "$(cygpath -w "$work/webview2")"
+rm -rf out/webview2
+mkdir -p "$KEPT"
+cp "$work"/webview2/build/native/include/WebView2.h "$work"/webview2/build/native/x64/WebView2LoaderStatic.lib "$KEPT/"
+cp "$work/webview2/LICENSE.txt" "$KEPT/"
+echo "out/webview2 (WebView2 $VERSION)"

@@ -27,7 +27,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          [[ "$TAG" =~ ^v[0-9]{1,6}(\.[0-9]{1,6}){1,3}$ ]] || { echo "::error::$TAG is not a version such as 0.1.0"; exit 1; }
+          fits_windows() { awk -F. '{ for (i = 1; i <= NF; i++) if ($i + 0 > 65535) exit 1 }' <<<"${TAG#v}"; }
+          [[ "$TAG" =~ ^v[0-9]{1,5}(\.[0-9]{1,5}){1,3}$ ]] && fits_windows ||
+            { echo "::error::$TAG is not a version such as 0.1.0, with no number above 65535"; exit 1; }
           gh release view "$TAG" >/dev/null 2>&1 ||
             gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Bloodflow ${TAG#v}" --generate-notes
 
@@ -88,6 +90,28 @@ jobs:
           shasum -a 256 Bloodflow.dmg > Bloodflow.dmg.sha256
           [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true ]
           gh release upload "$TAG" Bloodflow.dmg Bloodflow.dmg.sha256 ffmpeg/ffmpeg-*.tar.xz --clobber
+
+  windows:
+    needs: draft
+    runs-on: windows-2025
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/windows
+      - name: Build the setup
+        run: VERSION="${TAG#v}" scripts/package-windows
+      - run: scripts/test-setup-windows
+      - name: Add it to the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          sha256sum Bloodflow-setup.exe > Bloodflow-setup.exe.sha256
+          [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true ]
+          gh release upload "$TAG" Bloodflow-setup.exe Bloodflow-setup.exe.sha256 --clobber
 
   linux:
     needs: draft

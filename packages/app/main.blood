@@ -4,8 +4,15 @@ priv fn config_dir() -> str needs { std.sys.Env } {
     if std.sys.Env.var("XDG_CONFIG_HOME") is .Some(xdg) && !xdg.is_empty() {
         return "$xdg/bloodflow"
     }
+    if std.os.target() == .Windows { return "${std.sys.Env.var("APPDATA") ?? "."}/bloodflow" }
     let home = std.sys.Env.var("HOME") ?? "/tmp"
     "$home/.config/bloodflow"
+}
+
+priv fn screen_caps() -> terminal.Caps needs { std.sys.Env } {
+    let caps = terminal.caps_from_env()
+    if std.os.target() == .Windows && caps.color == .C16 { caps.color = .Truecolor }
+    caps
 }
 
 priv fn run_cli_search(query: str) -> u8 needs { http.Client, std.sys.Stdio } {
@@ -26,7 +33,7 @@ priv fn run_tui_session(move initial: core.State, live: bool, save_path: str) ->
     std.sys.Host, std.os.Libc, std.os.ExitCleanup, terminal.HostSys, terminal.TermWakeCtlSys, terminal.TermWakeSys, http.Client, audio.Native, std.tasks.Tasks
 } {
     let config = tui.RunConfig { title: "Bloodflow", mouse: true }
-    let rt = tui.Runtime.new<core.Msg>(120, 36, ui.tokens.Theme.Dark, terminal.caps_from_env(), config)
+    let rt = tui.Runtime.new<core.Msg>(120, 36, ui.tokens.Theme.Dark, screen_caps(), config)
     rt.set_theme(terminal_theme())
     let wake = terminal.WakeChannel.open()
     defer terminal.WakeChannel.close(move wake)
@@ -143,8 +150,9 @@ pub fn main() -> u8 {
         terminal.TermWakeCtlSys,
         terminal.TermWakeSys,
         audio.Native,
+        deezer.WindowsRoots,
     } {
-        provide { http.HostLookup.CachedWithKey(dns_key, 300_000_000_000u64) } {
+        provide { deezer.CompleteRoots, http.HostLookup.CachedWithKey(dns_key, 300_000_000_000u64) } {
             provide { http.Client.Live } {
                 provide { http.Client.Decompress(8 * 1024 * 1024) } {
                     dispatch_args(std.os.args())
