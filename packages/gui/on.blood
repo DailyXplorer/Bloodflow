@@ -245,6 +245,13 @@ priv fn roll_right(mut s: State, by: f32) {
     s.right_off = roll(s.right_off, by, s.right_most())
 }
 
+pub fn State.fill(mut s: State, full: bool) {
+    if s.full == full { return }
+    s.full = full
+    s.stirs += 1
+    s.side_off = roll(s.side_off, 0.0, s.side_most())
+}
+
 priv fn resize(mut s: State, w: f32, h: f32, scale: f32) {
     if s.w != w || s.h != h { s.menu = .None }
     s.w = w

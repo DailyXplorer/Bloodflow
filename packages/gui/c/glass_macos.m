@@ -2,6 +2,7 @@
 #import <QuartzCore/CAMetalLayer.h>
 #import <objc/runtime.h>
 #include <stdatomic.h>
+#include <unistd.h>
 
 static atomic_int glass_seen = 1;
 
@@ -24,19 +25,32 @@ static void spare_buffers(void) {
     method_setImplementation(m, (IMP)set_two);
 }
 
-void bfl_glass_settle(void) {
+static void watch(NSNotificationName name, void (^heard)(void)) {
+    [NSNotificationCenter.defaultCenter addObserverForName:name
+                                                   object:nil
+                                                    queue:NSOperationQueue.mainQueue
+                                               usingBlock:^(NSNotification *note) {
+                                                   (void)note;
+                                                   heard();
+                                               }];
+}
+
+void bfl_glass_settle(int32_t wake) {
     @autoreleasepool {
         spare_buffers();
-        [NSNotificationCenter.defaultCenter addObserverForName:NSWindowDidChangeOcclusionStateNotification
-                                                       object:nil
-                                                        queue:NSOperationQueue.mainQueue
-                                                   usingBlock:^(NSNotification *note) {
-                                                       (void)note;
-                                                       look_again();
-                                                   }];
+        watch(NSWindowDidChangeOcclusionStateNotification, ^{ look_again(); });
+        watch(NSWindowDidEnterFullScreenNotification, ^{ write(wake, "", 1); });
+        watch(NSWindowDidExitFullScreenNotification, ^{ write(wake, "", 1); });
     }
 }
 
 void bfl_glass_keep_title_bar(void) {}
 
 int bfl_glass_seen(void) { return atomic_load(&glass_seen); }
+
+int bfl_glass_full(void) {
+    for (NSWindow *w in NSApp.windows) {
+        if (w.styleMask & NSWindowStyleMaskFullScreen) return 1;
+    }
+    return 0;
+}

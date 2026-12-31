@@ -562,11 +562,65 @@ test "the buttons of the page stay clear of the window buttons and of the search
                 b.state.core.side_compact = shut
                 b.redraw_wide(w)
                 let (Some(fold), Some(on), Some(field), Some(cmd)) = (b.scene.rect_of(fold_id()), b.scene.rect_of(top_id().child("on")), b.scene.rect_of(top_id().child("ask")), b.scene.rect_of(top_id().child("cmd"))) else { return assert(false) }
-                assert(fold.x >= lead_from(0.0))
+                assert(fold.x >= b.state.lead_from(0.0))
                 assert(on.x + on.w <= field.x && field.x + field.w <= cmd.x && cmd.x + cmd.w <= w)
                 assert(field.w >= 180.0)
             }
         }
+    }
+}
+
+test "in full screen the window buttons are gone and the logo, the library and the page buttons take their room" {
+    provide { std.sys.Host } {
+        let b = Bench.open()
+        defer b.close()
+        let brand = side_id().child("brand")
+        let lists = side_id().child("lists")
+        let (Some(was), Some(library)) = (b.scene.rect_of(brand), b.scene.rect_of(lists)) else { return assert(false) }
+        b.state.fill(true)
+        b.redraw()
+        let (Some(now), Some(longer)) = (b.scene.rect_of(brand), b.scene.rect_of(lists)) else { return assert(false) }
+        let freed = was.y - now.y
+        assert(now.y == 3.0 && freed == if on_mac() { 31.0 } else { 0.0 })
+        let (Some(drop), Some(beside)) = (b.scene.rect_of(brand.child("drop")), b.scene.rect_of(fold_id())) else { return assert(false) }
+        assert(drop.y + drop.h * 0.5 == beside.y + beside.h * 0.5)
+        assert(longer.y == library.y - freed && longer.h == library.h + freed)
+        assert(b.rolls_library())
+        b.state.core.side_compact = true
+        b.redraw()
+        b.still()
+        let .Some(fold) = b.scene.rect_of(fold_id()) else { return assert(false) }
+        assert(fold.x == 20.0)
+        on(mut b.state, .Stage, mut ui.Cmds.new<Msg>())
+        b.redraw()
+        b.still()
+        let .Some(close) = b.scene.rect_of(ui.key("window").child("stage").child("in").child("head").child("x")) else { return assert(false) }
+        assert(close.x == 20.0)
+        on(mut b.state, .Stage, mut ui.Cmds.new<Msg>())
+        b.state.core.side_compact = false
+        b.state.fill(false)
+        b.redraw()
+        b.still()
+        let .Some(back) = b.scene.rect_of(brand) else { return assert(false) }
+        assert(back.y == was.y)
+    }
+}
+
+test "leaving full screen keeps the library within its shorter room, and nothing stirs while it stays the same" {
+    provide { std.sys.Host } {
+        let b = Bench.open()
+        defer b.close()
+        b.state.core.lib.own = [core.Card { id: "PL$i", title: "List $i" } for i in 0u64..30]
+        b.state.fill(true)
+        b.state.side_off = b.state.side_most()
+        let stirs = b.state.stirs
+        b.state.fill(true)
+        assert(b.state.stirs == stirs)
+        b.state.fill(false)
+        assert(b.state.stirs == stirs + 1 && b.state.side_off <= b.state.side_most())
+        b.state.side_off = b.state.side_most()
+        b.state.fill(true)
+        assert(b.state.side_off == b.state.side_most())
     }
 }
 

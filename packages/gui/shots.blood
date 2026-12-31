@@ -165,6 +165,7 @@ priv fn drawer_scene(mut s: State, name: str, dir: str) needs { std.sys.Fs } {
         "account" => account_scene(mut s, dir)
         "menu" | "menu-queue" | "lists" => menu_scene(mut s, name, dir)
         "closed" => s.core.side_compact = true
+        "full" => s.full = true
         "narrow" => s.w = 700.0
         "narrow-side" => peek_scene(mut s)
         _ => if name.starts_with("update") { update_scene(mut s, name) } else { door_scene(mut s, name, dir) }
