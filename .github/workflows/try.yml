@@ -1,4 +1,4 @@
-name: Try the setup test on broken apps
+name: Try https and broken apps
 
 on:
   push:
@@ -11,6 +11,24 @@ env:
   BLOOD_VERSION: 0.0.25
 
 jobs:
+  strict:
+    name: FFmpeg as it comes
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          sed -i '/^if on_windows; then$/,/^fi$/{/SCH_CRED/d;/strict/d}' scripts/ffmpeg
+          sed -i 's/^if on_windows; then$/&\n  :/' scripts/ffmpeg
+          bash -n scripts/ffmpeg; git diff scripts/ffmpeg
+      - uses: ./.github/actions/windows
+      - run: |
+          set +e
+          scripts/test-windows 2>&1 | tee test.log
+          grep 'failed: https_check' test.log
   broken:
     strategy:
       fail-fast: false
@@ -33,10 +51,10 @@ jobs:
       - uses: ./.github/actions/windows
       - run: |
           ${{ matrix.break }}
-          git diff --stat
           [ -n "$(git diff)" ]
       - run: scripts/package-windows
       - run: |
           set +e
           scripts/test-setup-windows 2>&1 | tee setup.log
           grep 'missing root certificate' setup.log
+          powershell.exe -NoProfile -Command 'if (Test-Path Cert:\CurrentUser\Root\B51C067CEE2B0C3DF855AB2D92F4FE39D4E70F0E) { "the root is back" } else { exit 1 }'
