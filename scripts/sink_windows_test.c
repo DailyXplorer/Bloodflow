@@ -10,12 +10,14 @@ static HRESULT fake_create(REFCLSID id, IUnknown *outer, DWORD where, REFIID fac
 static HRESULT fake_join(void **cookie);
 static HRESULT fake_leave(void *cookie);
 static ULONGLONG fake_now(void);
+static BOOL fake_set(HANDLE event);
 static DWORD fake_wait(HANDLE event, DWORD ms);
 
 #define CoCreateInstance fake_create
 #define CoIncrementMTAUsage(cookie) fake_join((void **)(cookie))
 #define CoDecrementMTAUsage(cookie) fake_leave(cookie)
 #define GetTickCount64 fake_now
+#define SetEvent fake_set
 #define WaitForSingleObject fake_wait
 #include "sink_windows.c"
 #undef NDEBUG
@@ -28,10 +30,10 @@ static struct {
     void (*while_waiting)(BflSink *s);
     BflSink *sink;
     IMMNotificationClient *ears;
-    HRESULT no_device, no_start, lost;
-    UINT32 waiting;
+    HRESULT no_device, no_start, no_ears, lost;
+    UINT32 waiting, smallest;
     int64_t in_device;
-    int running, stopping, resets, waits, faces, joins, frozen;
+    int running, stopping, resets, waits, faces, joins, frozen, poked;
     double carry;
 } fake;
 
@@ -60,6 +62,7 @@ static HRESULT STDMETHODCALLTYPE get_default(IMMDeviceEnumerator *me, EDataFlow 
 
 static HRESULT STDMETHODCALLTYPE start_listening(IMMDeviceEnumerator *me, IMMNotificationClient *ears) {
     (void)me;
+    if (FAILED(fake.no_ears)) return fake.no_ears;
     fake.ears = ears;
     return S_OK;
 }
@@ -128,6 +131,7 @@ static HRESULT STDMETHODCALLTYPE get_service(IAudioClient *me, REFIID face, void
 static HRESULT STDMETHODCALLTYPE get_buffer(IAudioRenderClient *me, UINT32 frames, BYTE **out) {
     (void)me;
     assert(frames > 0 && frames <= ROOM - fake.waiting);
+    if (!fake.smallest || frames < fake.smallest) fake.smallest = frames;
     *out = space;
     return S_OK;
 }
@@ -168,14 +172,22 @@ static void play(DWORD ms) {
     fake.in_device += due;
 }
 
+static BOOL fake_set(HANDLE event) {
+    assert(event == fake.sink->poke);
+    fake.poked = 1;
+    return TRUE;
+}
+
 static DWORD fake_wait(HANDLE event, DWORD ms) {
-    (void)event;
+    assert(event == fake.sink->poke);
     fake.waits++;
-    assert(ms != INFINITE || fake.while_waiting);
     void (*step)(BflSink *) = fake.while_waiting;
-    fake.while_waiting = NULL;
-    if (step) step(fake.sink);
-    if (ms == INFINITE) return WAIT_OBJECT_0;
+    if (!fake.poked) fake.while_waiting = NULL;
+    if (!fake.poked && step) step(fake.sink);
+    int poked = fake.poked;
+    fake.poked = 0;
+    if (poked) return WAIT_OBJECT_0;
+    assert(ms != INFINITE);
     fake.now += ms;
     play(ms);
     return WAIT_TIMEOUT;
@@ -236,12 +248,18 @@ static void a_long_write_never_overfills(void) {
     close_clean(s);
 }
 
+static void a_long_write_goes_in_big_pieces(void) {
+    BflSink *s = fresh_sink();
+    assert(write_ms(s, 900, NULL) == 0 && fake.smallest >= ROOM / 4);
+    close_clean(s);
+}
+
 static void a_silent_device_ends_the_write(void) {
     BflSink *s = fresh_sink();
     char err[64];
     fake.frozen = 1;
     assert(write_ms(s, 200, err) < 0);
-    assert(fake.now >= BFL_STALL_MS && fake.now < BFL_STALL_MS + 100 && strcmp(err, "audio output stalled") == 0);
+    assert(fake.now >= 4000 && fake.now < 4100 && strcmp(err, "audio output stalled") == 0);
     close_clean(s);
 }
 
@@ -270,11 +288,34 @@ static void a_new_default_device_ends_the_write_at_once(void) {
     close_clean(s);
 }
 
+static void a_new_default_device_ends_a_paused_write(void) {
+    BflSink *s = fresh_sink();
+    assert(write_ms(s, 100, NULL) == 0);
+    bfl_sink_hold(s, 1);
+    fake.while_waiting = switch_output;
+    assert(write_ms(s, 50, NULL) < 0 && !fake.while_waiting);
+    close_clean(s);
+}
+
 static void stop_ends_a_blocked_write(void) {
     BflSink *s = fresh_sink();
     assert(write_ms(s, 90, NULL) == 0);
     fake.stopping = 1;
     assert(write_ms(s, 90, NULL) < 0 && fake.waits == 0);
+    close_clean(s);
+}
+
+static void leave(BflSink *s) {
+    fake.stopping = 1;
+    bfl_sink_wake(s);
+}
+
+static void stop_ends_a_paused_write(void) {
+    BflSink *s = fresh_sink();
+    assert(write_ms(s, 100, NULL) == 0);
+    bfl_sink_hold(s, 1);
+    fake.while_waiting = leave;
+    assert(write_ms(s, 50, NULL) < 0 && fake.stopping);
     close_clean(s);
 }
 
@@ -305,6 +346,18 @@ static void a_flush_forgets_the_sound_and_the_pause(void) {
     close_clean(s);
 }
 
+static void a_flush_starts_the_count_again(void) {
+    BflSink *s = fresh_sink();
+    assert(write_ms(s, 60, NULL) == 0);
+    play(80);
+    assert(bfl_sink_latency_ms(s) == 0);
+    bfl_sink_flush(s);
+    assert(write_ms(s, 60, NULL) == 0);
+    fake.lost = AUDCLNT_E_DEVICE_INVALIDATED;
+    assert(bfl_sink_latency_ms(s) == 60);
+    close_clean(s);
+}
+
 static void a_short_sound_is_drained_to_its_end(void) {
     BflSink *s = fresh_sink();
     assert(write_ms(s, 30, NULL) == 0 && !fake.running);
@@ -322,6 +375,24 @@ static void a_drain_never_hangs(void) {
     bfl_sink_drain(s);
     assert(fake.now <= BFL_DRAIN_MS + BFL_TAIL_MS + 100 && fake.resets == 1);
     close_clean(s);
+}
+
+static void a_new_default_device_ends_the_drain(void) {
+    BflSink *s = fresh_sink();
+    fake.frozen = 1;
+    assert(write_ms(s, 60, NULL) == 0);
+    fake.while_waiting = switch_output;
+    bfl_sink_drain(s);
+    assert(fake.now < 100 && fake.resets == 1);
+    close_clean(s);
+}
+
+static void a_sound_that_cannot_follow_the_devices_closes_clean(void) {
+    char err[64];
+    memset(&fake, 0, sizeof(fake));
+    fake.no_ears = E_OUTOFMEMORY;
+    assert(!open_sink(err) && strcmp(err, "WASAPI error 0x8007000e") == 0);
+    assert(fake.faces == 0 && fake.joins == 0);
 }
 
 static void a_missing_device_is_named(void) {
@@ -343,14 +414,20 @@ static void a_device_that_cannot_start_is_reported(void) {
 int main(void) {
     sound_starts_half_full();
     a_long_write_never_overfills();
+    a_long_write_goes_in_big_pieces();
     a_silent_device_ends_the_write();
     a_lost_device_ends_the_write_with_its_reason();
     a_new_default_device_ends_the_write_at_once();
+    a_new_default_device_ends_a_paused_write();
     stop_ends_a_blocked_write();
+    stop_ends_a_paused_write();
     a_pause_keeps_the_sound_and_never_times_out();
     a_flush_forgets_the_sound_and_the_pause();
+    a_flush_starts_the_count_again();
     a_short_sound_is_drained_to_its_end();
     a_drain_never_hangs();
+    a_new_default_device_ends_the_drain();
+    a_sound_that_cannot_follow_the_devices_closes_clean();
     a_missing_device_is_named();
     a_device_that_cannot_start_is_reported();
     return 0;
