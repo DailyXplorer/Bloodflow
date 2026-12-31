@@ -2,7 +2,7 @@ namespace gui
 
 priv fn exe_dir() -> str needs { std.sys.Process } {
     let exe = (try std.sys.Process.self_path()).ok() ?? "bloodflow-gui"
-    std.path.parent(exe) ?? "."
+    std.path.parent_in(std.path.host_flavor(), exe) ?? "."
 }
 
 priv fn font_dir() -> str needs { std.sys.Env, std.sys.Fs, std.sys.Process } {

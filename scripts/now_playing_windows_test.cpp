@@ -115,6 +115,8 @@ static void keys_become_orders(const Manager &manager) {
     rings = 0;
     wait_for(session.TryPlayAsync());
     check(next_order(order) == BFL_ORDER_PLAY, "play is not an order");
+    show(BFL_NOW_PLAYING, 0, kAll);
+    check(waited_for([&] { return session.GetPlaybackInfo().PlaybackStatus() == Status::Playing; }), "the song did not start for Windows");
     wait_for(session.TryPauseAsync());
     check(next_order(order) == BFL_ORDER_PAUSE, "pause is not an order");
     wait_for(session.TrySkipNextAsync());

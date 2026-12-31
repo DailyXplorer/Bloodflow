@@ -17,7 +17,7 @@
 - **Lyrics that follow the song**, in the side drawer or on a full Now Playing page.
 - **Built for the keyboard.** `⌘K` finds any song, playlist or command.
 - **At home on your system.** Media keys and the song controls of macOS and Windows work, and your session stays in the Keychain, the Windows Credential Manager or your Linux keyring.
-- **Small.** The Mac download is 4.9 MB, and the Linux one is 6.3 MB with both players in it. No Electron, and no web page behind the player.
+- **Small.** The Mac download is 4.9 MB, and the Windows and Linux ones are 6.3 MB each, with both players in them. No Electron, and no web page behind the player.
 
 | Now Playing | A playlist and a song's menu |
 | --- | --- |

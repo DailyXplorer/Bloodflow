@@ -60,7 +60,7 @@ if ($w) {
   [U]::ShowWindow($w.h, 6) | Out-Null; Start-Sleep 2; "minimized idle: $(Cpu $p 10)"
   [U]::ShowWindow($w.h, 9) | Out-Null; Start-Sleep 2; Look 'live-restored'
   [U]::ShowWindow($w.h, 3) | Out-Null; Start-Sleep 2; Look 'live-maximized'
-  Click 218 690; Start-Sleep 14; Look 'live-signin'
+  Click 136 682; Start-Sleep 14; Look 'live-signin'
   $q = Get-Process bloodflow-signin -ErrorAction SilentlyContinue | Select-Object -First 1
   "sign-in helper: $($q.Id)"
   if ($q) {
@@ -97,8 +97,8 @@ plain  ▎| ⌘| ⏎| ⏮| ⏭| ⏸| ◌| ♡| ♥| ⌕| ▸| ◆| ■| ▶| █
 $signs = [regex]::Replace($signs.Trim(), '\\u([0-9a-f]{4})', { param($m) [string][char][Convert]::ToInt32($m.Groups[1].Value, 16) })
 $e = [char]27
 [IO.File]::WriteAllText("$PWD\out\signs.txt", "$signs`r`n`r`n$e[1m$signs$e[0m`r`n`r`n$e[38;2;38;148;254m$signs$e[0m`r`n", (New-Object Text.UTF8Encoding $false))
-$t = Start-Process conhost.exe -ArgumentList "cmd /k chcp 65001 & type $PWD\out\signs.txt" -PassThru
-Start-Sleep 3; Look 'signs-console'; $t.Kill()
+$t = Start-Process conhost.exe -ArgumentList "pwsh -NoProfile -Command [Console]::OutputEncoding=[Text.Encoding]::UTF8;[Console]::Write([IO.File]::ReadAllText('$PWD\out\signs.txt'));Start-Sleep 20" -PassThru
+Start-Sleep 5; Look 'signs-console'; $t.Kill()
 Start-Process wt.exe -ArgumentList "-w new $(Resolve-Path .\out\windows\bin\bloodflow.exe) --demo $PWD\fixtures" -ErrorAction SilentlyContinue
 Start-Sleep 6; Look 'terminal-wt'
 Get-Process bloodflow -ErrorAction SilentlyContinue | Stop-Process

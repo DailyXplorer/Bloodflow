@@ -7,6 +7,7 @@ SETUP=out/Bloodflow-setup.exe
 APP="$(cygpath -u "$LOCALAPPDATA")/Programs/Bloodflow"
 MENU="$(cygpath -u "$APPDATA")/Microsoft/Windows/Start Menu/Programs/Bloodflow.lnk"
 BIN="$(cygpath -w "$APP/bin")"
+FONTS="$(cygpath -w "$PWD/assets/fonts")"
 export MSYS2_ARG_CONV_EXCL='*'
 
 fail() { echo "test-setup-windows: $1" >&2; exit 1; }
@@ -41,8 +42,9 @@ set_up /TASKS=path
 dir="$(mktemp -d)"
 trap 'rm -rf "$dir"' EXIT
 cp -R fixtures "$dir/"
+(cd "$dir" && BLOODFLOW_FONTS="$FONTS" "$APP/bin/bloodflow-gui.exe" --shot wanted home)
 (cd "$dir" && "$APP/bin/bloodflow-gui.exe" --shot shots home)
-[ "$(wc -c <"$dir/shots/home.png")" -gt 200000 ] || fail "the installed app does not draw its home page"
+cmp "$dir/wanted/home.png" "$dir/shots/home.png" || fail "the installed app does not find its fonts"
 grep -Eq '^(none|manual [0-9.]+)$' <("$APP/bin/bloodflow-update.exe" check) || fail "the installed app cannot look for updates"
 if "$APP/bin/bloodflow-signin.exe" session 2>/dev/null; then fail "any program may ask for the session"; fi
 
@@ -50,10 +52,22 @@ home="$dir/Loïc Šimůnek"
 mkdir "$home"
 cp -R "$APP" "$home/app"
 (cd "$dir" && "$home/app/bin/bloodflow-gui.exe" --shot accents home)
-cmp "$dir/shots/home.png" "$dir/accents/home.png" || fail "the app draws differently from a folder with accents"
-APPDATA="$(cygpath -w "$home")" LOCALAPPDATA="$(cygpath -w "$home")" "$home/app/bin/bloodflow-gui.exe" &
-wait_until is_running || fail "the app does not start from a folder with accents"
-sleep 3
+cmp "$dir/wanted/home.png" "$dir/accents/home.png" || fail "the app draws differently from a folder with accents"
+
+cat >"$dir/note.c" <<'END'
+#include <stdio.h>
+int main(int count, char **words) {
+    FILE *asked = fopen("asked.txt", "a");
+    fprintf(asked, "%s\n", words[count - 1]);
+    return fclose(asked) + 1;
+}
+END
+clang -D_CRT_SECURE_NO_WARNINGS "$dir/note.c" -o "$home/app/bin/bloodflow-signin.exe"
+cp "$home/app/bin/bloodflow-signin.exe" "$home/app/bin/bloodflow-update.exe"
+was_asked() { grep -qx "$1" "$dir/asked.txt" 2>/dev/null; }
+(cd "$dir" && APPDATA="$(cygpath -w "$home")" LOCALAPPDATA="$(cygpath -w "$home")" "$home/app/bin/bloodflow-gui.exe") &
+wait_until was_asked session || fail "the app does not ask for the session"
+wait_until was_asked check || fail "the app does not look for updates"
 taskkill.exe /IM bloodflow-gui.exe >/dev/null
 is_closed() { ! is_running; }
 wait_until is_closed || fail "the app does not close when asked"
