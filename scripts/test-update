@@ -7,15 +7,27 @@ dir="$(cd "$(mktemp -d)" && pwd -P)"
 trap 'chmod -R u+w "$dir"; rm -rf "$dir"' EXIT
 owner="$HOME"
 export HOME="$dir/home"
-mkdir -p "$HOME" "$dir/site"
+mkdir -p "$HOME" "$dir/site/v1.0.10"
 flags=(-O2 -Wall -Wextra -Werror -Wno-unused-parameter -mmacosx-version-min=15.0)
 identity="${CODESIGN_IDENTITY:--}"
 sign=(env "HOME=$owner" codesign --force --sign "$identity")
 if [ "$identity" = - ]; then checks=(-fsanitize=address,undefined); else checks=(); sign+=(--options runtime); fi
-clang "${flags[@]}" -g -fobjc-arc ${checks[@]+"${checks[@]}"} "-DBLOODFLOW_FEED=\"file://$dir/site/latest.json\"" \
-  -framework Foundation -framework Security macos/update.m -o "$dir/bloodflow-update"
 
 fail() { echo "test-update: $1" >&2; exit 1; }
+
+make_key() {
+  openssl ecparam -name prime256v1 -genkey -noout -out "$dir/$1.pem"
+  openssl ec -in "$dir/$1.pem" -pubout -outform DER 2>/dev/null | tail -c 65 | xxd -p -c 65 >"$dir/$1.pub"
+}
+
+build_helper() {
+  clang "${flags[@]}" -g -fobjc-arc ${checks[@]+"${checks[@]}"} "-DUPDATE_KEY=\"$1\"" \
+    "-DBLOODFLOW_FEED=\"file://$dir/site/latest.json\"" "-DBLOODFLOW_DOWNLOADS=\"file://$dir/site\"" \
+    -framework Foundation -framework Security macos/update.m -o "$dir/bloodflow-update"
+}
+
+make_key ours
+make_key theirs
 
 make_app() {
   local app="$1/Bloodflow.app" version="$2" name="$3"
@@ -29,17 +41,16 @@ make_app() {
   plutil -replace CFBundleIdentifier -string "$name" "$app/Contents/Info.plist"
   plutil -replace CFBundleShortVersionString -string "$version" "$app/Contents/Info.plist"
   "${sign[@]}" "$app/Contents/MacOS/bloodflow-update" 2>/dev/null
-  if [ "$identity" = - ]; then
-    "${sign[@]}" "-r=designated => identifier \"$name\"" "$app" 2>/dev/null
-  else
-    "${sign[@]}" "$app" 2>/dev/null
-  fi
+  "${sign[@]}" "$app" 2>/dev/null
 }
 
 announce() {
-  local version="$1" digest="$2"
-  printf '{"tag_name":"v%s","assets":[{"name":"Bloodflow.dmg","digest":"sha256:%s","browser_download_url":"file://%s/site/Bloodflow.dmg"}]}' \
-    "$version" "$digest" "$dir" > "$dir/site/latest.json"
+  local version="$1" list="${2:-Bloodflow-update.txt}"
+  printf '{"tag_name":"v%s","assets":[{"name":"Bloodflow.dmg"},{"name":"%s"}]}' "$version" "$list" >"$dir/site/latest.json"
+}
+
+sign_list() {
+  UPDATE_KEY="$(cat "$dir/$1.pem")" UPDATE_PUBLIC_KEY="$dir/$1.pub" python3 scripts/sign_update.py "$2" "$SITE/Bloodflow.dmg" >"$SITE/Bloodflow-update.txt"
 }
 
 press_image() {
@@ -50,58 +61,96 @@ press_image() {
 }
 
 publish() {
-  cp "$dir/$1.dmg" "$dir/site/Bloodflow.dmg"
-  announce 1.0.10 "$(shasum -a 256 "$dir/$1.dmg" | cut -d' ' -f1)"
+  cp "$dir/$1.dmg" "$SITE/Bloodflow.dmg"
+  sign_list ours 1.0.10
+  announce 1.0.10
 }
 
 ask() { "$dir/here/Bloodflow.app/Contents/MacOS/bloodflow-gui" "$1" 2>/dev/null || true; }
 expect() { local got; got="$(ask "$1" | tail -1)"; [ "$got" = "$2" ] || fail "$3: $1 said '$got', not '$2'"; }
 refuses() { local got; got="$(ask fetch)"; case "$got" in *ready*) fail "$1 was accepted" ;; esac; }
 
+SITE="$dir/site/v1.0.10"
 mine=io.github.dailyxplorer.bloodflow.updatetest
+build_helper "$(cat "$dir/ours.pub")"
 jobs=()
 press_image good 1.0.10 "$mine" & jobs+=($!)
 press_image stranger 1.0.10 "$mine.other" & jobs+=($!)
 press_image changed 1.0.10 "$mine" & jobs+=($!)
 press_image old 1.0.8 "$mine" & jobs+=($!)
+build_helper ""
+make_app "$dir/keyless" 1.0.9 "$mine"
+build_helper "$(cat "$dir/ours.pub")"
 make_app "$dir/here" 1.0.9 "$mine"
 for job in "${jobs[@]}"; do wait "$job" || fail "could not make a test image"; done
 
 "$dir/bloodflow-update" check >/dev/null 2>&1 && fail "the helper served a stranger"
 
 expect check "" "no feed"
-announce 1.0.9 00
+announce 1.0.9
 expect check none "same version"
-announce 1.0.3 00
+announce 1.0.3
 expect check none "older version"
-announce 'x;1' 00
+announce 'x;1'
 expect check "" "odd version"
 
 publish good
 expect check "offer 1.0.10" "newer version"
-announce 1.0.10 00
-refuses "a wrong checksum"
+[ "$("$dir/keyless/Bloodflow.app/Contents/MacOS/bloodflow-gui" check)" = "manual 1.0.10" ] || fail "an app without a key offers to update itself"
+announce 1.0.10 notes.txt
+expect check "manual 1.0.10" "a release without a signed list"
+announce 1.0.10
+echo >>"$SITE/Bloodflow.dmg"
+refuses "a changed download"
+publish good
+sign_list theirs 1.0.10
+refuses "a list signed with another key"
+sign_list ours 1.0.11
+refuses "the list of another version"
+sign_list ours 1.0.10
+sed -i '' '1s/$/ /' "$SITE/Bloodflow-update.txt"
+refuses "a changed list"
+rm "$SITE/Bloodflow-update.txt"
+refuses "a missing list"
 publish stranger
-refuses "another signer"
+refuses "another app"
 publish changed
 refuses "a changed app"
 publish old
 refuses "an older app under a new name"
 expect install "" "nothing downloaded"
+expect finish "" "nothing downloaded"
 
 publish good
 expect fetch "ready 1.0.10" "download"
 expect check "ready 1.0.10" "downloaded already"
 [ -z "$(ls "$HOME/Library/Caches/bloodflow/update" | grep -v '^Bloodflow.app$')" ] || fail "the download left files behind"
+rm "$SITE/Bloodflow.dmg"
+expect fetch "ready 1.0.10" "a second download"
 
 chmod u-w "$dir/here"
 expect check "manual 1.0.10" "a folder that cannot be changed"
 chmod u+w "$dir/here"
 
+kept="$HOME/Library/Caches/bloodflow/update/Bloodflow.app"
+cp -R "$dir/here" "$dir/before"
+cp -R "$kept" "$dir/staged.app"
+
+expect finish done "install on quit"
+[ "$(plutil -extract CFBundleShortVersionString raw "$dir/here/Bloodflow.app/Contents/Info.plist")" = 1.0.10 ] || fail "quitting did not install the new version"
+codesign --verify --deep --strict "$dir/here/Bloodflow.app"
+[ ! -e "$kept" ] || fail "quitting kept the old version"
+expect finish "" "installed already"
+sleep 1
+[ ! -e "$dir/here/opened" ] || fail "quitting opened the app again"
+
+rm -rf "$dir/here"
+mv "$dir/before" "$dir/here"
+mv "$dir/staged.app" "$kept"
 expect install done "install"
 for _ in $(seq 100); do [ -s "$dir/here/opened" ] && break; sleep 0.1; done
 [ "$(cat "$dir/here/opened" 2>/dev/null)" = 1.0.10 ] || fail "the new version did not open"
 codesign --verify --deep --strict "$dir/here/Bloodflow.app"
 expect check none "after the update"
-[ ! -e "$HOME/Library/Caches/bloodflow/update/Bloodflow.app" ] || fail "the old version was kept"
-echo "checked updates: versions, checksum, signer, tampering, download, swap and reopening"
+[ ! -e "$kept" ] || fail "the old version was kept"
+echo "checked updates: versions, key, checksum, tampering, download, install on quit, swap and reopening"

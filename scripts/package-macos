@@ -34,7 +34,7 @@ blood build gui.main --opt 3 -o "$BIN/bloodflow-gui"
 clang -fobjc-arc -O2 -Wall -Wextra -Wno-unused-parameter -mmacosx-version-min=15.0 \
   -framework Cocoa -framework WebKit -framework Security macos/signin.m -o "$BIN/bloodflow-signin"
 clang -fobjc-arc -O2 -Wall -Wextra -Wno-unused-parameter -mmacosx-version-min=15.0 \
-  -framework Foundation -framework Security macos/update.m -o "$BIN/bloodflow-update"
+  "-DUPDATE_KEY=\"$(cat assets/update-key 2>/dev/null)\"" -framework Foundation -framework Security macos/update.m -o "$BIN/bloodflow-update"
 
 cp -R assets/fonts "$RES/fonts"
 cp -R assets/licenses "$RES/licenses"
