@@ -152,3 +152,34 @@ jobs:
         run: |
           [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true ]
           gh release upload "$TAG" out/Bloodflow-*.deb --clobber
+
+  sign:
+    needs: [mac, windows, linux]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      HAS_KEY: ${{ secrets.UPDATE_KEY != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Say that apps will not update themselves
+        if: env.HAS_KEY != 'true'
+        run: echo "::warning::There is no UPDATE_KEY secret, so installed apps will only open the release page. Run scripts/make-update-key once."
+      - name: Take the files back from the draft
+        if: env.HAS_KEY == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$TAG" --dir files --pattern Bloodflow.dmg --pattern Bloodflow-setup.exe --pattern 'Bloodflow-*.deb'
+          [ "$(ls files | wc -l)" = 4 ]
+      - name: Sign the list of files
+        if: env.HAS_KEY == 'true'
+        env:
+          UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
+        run: python3 scripts/sign_update.py "${TAG#v}" files/* > Bloodflow-update.txt
+      - name: Add it to the draft
+        if: env.HAS_KEY == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true ]
+          gh release upload "$TAG" Bloodflow-update.txt --clobber
