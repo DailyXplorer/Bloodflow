@@ -1,6 +1,7 @@
 #define Stage "..\out\windows"
 #define Home "https://github.com/DailyXplorer/Bloodflow"
 #define Desktop "bin\bloodflow-gui.exe"
+#define Alone "BloodflowSetup"
 
 [Setup]
 AppId={{6E1C2B0A-8C0B-4D52-9E0F-5B1B7D1F4A57}
@@ -22,7 +23,7 @@ DisableProgramGroupPage=yes
 DisableReadyPage=yes
 CloseApplications=yes
 RestartApplications=no
-SetupMutex=BloodflowSetup
+SetupMutex={#Alone}
 ChangesEnvironment=yes
 WizardStyle=modern
 SetupIconFile=..\packages\gui\windows\bloodflow.ico
@@ -54,11 +55,13 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 Name: "path"; Description: "{cm:AddToPath}"
 
 [InstallDelete]
-Type: filesandordirs; Name: "{app}\bin"
-Type: filesandordirs; Name: "{app}\assets"
+Type: filesandordirs; Name: "{app}\bin"; Check: not IsUpdate
+Type: filesandordirs; Name: "{app}\assets"; Check: not IsUpdate
 
+; An update lands beside the version in use. The last file to land starts the exchange, where an error still undoes the installation.
 [Files]
-Source: "{#Stage}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
+Source: "{#Stage}\*"; Excludes: "\version"; DestDir: "{code:Landing}"; Flags: ignoreversion recursesubdirs
+Source: "{#Stage}\version"; DestDir: "{code:Landing}"; Flags: ignoreversion; AfterInstall: TakePlace
 
 [Icons]
 Name: "{autoprograms}\Bloodflow"; Filename: "{app}\{#Desktop}"; AppUserModelID: "DailyXplorer.Bloodflow"
@@ -73,14 +76,22 @@ Filename: "{sys}\cmdkey.exe"; Parameters: "/delete:bloodflow/deezer"; Flags: run
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{localappdata}\bloodflow"
+; Setup remembers the files of an update where they landed, not where they are now.
+Type: filesandordirs; Name: "{app}\bin"
+Type: filesandordirs; Name: "{app}\assets"
+Type: filesandordirs; Name: "{app}\licenses"
+Type: files; Name: "{app}\version"
+Type: filesandordirs; Name: "{app}\next"
+Type: filesandordirs; Name: "{app}\old"
 
 [Code]
 const
   NothingToClose = 128;
+  PartCount = 4;
 
 var
   Home: String;
-  IsAside, IsFinished: Boolean;
+  HasMoved, IsFinished: Boolean;
 
 function UserPath(): String;
 begin
@@ -112,35 +123,96 @@ begin
   Result := IsAsked('REOPEN');
 end;
 
-procedure DropParts(Ending: String);
+function IsUpdate(): Boolean;
 begin
-  DelTree(Home + '\bin' + Ending, True, True, True);
-  DelTree(Home + '\assets' + Ending, True, True, True);
-  DeleteFile(Home + '\version' + Ending);
+  Result := IsAsked('UPDATE');
 end;
 
-function MoveParts(Old, New: String): Boolean;
+function Landing(Param: String): String;
 begin
-  Result := RenameFile(Home + '\bin' + Old, Home + '\bin' + New);
-  if not Result then exit;
-  RenameFile(Home + '\assets' + Old, Home + '\assets' + New);
-  RenameFile(Home + '\version' + Old, Home + '\version' + New);
+  Result := ExpandConstant('{app}');
+  if IsUpdate() then Result := Result + '\next';
+end;
+
+function Part(Number: Integer): String;
+begin
+  case Number of
+    0: Result := '\bin';
+    1: Result := '\assets';
+    2: Result := '\licenses';
+  else
+    Result := '\version';
+  end;
+end;
+
+// Windows renames the folder of a program that runs, but never opens that program for writing.
+function IsFree(Name: String): Boolean;
+var
+  Stream: TFileStream;
+begin
+  Result := True;
+  if not FileExists(Name) then exit;
+  try
+    Stream := TFileStream.Create(Name, fmOpenReadWrite or fmShareDenyNone);
+    Stream.Free;
+  except
+    Result := False;
+  end;
+end;
+
+function IsClosed(): Boolean;
+begin
+  Result := IsFree(Home + '\{#Desktop}') and IsFree(Home + '\bin\bloodflow.exe');
+end;
+
+function MovePart(Name, Source, Target: String): Boolean;
+begin
+  Result := not FileExists(Home + Source + Name) and not DirExists(Home + Source + Name);
+  if not Result then Result := RenameFile(Home + Source + Name, Home + Target + Name);
+end;
+
+// Moves every part or none.
+function MoveParts(Source, Target: String): Boolean;
+var
+  Moved: Integer;
+begin
+  Moved := 0;
+  while (Moved < PartCount) and MovePart(Part(Moved), Source, Target) do Moved := Moved + 1;
+  Result := Moved = PartCount;
+  if Result then exit;
+  while Moved > 0 do begin
+    Moved := Moved - 1;
+    MovePart(Part(Moved), Target, Source);
+  end;
+end;
+
+procedure DropSides();
+begin
+  DelTree(Home + '\next', True, True, True);
+  DelTree(Home + '\old', True, True, True);
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  Home := ExpandConstant('{app}');
+  MoveParts('\old', '');
+  DropSides();
+  if IsUpdate() then ForceDirectories(Home + '\old');
+end;
+
+procedure TakePlace();
 var
   Tries: Integer;
 begin
-  Result := '';
-  if not IsAsked('UPDATE') then exit;
-  Home := ExpandConstant('{app}');
-  DropParts('.old');
+  if not IsUpdate() then exit;
   for Tries := 1 to 60 do begin
-    IsAside := MoveParts('', '.old');
-    if IsAside then exit;
+    HasMoved := IsClosed() and MoveParts('', '\old') and MoveParts('\next', '');
+    if HasMoved then exit;
+    MoveParts('\old', '');
     Sleep(250);
   end;
-  Result := 'Bloodflow is still open.';
+  RaiseException('Bloodflow is still open, or a file of it is in use.');
 end;
 
 procedure DeinitializeSetup();
@@ -148,11 +220,8 @@ var
   Answer: Integer;
 begin
   if (Home = '') or IsFinished then exit;
-  if IsAside then begin
-    DropParts('');
-    MoveParts('.old', '');
-  end;
-  if ReopensApp() then Exec(Home + '\{#Desktop}', '', '', SW_SHOWNORMAL, ewNoWait, Answer);
+  if not HasMoved and MoveParts('\old', '') then DropSides();
+  if ReopensApp() and IsClosed() then Exec(Home + '\{#Desktop}', '', '', SW_SHOWNORMAL, ewNoWait, Answer);
 end;
 
 procedure CurStepChanged(Step: TSetupStep);
@@ -161,7 +230,7 @@ var
 begin
   if Step <> ssPostInstall then exit;
   IsFinished := True;
-  if IsAside then DropParts('.old');
+  DropSides();
   Path := PathWithout(ExpandConstant('{app}\bin'));
   if WizardIsTaskSelected('path') then begin
     if (Path <> '') and (Path[Length(Path)] <> ';') then Path := Path + ';';
@@ -184,6 +253,8 @@ end;
 procedure CurUninstallStepChanged(Step: TUninstallStep);
 begin
   if Step <> usUninstall then exit;
+  // Closing the app installs an update that waits, which would bring back what goes away here.
+  CreateMutex('{#Alone}');
   CloseProgram('/IM bloodflow-gui.exe');
   CloseProgram('/F /IM bloodflow.exe');
   SavePath(PathWithout(ExpandConstant('{app}\bin')));

@@ -56,6 +56,10 @@ sign_list() {
 press_image() {
   local name="$1" version="$2" id="$3"
   make_app "$dir/$name" "$version" "$id"
+  if [ "$name" = future ]; then
+    plutil -replace LSMinimumSystemVersion -string 99.0 "$dir/$name/Bloodflow.app/Contents/Info.plist"
+    "${sign[@]}" "$dir/$name/Bloodflow.app" 2>/dev/null
+  fi
   [ "$name" != changed ] || echo x >> "$dir/$name/Bloodflow.app/Contents/MacOS/bloodflow-update"
   hdiutil create -quiet -volname Bloodflow -srcfolder "$dir/$name" -format UDZO "$dir/$name.dmg"
 }
@@ -71,6 +75,7 @@ expect() { local got; got="$(ask "$1" | tail -1)"; [ "$got" = "$2" ] || fail "$3
 refuses() { local got; got="$(ask fetch)"; case "$got" in *ready*) fail "$1 was accepted" ;; esac; }
 
 SITE="$dir/site/v1.0.10"
+KEPT="$HOME/Library/Caches/bloodflow/update"
 mine=io.github.dailyxplorer.bloodflow.updatetest
 build_helper "$(cat "$dir/ours.pub")"
 jobs=()
@@ -78,6 +83,7 @@ press_image good 1.0.10 "$mine" & jobs+=($!)
 press_image stranger 1.0.10 "$mine.other" & jobs+=($!)
 press_image changed 1.0.10 "$mine" & jobs+=($!)
 press_image old 1.0.8 "$mine" & jobs+=($!)
+press_image future 1.0.10 "$mine" & jobs+=($!)
 build_helper ""
 make_app "$dir/keyless" 1.0.9 "$mine"
 build_helper "$(cat "$dir/ours.pub")"
@@ -121,10 +127,20 @@ refuses "an older app under a new name"
 expect install "" "nothing downloaded"
 expect finish "" "nothing downloaded"
 
+publish future
+expect fetch "manual 1.0.10" "an app for a later macOS"
+[ "$(ls "$KEPT")" = too-new ] || fail "an app for a later macOS was kept"
+expect check "manual 1.0.10" "an app for a later macOS, looked up again"
+echo "1.0.10 on 1.0.0" >"$KEPT/too-new"
+expect check "offer 1.0.10" "after an update of macOS"
+
 publish good
+cp -R "$dir/good/Bloodflow.app" "$KEPT/"
+expect check "offer 1.0.10" "an app that nobody signed in the cache"
+expect finish "" "an app that nobody signed in the cache"
 expect fetch "ready 1.0.10" "download"
 expect check "ready 1.0.10" "downloaded already"
-[ -z "$(ls "$HOME/Library/Caches/bloodflow/update" | grep -v '^Bloodflow.app$')" ] || fail "the download left files behind"
+[ "$(ls "$KEPT" | tr '\n' ' ')" = "Bloodflow-update.txt Bloodflow.dmg " ] || fail "the download left files behind"
 rm "$SITE/Bloodflow.dmg"
 expect fetch "ready 1.0.10" "a second download"
 
@@ -132,25 +148,32 @@ chmod u-w "$dir/here"
 expect check "manual 1.0.10" "a folder that cannot be changed"
 chmod u+w "$dir/here"
 
-kept="$HOME/Library/Caches/bloodflow/update/Bloodflow.app"
 cp -R "$dir/here" "$dir/before"
-cp -R "$kept" "$dir/staged.app"
+cp -R "$KEPT" "$dir/kept"
+echo >>"$KEPT/Bloodflow.dmg"
+expect finish "" "a download changed while it waited"
+expect install "" "a download changed while it waited"
+cp "$dir/kept/Bloodflow.dmg" "$KEPT/"
 
+announce 1.0.11
+expect check "offer 1.0.11" "a newer version while one waits"
+expect fetch "" "a newer version that cannot be downloaded"
 expect finish done "install on quit"
+announce 1.0.10
 [ "$(plutil -extract CFBundleShortVersionString raw "$dir/here/Bloodflow.app/Contents/Info.plist")" = 1.0.10 ] || fail "quitting did not install the new version"
 codesign --verify --deep --strict "$dir/here/Bloodflow.app"
-[ ! -e "$kept" ] || fail "quitting kept the old version"
+[ -z "$(ls "$KEPT")" ] || fail "quitting left files behind"
 expect finish "" "installed already"
 sleep 1
 [ ! -e "$dir/here/opened" ] || fail "quitting opened the app again"
 
 rm -rf "$dir/here"
 mv "$dir/before" "$dir/here"
-mv "$dir/staged.app" "$kept"
+cp "$dir/kept/"* "$KEPT/"
 expect install done "install"
 for _ in $(seq 100); do [ -s "$dir/here/opened" ] && break; sleep 0.1; done
 [ "$(cat "$dir/here/opened" 2>/dev/null)" = 1.0.10 ] || fail "the new version did not open"
 codesign --verify --deep --strict "$dir/here/Bloodflow.app"
 expect check none "after the update"
-[ ! -e "$kept" ] || fail "the old version was kept"
-echo "checked updates: versions, key, checksum, tampering, download, install on quit, swap and reopening"
+[ -z "$(ls "$KEPT")" ] || fail "the old version was kept"
+echo "checked updates: versions, key, checksum, tampering, a later macOS, download, install on quit, swap and reopening"

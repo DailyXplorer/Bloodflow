@@ -25,7 +25,7 @@ blood build gui.main --opt 3 -o "$APP/bin/bloodflow-gui"
 blood build bloodflow.main --opt 3 -o "$APP/bin/bloodflow"
 install -m 755 linux/bloodflow-{signin,update} "$APP/bin/"
 echo "$VERSION" >"$APP/version"
-[ ! -s assets/update-key ] || install -m 644 assets/update-key "$APP/update-key"
+[ "$VERSION" = 0.0.0 ] || install -m 644 assets/update-key "$APP/update-key"
 cp -P "$FFMPEG"/lib/lib*.so.* "$APP/lib/"
 cp /usr/local/lib/libwgpu_native.so "$APP/lib/"
 patchelf --set-rpath '$ORIGIN/../lib' "$APP"/bin/bloodflow{,-gui}

@@ -495,7 +495,6 @@ test "an update downloads by itself and restarts the app only after a second yes
         b.hears(.Current, "")
         b.press(update_pill())
         assert(b.state.update == .Fetching(40) && b.state.errands.is_empty())
-        assert(!b.state.lands_on_quit())
         b.hears(.Ready, "1.1.0")
         assert(b.state.lands_on_quit() == (std.os.target() != .Linux))
         b.press(update_pill())
@@ -527,6 +526,33 @@ test "a failed check never says up to date, and only one that was asked for tell
     assert(s.update == .Idle && s.core.toast == "Could not check for updates")
 }
 
+test "an update that cannot be installed leads to the release page" {
+    for busy in [Upkeep.Installing, Upkeep.Fetching(99)] {
+        let s = State { update: busy }
+        s.heed_update(UpdateNews { state: .Current })
+        assert(s.update == busy)
+        s.heed_update(UpdateNews { state: .Manual, version: "1.2.0" })
+        assert(update_label(s) == "Update 1.2.0 available")
+    }
+}
+
+test "a version that waits still lands on quit when a newer one cannot be downloaded" {
+    for update in [Upkeep.Checking, Upkeep.Fetching(40), Upkeep.FetchFailed, Upkeep.Idle] {
+        let s = State { update }
+        assert(s.lands_on_quit() == (std.os.target() != .Linux))
+    }
+    for update in [Upkeep.Off, Upkeep.Installing, Upkeep.Done] {
+        let s = State { update }
+        assert(!s.lands_on_quit())
+    }
+}
+
+test "a failed installation is looked up again before another try" {
+    let s = State { update: .InstallFailed }
+    on(mut s, .Update, mut ui.Cmds.new<Msg>())
+    assert(s.update == .Checking && s.errands == [Errand.Update(.Check)] && !s.restarting)
+}
+
 test "what the update helper says is understood, also when it is cut short" {
     assert(read_check("none\n") == UpdateNews { state: .Current })
     assert(read_check("manual 1.2.0") == UpdateNews { state: .Manual, version: "1.2.0" })
@@ -534,7 +560,9 @@ test "what the update helper says is understood, also when it is cut short" {
     assert(read_check("") == UpdateNews { state: .Idle })
     assert(read_install("done") == UpdateNews { state: .Done })
     assert(read_install("ready 1.2.0") == UpdateNews { state: .Ready, version: "1.2.0" })
+    assert(read_install("manual 1.2.0") == UpdateNews { state: .Manual, version: "1.2.0" })
     assert(read_install("") == UpdateNews { state: .InstallFailed })
+    assert(read_fetch("99\nmanual 1.2.0\n") == .Some(UpdateNews { state: .Manual, version: "1.2.0" }))
     assert(read_fetch("").is_none() && read_fetch("4").is_none())
     assert(read_fetch("4\n5") == .Some(UpdateNews { state: .Fetching(4) }))
     assert(read_fetch("99\n100\nready 1.2.0\n") == .Some(UpdateNews { state: .Ready, version: "1.2.0" }))

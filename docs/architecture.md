@@ -36,7 +36,7 @@ Songs played whole are reported to Deezer with `log.listen`, once each. Nothing 
 Each release carries `Bloodflow-update.txt`: the version, the SHA-256 of every package, and an ECDSA P-256 signature of those lines. The helper holds the public key (`assets/update-key`) and refuses a list with another signature or for another version, a package with another checksum, and a version that is not newer. It checks again before it installs.
 
 - **macOS**: the helper swaps the app in one step, so there is always a whole one. The new app must also have an intact signature and the same identifier, and come from the same signer if the running app has a Developer ID.
-- **Windows**: the helper starts the new `Bloodflow-setup.exe` without a window. The setup waits until the app has closed, sets the old version aside, and brings it back if anything goes wrong. Nothing is installed while the terminal version is open or Windows shuts down.
+- **Windows**: the helper starts the new `Bloodflow-setup.exe` without a window. The setup unpacks the new version beside the old one, waits until the app has closed, then exchanges their folders, or leaves the old version as it was if anything goes wrong. Nothing is installed while the terminal version is open or Windows shuts down.
 - **Linux**: `install` starts itself again through `pkexec`, which asks for the password. That half runs as the administrator, so it copies the package where only the administrator can write, checks it again there, and hands it to `apt-get`. There is no `finish`: a password window after quitting would be a surprise.
 
 A copy without the helper, such as one run from source, shows no update button.

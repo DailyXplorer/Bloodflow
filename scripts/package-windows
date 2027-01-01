@@ -38,7 +38,9 @@ sed -i "s/^    version: \".*\"/    version: \"$NUMBERS\"/" "${manifests[@]}"
 blood build gui.main --opt 3 -o "$BIN/bloodflow-gui.exe"
 blood build bloodflow.main --opt 3 -o "$BIN/bloodflow.exe"
 build_helper signin "$VERSION" "$BIN" "${SIGNIN_LIBS[@]}"
-build_helper update "$VERSION" "$BIN" "$(trusting assets/update-key)" "${UPDATE_LIBS[@]}"
+KEY=/dev/null
+[ "$VERSION" = 0.0.0 ] || KEY=assets/update-key
+build_helper update "$VERSION" "$BIN" "$(trusting "$KEY")" "${UPDATE_LIBS[@]}"
 echo "$VERSION" >"$STAGE/version"
 cp "$FFMPEG"/bin/*.dll "$BIN/"
 cp "$(cygpath -u "$VCToolsRedistDir")"/x64/Microsoft.VC*.CRT/vcruntime140.dll "$BIN/"

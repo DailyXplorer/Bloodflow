@@ -36,6 +36,7 @@ using Microsoft::WRL::ComPtr;
 static constexpr wchar_t kPage[] = L"https://github.com/DailyXplorer/Bloodflow/releases/latest";
 static constexpr char kPackage[] = "Bloodflow-setup.exe";
 static constexpr char kList[] = "Bloodflow-update.txt";
+static constexpr char kPart[] = "Bloodflow-setup.part";
 static constexpr int kPatienceMs = 30000;
 static constexpr size_t kLongestAnswer = 4 << 20;
 static constexpr size_t kDigestDigits = 64;
@@ -313,6 +314,7 @@ static std::wstring kept(const char *file) { return shelf() + L"\\" + widen(file
 static std::string read_file(const std::wstring &path) { return File(path, GENERIC_READ, FILE_SHARE_READ, OPEN_EXISTING).read(); }
 
 static void clear_shelf() {
+    DeleteFileW(kept(kPart).c_str());
     DeleteFileW(kept(kPackage).c_str());
     DeleteFileW(kept(kList).c_str());
     RemoveDirectoryW(shelf().c_str());
@@ -352,10 +354,10 @@ static bool bring(const std::string &version) {
     std::string folder = std::string(BLOODFLOW_DOWNLOADS) + "/v" + version + "/";
     std::string list = read_page(folder + kList);
     if (promised_digest(list, version).empty()) return false;
-    clear_shelf();
     SHCreateDirectoryExW(nullptr, shelf().c_str(), nullptr);
-    if (!File(kept(kList), GENERIC_WRITE, 0, CREATE_ALWAYS).write(list.data(), static_cast<DWORD>(list.size()))) return false;
-    return carry(folder + kPackage, kept(kPackage)) && is_kept(version);
+    if (!carry(folder + kPackage, kept(kPart)) || digest_of(read_file(kept(kPart))) != promised_digest(list, version)) return false;
+    if (!MoveFileExW(kept(kPart).c_str(), kept(kPackage).c_str(), MOVEFILE_REPLACE_EXISTING)) return false;
+    return File(kept(kList), GENERIC_WRITE, 0, CREATE_ALWAYS).write(list.data(), static_cast<DWORD>(list.size())) && is_kept(version);
 }
 
 static int fetch() {

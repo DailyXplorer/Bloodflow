@@ -22,6 +22,8 @@ static NSString *const kPage = @"https://github.com/DailyXplorer/Bloodflow/relea
 static NSString *const kImage = @"Bloodflow.dmg";
 static NSString *const kList = @"Bloodflow-update.txt";
 static NSString *const kApp = @"Bloodflow.app";
+static NSString *const kTooNew = @"too-new";
+static NSString *const kPart = @"Bloodflow.part";
 static NSString *const kReopen = @"n=0; while /bin/kill -0 \"$0\" 2>/dev/null && [ $n -lt 300 ]; do n=$((n+1)); /bin/sleep 0.1; done; exec /usr/bin/open \"$1\"";
 
 @interface Release : NSObject
@@ -50,7 +52,9 @@ static NSString *shelf(void) {
     return [@(home ? home : "/nonexistent") stringByAppendingPathComponent:@"Library/Caches/bloodflow/update"];
 }
 
-static NSString *staged_app(void) { return [shelf() stringByAppendingPathComponent:kApp]; }
+static NSString *kept(NSString *file) { return [shelf() stringByAppendingPathComponent:file]; }
+
+static NSString *staged_app(void) { return kept(kApp); }
 
 static BOOL make_shelf(void) {
     NSDictionary *mine = @{NSFilePosixPermissions: @0700};
@@ -58,6 +62,10 @@ static BOOL make_shelf(void) {
 }
 
 static void drop(NSString *path) { [NSFileManager.defaultManager removeItemAtPath:path error:NULL]; }
+
+static void clear_shelf(void) {
+    for (NSString *file in @[kPart, kImage, kList, kApp, kTooNew]) drop(kept(file));
+}
 
 static int say(NSString *line) {
     puts(line.UTF8String);
@@ -192,10 +200,26 @@ static Release *parse_feed(NSData *body) {
 }
 
 static BOOL is_staged(NSString *version) {
-    NSString *kept = version_of(staged_app());
-    if (kept && [kept isEqualToString:version] && is_newer(kept) && is_genuine(staged_app())) return YES;
-    drop(staged_app());
-    return NO;
+    return [version_of(staged_app()) isEqualToString:version] && is_newer(version) && is_genuine(staged_app());
+}
+
+// The app says which macOS it needs only once it is unpacked. The note spares another download at each check, until macOS changes.
+static NSString *too_new_note(NSString *version) {
+    NSOperatingSystemVersion os = NSProcessInfo.processInfo.operatingSystemVersion;
+    return [NSString stringWithFormat:@"%@ on %ld.%ld.%ld", version, (long)os.majorVersion, (long)os.minorVersion, (long)os.patchVersion];
+}
+
+static BOOL is_too_new(NSString *version) {
+    NSString *note = [NSString stringWithContentsOfFile:kept(kTooNew) encoding:NSUTF8StringEncoding error:NULL];
+    return [note isEqualToString:too_new_note(version)];
+}
+
+static BOOL runs_here(NSString *app) {
+    NSURL *plist = [NSURL fileURLWithPath:[app stringByAppendingPathComponent:@"Contents/Info.plist"]];
+    NSArray<NSString *> *least = [text_in([NSDictionary dictionaryWithContentsOfURL:plist error:NULL], @"LSMinimumSystemVersion") componentsSeparatedByString:@"."];
+    NSInteger parts[3] = {0};
+    for (NSUInteger i = 0; i < MIN(least.count, 3); i++) parts[i] = least[i].integerValue;
+    return [NSProcessInfo.processInfo isOperatingSystemAtLeastVersion:(NSOperatingSystemVersion){parts[0], parts[1], parts[2]}];
 }
 
 static Release *ask_feed(NSInteger *status) {
@@ -203,21 +227,8 @@ static Release *ask_feed(NSInteger *status) {
     return *status == 200 ? parse_feed(body) : nil;
 }
 
-static BOOL can_fetch(Release *release) { return release.complete && strlen(UPDATE_KEY) > 0 && can_replace(); }
-
-static int offer(Release *release) {
-    if (!is_newer(release.version)) {
-        drop(staged_app());
-        return say(@"none");
-    }
-    if (!can_fetch(release)) return say([@"manual " stringByAppendingString:release.version]);
-    return say([is_staged(release.version) ? @"ready " : @"offer " stringByAppendingString:release.version]);
-}
-
-static int check(void) {
-    NSInteger status = 0;
-    Release *release = ask_feed(&status);
-    return release ? offer(release) : 1;
+static BOOL can_fetch(Release *release) {
+    return release.complete && strlen(UPDATE_KEY) > 0 && can_replace() && !is_too_new(release.version);
 }
 
 @interface Porter : NSObject <NSURLSessionDownloadDelegate>
@@ -306,13 +317,40 @@ static NSURL *download_of(Release *release, NSString *file) {
     return [NSURL URLWithString:[NSString stringWithFormat:@"%s/v%@/%@", BLOODFLOW_DOWNLOADS, release.version, file]];
 }
 
-static NSString *promised_digest(Release *release) {
-    NSInteger status = 0;
-    NSArray<NSString *> *lines = [signed_part(read_page(download_of(release, kList), &status)) componentsSeparatedByString:@"\n"];
-    if (![lines.firstObject isEqualToString:[@"Bloodflow " stringByAppendingString:release.version]]) return nil;
+static NSString *listed_version(NSData *list) {
+    NSString *text = list ? [[NSString alloc] initWithData:list encoding:NSUTF8StringEncoding] : nil;
+    NSString *first = [text componentsSeparatedByString:@"\n"].firstObject;
+    return [first hasPrefix:@"Bloodflow "] ? [first substringFromIndex:10] : nil;
+}
+
+static NSString *promised_digest(NSData *list, NSString *version) {
+    NSArray<NSString *> *lines = [signed_part(list) componentsSeparatedByString:@"\n"];
+    if (!version || ![lines.firstObject isEqualToString:[@"Bloodflow " stringByAppendingString:version]]) return nil;
     for (NSString *line in lines)
         if (line.length > 66 && [[line substringFromIndex:66] isEqualToString:kImage]) return [line substringToIndex:64];
     return nil;
+}
+
+static NSData *kept_list(void) { return [NSData dataWithContentsOfFile:kept(kList)]; }
+
+static BOOL is_kept(NSString *version) {
+    NSString *digest = promised_digest(kept_list(), version);
+    return digest && has_digest(kept(kImage), digest);
+}
+
+static int offer(Release *release) {
+    if (!is_newer(release.version)) {
+        clear_shelf();
+        return say(@"none");
+    }
+    if (!can_fetch(release)) return say([@"manual " stringByAppendingString:release.version]);
+    return say([is_kept(release.version) ? @"ready " : @"offer " stringByAppendingString:release.version]);
+}
+
+static int check(void) {
+    NSInteger status = 0;
+    Release *release = ask_feed(&status);
+    return release ? offer(release) : 1;
 }
 
 static BOOL hdiutil(NSArray<NSString *> *args) {
@@ -325,9 +363,10 @@ static BOOL hdiutil(NSArray<NSString *> *args) {
     return task.terminationStatus == 0;
 }
 
-static BOOL unpack(NSString *image) {
-    NSString *mount = [shelf() stringByAppendingPathComponent:@"image"];
-    if (!hdiutil(@[@"attach", @"-quiet", @"-nobrowse", @"-readonly", @"-noautoopen", @"-mountpoint", mount, image])) return NO;
+static BOOL unpack(void) {
+    NSString *mount = kept(@"image");
+    drop(staged_app());
+    if (!hdiutil(@[@"attach", @"-quiet", @"-nobrowse", @"-readonly", @"-noautoopen", @"-mountpoint", mount, kept(kImage)])) return NO;
     BOOL good = [NSFileManager.defaultManager copyItemAtPath:[mount stringByAppendingPathComponent:kApp] toPath:staged_app() error:NULL];
     if (!hdiutil(@[@"detach", @"-quiet", mount])) hdiutil(@[@"detach", @"-quiet", @"-force", mount]);
     drop(mount);
@@ -335,19 +374,32 @@ static BOOL unpack(NSString *image) {
 }
 
 static BOOL bring(Release *release) {
-    NSString *image = [shelf() stringByAppendingPathComponent:kImage];
-    NSString *digest = promised_digest(release);
-    if (!digest) return NO;
-    BOOL good = carry(download_of(release, kImage), image) && has_digest(image, digest) && unpack(image);
-    drop(image);
-    return good && is_staged(release.version);
+    NSInteger status = 0;
+    NSData *list = read_page(download_of(release, kList), &status);
+    NSString *digest = promised_digest(list, release.version);
+    if (!digest || !carry(download_of(release, kImage), kept(kPart)) || !has_digest(kept(kPart), digest)) {
+        drop(kept(kPart));
+        return NO;
+    }
+    drop(kept(kTooNew));
+    return rename(kept(kPart).fileSystemRepresentation, kept(kImage).fileSystemRepresentation) == 0 && [list writeToFile:kept(kList) atomically:YES];
+}
+
+static int try_on(NSString *version) {
+    BOOL good = unpack() && is_staged(version), fits = good && runs_here(staged_app());
+    drop(staged_app());
+    if (fits) return say([@"ready " stringByAppendingString:version]);
+    clear_shelf();
+    if (!good) return 1;
+    [too_new_note(version) writeToFile:kept(kTooNew) atomically:YES encoding:NSUTF8StringEncoding error:NULL];
+    return say([@"manual " stringByAppendingString:version]);
 }
 
 static int fetch(void) {
     NSInteger status = 0;
     Release *release = ask_feed(&status);
     if (!is_newer(release.version) || !can_fetch(release)) return 1;
-    return is_staged(release.version) || bring(release) ? say([@"ready " stringByAppendingString:release.version]) : 1;
+    return is_kept(release.version) || bring(release) ? try_on(release.version) : 1;
 }
 
 static BOOL reopen_after(pid_t old, NSString *app) {
@@ -373,9 +425,10 @@ static BOOL swap(NSString *a, NSString *b) {
     return renamex_np(a.fileSystemRepresentation, b.fileSystemRepresentation, RENAME_SWAP) == 0;
 }
 
+// Unpacked again from the signed image, because nothing signs an app that waited in the cache.
 static BOOL is_waiting(void) {
-    NSString *kept = version_of(staged_app());
-    return kept && can_replace() && is_staged(kept);
+    NSString *version = listed_version(kept_list());
+    return is_newer(version) && can_replace() && is_kept(version) && unpack() && is_staged(version) && runs_here(staged_app());
 }
 
 static int install(void) {
@@ -389,7 +442,7 @@ static int install(void) {
 
 static int finish(void) {
     if (!is_waiting() || !swap(app_path(), staged_app())) return 1;
-    drop(staged_app());
+    clear_shelf();
     return say(@"done");
 }
 

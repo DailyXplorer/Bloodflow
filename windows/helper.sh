@@ -13,7 +13,7 @@ build_helper() {
   rm "$out/$name.res" "$out/$name.obj"
 }
 
-trusting() { printf -- '-DUPDATE_KEY="%s"' "$(cat "$1" 2>/dev/null)"; }
+trusting() { printf -- '-DUPDATE_KEY="%s"' "$(cat "$1")"; }
 
 commas() {
   local parts

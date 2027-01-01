@@ -178,12 +178,15 @@ def install():
     version = listed_version(read_list(shelf(LIST)))
     if not is_newer(version) or not is_kept(version):
         raise ValueError("nothing to install")
+    app = os.getppid()
     answer = subprocess.run(["pkexec", f"{HOME}/bin/bloodflow-update", "put-in", shelf()], stdout=sys.stderr, check=False)
     if answer.returncode == CALLED_OFF:
         return print("ready", version)
-    answer.check_returncode()
-    again = ["/bin/sh", "-c", REOPEN, str(os.getppid()), f"{HOME}/bin/bloodflow-gui"]
-    subprocess.Popen(again, start_new_session=True, **QUIET)
+    if answer.returncode:
+        return print("manual", version)
+    if os.getppid() == app:
+        again = ["/bin/sh", "-c", REOPEN, str(app), f"{HOME}/bin/bloodflow-gui"]
+        subprocess.Popen(again, start_new_session=True, **QUIET)
     print("done")
 
 

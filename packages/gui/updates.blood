@@ -23,7 +23,7 @@ pub enum Chore { Check, Fetch, Install, Page }
 
 priv fn Upkeep.busy(u: Upkeep) -> bool { u is .Fetching(_) | .Installing }
 
-priv fn Upkeep.from_check(u: Upkeep) -> bool { u is .Idle | .Current | .Manual }
+priv fn Upkeep.from_check(u: Upkeep) -> bool { u is .Idle | .Current }
 
 priv fn State.order(mut s: State, now: Upkeep, chore: Chore) {
     s.update = now
@@ -44,7 +44,8 @@ pub fn press_update(mut s: State, mut cmds: ui.Cmds<Msg>) {
         .Idle | .Current => s.order(.Checking, .Check)
         .FetchFailed => s.order(.Fetching(0), .Fetch)
         .Manual => s.order(.Manual, .Page)
-        .Ready | .InstallFailed => s.restart(mut cmds)
+        .InstallFailed => s.order(.Checking, .Check)
+        .Ready => s.restart(mut cmds)
         _ => {}
     }
 }
@@ -112,7 +113,7 @@ pub fn read_fetch(told: str) -> Option<UpdateNews> {
     let lines = told.split("\n")
     if lines.len() < 2 { return .None }
     let last = lines[lines.len() - 2]
-    if last.starts_with("ready ") { return .Some(read_check(last)) }
+    if last.starts_with("ready ") || last.starts_with("manual ") { return .Some(read_check(last)) }
     let percent: Option<u64> = try std.num.parse_u64(last)
     let .Some(got) = percent else { return .None }
     .Some(UpdateNews { state: .Fetching(got) })
@@ -121,7 +122,7 @@ pub fn read_fetch(told: str) -> Option<UpdateNews> {
 pub fn read_install(told: str) -> UpdateNews {
     if told == "done" { return UpdateNews { state: .Done } }
     let news = read_check(told)
-    if news.state == .Ready { news } else { UpdateNews { state: .InstallFailed } }
+    if news.state is .Ready | .Manual { news } else { UpdateNews { state: .InstallFailed } }
 }
 
 priv const FIRST_LOOK_NS: u64 = 15_000_000_000
@@ -142,13 +143,13 @@ priv fn check_update(helper: str, l: Lines) -> u64 needs { std.sys.Process, std.
 
 priv fn follow_fetch(mut child: std.sys.IoChild, l: Lines) -> bool needs { std.os.Libc, Glass } {
     let got = std.bytes.Bytes.new()
-    let ready = false
+    let settled = false
     while ((try child.read_stdout_some(mut got)).ok() ?? 0) > 0 {
         let .Some(news) = read_fetch((try got.to_str()).ok() ?? "") else { continue }
-        ready = news.state == .Ready
+        settled = news.state is .Ready | .Manual
         l.tell_update(news)
     }
-    ready
+    settled
 }
 
 priv fn fetch_update(helper: str, l: Lines) needs { std.sys.Process, std.os.Libc, Glass } {
@@ -156,16 +157,16 @@ priv fn fetch_update(helper: str, l: Lines) needs { std.sys.Process, std.os.Libc
     cmd.args = ["fetch"]
     let how = std.sys.SpawnOptions { stdin: .Null, stdout: .Capture, stderr: .Null, own_group: false, reset_sigpipe: true }
     let .Ok(child) = try std.sys.spawn_io(cmd, how) else { return l.tell_update(UpdateNews { state: .FetchFailed }) }
-    let ready = follow_fetch(mut child, l)
+    let settled = follow_fetch(mut child, l)
     let _ = (try child.close_exit()).ok()
-    if !ready { l.tell_update(UpdateNews { state: .FetchFailed }) }
+    if !settled { l.tell_update(UpdateNews { state: .FetchFailed }) }
 }
 
 priv fn install_update(helper: str, l: Lines) needs { std.sys.Process, std.os.Libc, Glass } {
     l.tell_update(read_install(ask_helper(helper, "install") ?? ""))
 }
 
-pub fn State.lands_on_quit(s: State) -> bool { s.update == .Ready && std.os.target() != .Linux }
+pub fn State.lands_on_quit(s: State) -> bool { !(s.update is .Off | .Installing | .Done) && std.os.target() != .Linux }
 
 fn finish_update(helper: str, s: State) needs { std.sys.Process, Glass } {
     if !s.lands_on_quit() { return }

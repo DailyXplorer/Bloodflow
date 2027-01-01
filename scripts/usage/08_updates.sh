@@ -15,7 +15,7 @@ HELPER="$dir/app/bin/bloodflow-update"
 sed -e "s|^FEED = .*|FEED = \"file://$dir/site/latest.json\"|" -e "s|^DOWNLOADS = .*|DOWNLOADS = \"file://$dir/site\"|" \
   -e "s|^INSTALLED = .*|INSTALLED = \"$dir/app\"|" linux/bloodflow-update >"$HELPER"
 printf '#!/bin/sh\necho "$1" >"%s/opened"\nexec sleep 8\n' "$dir" >"$dir/tools/xdg-open"
-printf '#!/bin/sh\n[ ! -e "%s/called-off" ] || exit 126\nexec "$@"\n' "$dir" >"$dir/tools/pkexec"
+printf '#!/bin/sh\n[ ! -s "%s/refusal" ] || exit "$(cat "%s/refusal")"\nexec "$@"\n' "$dir" "$dir" >"$dir/tools/pkexec"
 printf '#!/bin/sh\nfor last; do :; done\ncp "$last" "%s/installed"\n' "$dir" >"$dir/tools/apt-get"
 printf '#!/bin/sh\necho again >"%s/reopened"\n' "$dir" >"$dir/app/bin/bloodflow-gui"
 chmod +x "$dir"/tools/* "$dir"/app/bin/*
@@ -92,10 +92,12 @@ expect fetch "ready 1.0.10" "download"
 expect check "ready 1.0.10" "downloaded already"
 rm "${SITE:?}/${DEB:?}"
 expect fetch "ready 1.0.10" "a second download"
-touch "$dir/called-off"
+echo 126 >"$dir/refusal"
 expect install "ready 1.0.10" "no password given"
+echo 127 >"$dir/refusal"
+expect install "manual 1.0.10" "nobody can ask for the password"
 [ ! -e "$dir/installed" ] || fail "installed without a password"
-rm "${dir:?}/called-off"
+: >"$dir/refusal"
 
 mkdir "$dir/planted"
 cp "$SHELF/Bloodflow-update.txt" "$dir/planted/"
@@ -104,6 +106,15 @@ echo "another package" >"$dir/planted/$DEB"
 ln -sf "$SHELF/$DEB" "$dir/planted/$DEB"
 [ -z "$(ask put-in "$dir/planted")" ] && [ ! -e "$dir/installed" ] || fail "the administrator's half followed a link"
 
+echo 1.0.11 >"$dir/app/version"
+[ -z "$(ask put-in "$SHELF")" ] && [ ! -e "$dir/installed" ] || fail "the administrator's half went back to an older version"
+echo 1.0.9 >"$dir/app/version"
+
+sh -c '"$1" install >/dev/null 2>&1 & sleep 0.1' sh "$HELPER"
+for _ in $(seq 80); do [ -s "$dir/installed" ] && break; sleep 0.1; done
+sleep 1
+[ -s "$dir/installed" ] && [ ! -e "$dir/reopened" ] || fail "the app opened again although it was closed during the installation"
+: >"$dir/installed"
 expect install done "install"
 [ "$(cat "$dir/installed")" = "a package" ] || fail "another package was installed"
 for _ in $(seq 80); do [ -s "$dir/reopened" ] && break; sleep 0.1; done
