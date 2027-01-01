@@ -68,3 +68,5 @@ int bfl_glass_seen(void) {
 }
 
 int bfl_glass_full(void) { return 0; }
+
+int bfl_glass_leaving(void) { return GetSystemMetrics(SM_SHUTTINGDOWN) != 0; }

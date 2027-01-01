@@ -27,9 +27,17 @@ Songs played whole are reported to Deezer with `log.listen`, once each. Nothing 
 
 ## Updates
 
-`bloodflow-update` is a small helper beside the app. On macOS, `check` reads the latest published GitHub release, `fetch` downloads `Bloodflow.dmg` to `~/Library/Caches/bloodflow/update`, and `install` swaps the app and opens it again. A download is used only if its SHA-256 matches the one GitHub lists, its signature is intact and comes from the same signer as the running app, and its version is newer. If the app sits in a folder it cannot change, or was built without a developer certificate, the button opens the release page instead. The sidebar shows each step (`packages/gui/updates.blood`, `packages/gui/draw/update.blood`).
+`bloodflow-update` is a small helper beside the app (`macos/update.m`, `windows/update.cpp`, `linux/bloodflow-update`). `packages/gui/updates.blood` runs it and `packages/gui/draw/update.blood` shows each step in the sidebar.
 
-On Linux and Windows, `linux/bloodflow-update` and `windows/update.cpp` only tell. `check` compares the latest release with the `version` file that the packaging script puts beside the app, and reports it only if it has a package for this computer. The button then opens the release page. Running a newer `Bloodflow-setup.exe` closes the app and replaces it.
+- `check` compares the latest published GitHub release with the running version. It answers `none`, `offer`, `ready` when the new version is downloaded already, or `manual` when the app cannot replace itself: the release has no signed list, the app was built without a key, or it sits somewhere it cannot change. `manual` turns the button into a link to the release page.
+- `fetch` downloads the new version to the cache folder. The app starts it by itself after an `offer`.
+- `finish` installs the downloaded version when the app quits, and `install` does it at once and opens the app again.
+
+Each release carries `Bloodflow-update.txt`: the version, the SHA-256 of every package, and an ECDSA P-256 signature of those lines. The helper holds the public key (`assets/update-key`) and refuses a list with another signature or for another version, a package with another checksum, and a version that is not newer. It checks again before it installs.
+
+- **macOS**: the helper swaps the app in one step, so there is always a whole one. The new app must also have an intact signature and the same identifier, and come from the same signer if the running app has a Developer ID.
+- **Windows**: the helper starts the new `Bloodflow-setup.exe` without a window. The setup waits until the app has closed, sets the old version aside, and brings it back if anything goes wrong. Nothing is installed while the terminal version is open or Windows shuts down.
+- **Linux**: `install` starts itself again through `pkexec`, which asks for the password. That half runs as the administrator, so it copies the package where only the administrator can write, checks it again there, and hands it to `apt-get`. There is no `finish`: a password window after quitting would be a surprise.
 
 A copy without the helper, such as one run from source, shows no update button.
 

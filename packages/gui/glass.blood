@@ -7,4 +7,5 @@ pub shareable extern service Glass {
     fn full() -> i32 = "bfl_glass_full"
     @target(os: "windows") fn ring() = "bfl_glass_ring"
     @target(os: "windows") fn rung() -> i32 = "bfl_glass_rung"
+    @target(os: "windows") fn leaving() -> i32 = "bfl_glass_leaving"
 }

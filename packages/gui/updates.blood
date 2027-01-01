@@ -6,7 +6,6 @@ pub enum Upkeep {
     Idle,
     Checking,
     Current,
-    Offered,
     Manual,
     Fetching(u64),
     Ready,
@@ -24,7 +23,7 @@ pub enum Chore { Check, Fetch, Install, Page }
 
 priv fn Upkeep.busy(u: Upkeep) -> bool { u is .Fetching(_) | .Installing }
 
-priv fn Upkeep.from_check(u: Upkeep) -> bool { u is .Idle | .Current | .Offered | .Manual }
+priv fn Upkeep.from_check(u: Upkeep) -> bool { u is .Idle | .Current | .Manual }
 
 priv fn State.order(mut s: State, now: Upkeep, chore: Chore) {
     s.update = now
@@ -43,7 +42,7 @@ priv fn State.restart(mut s: State, mut cmds: ui.Cmds<Msg>) {
 pub fn press_update(mut s: State, mut cmds: ui.Cmds<Msg>) {
     match s.update {
         .Idle | .Current => s.order(.Checking, .Check)
-        .Offered | .FetchFailed => s.order(.Fetching(0), .Fetch)
+        .FetchFailed => s.order(.Fetching(0), .Fetch)
         .Manual => s.order(.Manual, .Page)
         .Ready | .InstallFailed => s.restart(mut cmds)
         _ => {}
@@ -69,7 +68,8 @@ pub fn State.heed_update(mut s: State, news: UpdateNews) {
 priv fn work_label(u: Upkeep) -> str {
     match u {
         .Fetching(percent) => if percent < 100 { "Downloading update $percent%" } else { "Preparing update…" }
-        .Installing | .Done => "Restarting…"
+        .Installing => "Installing update…"
+        .Done => "Restarting…"
         _ => "Checking for updates…"
     }
 }
@@ -85,18 +85,18 @@ priv fn call_label(u: Upkeep) -> str {
 }
 
 pub fn update_label(s: State) -> str {
-    if s.update is .Offered | .Manual { return "Update ${s.fresh} available" }
+    if s.update == .Manual { return "Update ${s.fresh} available" }
     if s.update_waits() { work_label(s.update) } else { call_label(s.update) }
 }
 
-pub fn State.update_calls(s: State) -> bool { s.update is .Offered | .Ready | .FetchFailed | .InstallFailed }
+pub fn State.update_calls(s: State) -> bool { s.update is .Ready | .FetchFailed | .InstallFailed }
 
 pub fn State.update_waits(s: State) -> bool { s.update.busy() || s.update is .Checking | .Done }
 
 priv fn read_state(word: str) -> Upkeep {
     match word {
         "none" => .Current
-        "offer" => .Offered
+        "offer" => .Fetching(0)
         "ready" => .Ready
         "manual" => .Manual
         _ => .Idle
@@ -118,6 +118,12 @@ pub fn read_fetch(told: str) -> Option<UpdateNews> {
     .Some(UpdateNews { state: .Fetching(got) })
 }
 
+pub fn read_install(told: str) -> UpdateNews {
+    if told == "done" { return UpdateNews { state: .Done } }
+    let news = read_check(told)
+    if news.state == .Ready { news } else { UpdateNews { state: .InstallFailed } }
+}
+
 priv const FIRST_LOOK_NS: u64 = 15_000_000_000
 priv const NEXT_LOOK_NS: u64 = 3_600_000_000_000
 priv const RETRY_NS: u64 = 600_000_000_000
@@ -130,6 +136,7 @@ priv fn Lines.tell_update(l: Lines, news: UpdateNews) needs { std.os.Libc, Glass
 priv fn check_update(helper: str, l: Lines) -> u64 needs { std.sys.Process, std.os.Libc, Glass } {
     let news = read_check(ask_helper(helper, "check") ?? "")
     l.tell_update(news)
+    if news.state is .Fetching(_) { fetch_update(helper, l) }
     if news.state == .Idle { RETRY_NS } else { NEXT_LOOK_NS }
 }
 
@@ -155,8 +162,15 @@ priv fn fetch_update(helper: str, l: Lines) needs { std.sys.Process, std.os.Libc
 }
 
 priv fn install_update(helper: str, l: Lines) needs { std.sys.Process, std.os.Libc, Glass } {
-    let done = (ask_helper(helper, "install") ?? "") == "done"
-    l.tell_update(UpdateNews { state: if done { .Done } else { .InstallFailed } })
+    l.tell_update(read_install(ask_helper(helper, "install") ?? ""))
+}
+
+pub fn State.lands_on_quit(s: State) -> bool { s.update == .Ready && std.os.target() != .Linux }
+
+fn finish_update(helper: str, s: State) needs { std.sys.Process, Glass } {
+    if !s.lands_on_quit() { return }
+    if std.os.target() == .Windows { if Glass.leaving() != 0 { return } }
+    let _ = ask_helper(helper, "finish")
 }
 
 priv fn do_chore(helper: str, l: Lines, chore: Chore) -> u64 needs { std.sys.Process, std.os.Libc, Glass } {
