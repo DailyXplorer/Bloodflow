@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Bloodflow</vendor>
+  <vendor_url>https://github.com/DailyXplorer/Bloodflow</vendor_url>
+  <icon_name>bloodflow</icon_name>
+  <action id="io.github.dailyxplorer.bloodflow.update">
+    <description>Update Bloodflow</description>
+    <description xml:lang="fr">Mettre à jour Bloodflow</description>
+    <message>Enter your password to install the new version of Bloodflow</message>
+    <message xml:lang="fr">Entrez votre mot de passe pour installer la nouvelle version de Bloodflow</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/bloodflow/bin/bloodflow-update</annotate>
+  </action>
+</policyconfig>

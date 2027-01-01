@@ -14,7 +14,7 @@ SHARE="$STAGE/usr/share"
 ARCH="$(dpkg --print-architecture)"
 DEB="out/Bloodflow-$ARCH.deb"
 FFMPEG="$PWD/out/ffmpeg"
-HELPERS="python3, python3-gi, gir1.2-gtk-3.0, gir1.2-webkit2-4.1, gir1.2-secret-1, xdg-utils"
+HELPERS="python3, python3-gi, gir1.2-gtk-3.0, gir1.2-webkit2-4.1, gir1.2-secret-1, openssl, pkexec, xdg-utils"
 
 scripts/ffmpeg
 
@@ -25,6 +25,7 @@ blood build gui.main --opt 3 -o "$APP/bin/bloodflow-gui"
 blood build bloodflow.main --opt 3 -o "$APP/bin/bloodflow"
 install -m 755 linux/bloodflow-{signin,update} "$APP/bin/"
 echo "$VERSION" >"$APP/version"
+[ ! -s assets/update-key ] || install -m 644 assets/update-key "$APP/update-key"
 cp -P "$FFMPEG"/lib/lib*.so.* "$APP/lib/"
 cp /usr/local/lib/libwgpu_native.so "$APP/lib/"
 patchelf --set-rpath '$ORIGIN/../lib' "$APP"/bin/bloodflow{,-gui}
@@ -36,6 +37,7 @@ find "$APP/lib" -type f -exec patchelf --set-rpath '$ORIGIN' {} +
 cp -R assets/{fonts,licenses} "$APP/assets/"
 ln -s ../lib/bloodflow/bin/bloodflow ../lib/bloodflow/bin/bloodflow-gui "$STAGE/usr/bin/"
 install -Dm 644 linux/bloodflow.desktop -t "$SHARE/applications"
+install -Dm 644 linux/io.github.dailyxplorer.bloodflow.policy -t "$SHARE/polkit-1/actions"
 install -Dm 644 linux/bloodflow.png -t "$SHARE/icons/hicolor/512x512/apps"
 install -Dm 644 LICENSE THIRD-PARTY.md linux/wgpu-native-LICENSE.txt "$FFMPEG/FFmpeg-LGPL.txt" -t "$SHARE/doc/bloodflow"
 
