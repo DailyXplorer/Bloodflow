@@ -7,6 +7,7 @@ SETUP=out/Bloodflow-setup.exe
 APP="$(cygpath -u "$LOCALAPPDATA")/Programs/Bloodflow"
 MENU="$(cygpath -u "$APPDATA")/Microsoft/Windows/Start Menu/Programs/Bloodflow.lnk"
 BIN="$(cygpath -w "$APP/bin")"
+NEXT=9.9.9
 FEED=https://api.github.com/repos/DailyXplorer/Bloodflow/releases/latest
 ROOT=B51C067CEE2B0C3DF855AB2D92F4FE39D4E70F0E
 ROOT_RULES='HKLM\SOFTWARE\Policies\Microsoft\SystemCertificates\AuthRoot'
@@ -59,6 +60,107 @@ wait_until() {
   return 1
 }
 
+installed_version() { tr -d '\r\n' <"$APP/version"; }
+
+is_setup_running() { tasklist.exe /FI "IMAGENAME eq Bloodflow-setup*" /NH | grep -q Bloodflow-setup; }
+
+is_at() { [ "$(installed_version 2>/dev/null)" = "$1" ] && ! is_setup_running; }
+
+leaves_no_halves() { ! ls -d "$APP"/*.old >/dev/null 2>&1; }
+
+open_site() {
+  port=$((20000 + RANDOM % 20000))
+  python -m http.server "$port" --bind 127.0.0.1 --directory "$(cygpath -w "$dir/site")" >/dev/null 2>&1 &
+  site=$!
+}
+
+make_next_version() {
+  local inno made="$dir/site/v$NEXT"
+  inno="$(cygpath -u "$(printenv 'ProgramFiles(x86)')")/Inno Setup 6/ISCC.exe"
+  mkdir -p "$made"
+  cp out/windows/version "$dir/version"
+  echo "$NEXT" >out/windows/version
+  "$inno" /Q "/DVersion=$NEXT" "/O$(cygpath -w "$made")" "$(cygpath -w windows/bloodflow.iss)"
+  cp "$dir/version" out/windows/version
+  openssl ecparam -name prime256v1 -genkey -noout -out "$dir/key.pem"
+  openssl ec -in "$dir/key.pem" -pubout -outform DER 2>/dev/null | tail -c 65 | od -An -v -tx1 | tr -d ' \n' >"$dir/key.pub"
+  UPDATE_KEY="$(cat "$dir/key.pem")" UPDATE_PUBLIC_KEY="$(cygpath -w "$dir/key.pub")" \
+    python scripts/sign_update.py "$NEXT" "$(cygpath -w "$made/Bloodflow-setup.exe")" >"$made/Bloodflow-update.txt"
+  printf '{"tag_name":"v%s","assets":[{"name":"Bloodflow-setup.exe"},{"name":"Bloodflow-update.txt"}]}' "$NEXT" >"$dir/site/latest.json"
+}
+
+build_test_helper() {
+  source windows/msvc.sh
+  source windows/helper.sh
+  mkdir -p out/test-helper
+  build_helper update 0.0.0 out/test-helper "$(trusting "$dir/key.pub")" "-DBLOODFLOW_FEED=\"http://localhost:$port/latest.json\"" \
+    "-DBLOODFLOW_DOWNLOADS=\"http://localhost:$port\"" "${UPDATE_LIBS[@]}"
+}
+
+be_older() {
+  echo 0.0.1 >"$APP/version"
+  cp out/test-helper/bloodflow-update.exe "$APP/bin/"
+}
+
+start_app() {
+  "$APP/bin/bloodflow-gui.exe" &
+  wait_until is_running || fail "$1"
+}
+
+close_app() { taskkill.exe /IM bloodflow-gui.exe >/dev/null; }
+
+stop_app() {
+  taskkill.exe /F /IM bloodflow-gui.exe /IM bloodflow-update.exe >/dev/null 2>&1 || true
+  wait_until is_closed || fail "the app cannot be stopped"
+}
+
+is_closed() { ! is_running; }
+
+has_next() { [ "$("$APP/bin/bloodflow-update.exe" check | tr -d '\r')" = "ready $NEXT" ]; }
+
+updates_on_quit() {
+  be_older
+  touch "$APP/bin/old.dll"
+  start_app "the app does not start before an update"
+  wait_until has_next || wait_until has_next || fail "the app did not download the new version by itself: $("$APP/bin/bloodflow-update.exe" fetch 2>&1 | tail -2)"
+  sleep 3
+  is_at 0.0.1 || fail "an update did not wait for the app to close"
+  close_app
+  wait_until is_at "$NEXT" || fail "closing the app did not install the new version, but left $(installed_version)"
+  wait_until leaves_no_halves || fail "an update left the old version behind"
+  [ ! -e "$APP/bin/old.dll" ] || fail "an update on closing leaves old files behind"
+  [ "$(times_in_path)" = 1 ] || fail "an update on closing changed the PATH"
+  ! is_running || fail "an update on closing opened the app again"
+}
+
+updates_and_opens_again() {
+  be_older
+  start_app "the app does not start after an update"
+  [ "$("$APP/bin/bloodflow-update.exe" install | tr -d '\r')" = "done" ] || fail "the setup does not start from the app"
+  sleep 2
+  [ "$(installed_version)" = 0.0.1 ] || fail "the setup did not wait for the app"
+  close_app
+  wait_until is_at "$NEXT" || fail "restarting did not install the new version"
+  wait_until is_running || fail "the app did not open again after the update"
+}
+
+keeps_the_old_version() {
+  local why="$1"
+  be_older
+  if "$dir/site/v$NEXT/Bloodflow-setup.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /NOCLOSEAPPLICATIONS /UPDATE=1; then fail "$why: the setup says that it went well"; fi
+  [ "$(installed_version)" = 0.0.1 ] || fail "$why: the version changed"
+  cmp out/test-helper/bloodflow-update.exe "$APP/bin/bloodflow-update.exe" || fail "$why: the programs changed"
+  [ -f "$APP/bin/bloodflow-gui.exe" ] && [ -d "$APP/assets/fonts" ] && leaves_no_halves || fail "$why: the app is damaged"
+}
+
+survives_a_broken_update() {
+  powershell.exe -NoProfile -Command "\$f = [IO.File]::Open('$(cygpath -w "$APP/licenses/LICENSE")', 'Open', 'Read', 'None'); Set-Content '$(cygpath -w "$dir/locked")' 1; Start-Sleep 600" &
+  local lock=$!
+  wait_until test -s "$dir/locked" || fail "could not lock a file"
+  keeps_the_old_version "a file that cannot be replaced"
+  kill "$lock"
+}
+
 [ -f "$SETUP" ] || fail "run scripts/package-windows first"
 [ ! -e "$APP" ] || fail "Bloodflow is already installed here"
 ! keeps_session || fail "a Deezer session is kept here, and this test would remove it"
@@ -69,7 +171,8 @@ set_up /TASKS=path
 [ "$(times_in_path)" = 1 ] || fail "the command is not in the PATH"
 
 dir="$(mktemp -d)"
-trap 'put_root_back; rm -rf "$dir"' EXIT
+site=""
+trap 'put_root_back; [ -z "$site" ] || kill "$site"; rm -rf "$dir"' EXIT
 cp -R fixtures "$dir/"
 (cd "$dir" && BLOODFLOW_FONTS="$FONTS" "$APP/bin/bloodflow-gui.exe" --shot wanted home)
 (cd "$dir" && "$APP/bin/bloodflow-gui.exe" --shot shots home)
@@ -104,7 +207,6 @@ was_asked() { grep -qx "$1" "$dir/asked.txt" 2>/dev/null; }
 wait_until was_asked session || fail "the app does not ask for the session"
 wait_until was_asked check || fail "the app does not look for updates"
 taskkill.exe /IM bloodflow-gui.exe >/dev/null
-is_closed() { ! is_running; }
 wait_until is_closed || fail "the app does not close when asked"
 [ -f "$home/bloodflow/state.json" ] || fail "the app keeps nothing in a folder with accents"
 
@@ -127,6 +229,15 @@ set_up
 is_running && fail "an update left the old app running"
 [ "$(times_in_path)" = 1 ] || fail "an update changed the PATH"
 
+make_next_version
+open_site
+build_test_helper
+updates_on_quit
+updates_and_opens_again
+keeps_the_old_version "an app that stays open"
+stop_app
+survives_a_broken_update
+
 cmdkey.exe /generic:bloodflow/deezer /user:deezer /pass:made-up >/dev/null
 keeps_session || fail "the made-up session was not kept"
 "$APP/bin/bloodflow-gui.exe" &
@@ -138,4 +249,4 @@ wait_until is_gone || fail "files stayed after removing the app"
 [ ! -e "$MENU" ] || fail "the Start menu still has the app"
 [ ! -e "$(cygpath -u "$LOCALAPPDATA")/bloodflow" ] || fail "the covers stayed after removing the app"
 [ "$(user_path)" = "$before" ] || fail "removing the app did not restore the PATH"
-echo "checked the setup: installs, opens, updates in place and leaves nothing behind"
+echo "checked the setup: installs, opens, updates in place, on closing and on restart, survives a broken update and leaves nothing behind"

@@ -65,6 +65,7 @@ Name: "{autodesktop}\Bloodflow"; Filename: "{app}\{#Desktop}"; AppUserModelID: "
 
 [Run]
 Filename: "{app}\{#Desktop}"; Description: "{cm:LaunchProgram,Bloodflow}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#Desktop}"; Flags: nowait; Check: ReopensApp
 
 [UninstallRun]
 Filename: "{sys}\cmdkey.exe"; Parameters: "/delete:bloodflow/deezer"; Flags: runhidden; RunOnceId: "ForgetSession"
@@ -75,6 +76,10 @@ Type: filesandordirs; Name: "{localappdata}\bloodflow"
 [Code]
 const
   NothingToClose = 128;
+
+var
+  Home: String;
+  IsAside, IsFinished: Boolean;
 
 function UserPath(): String;
 begin
@@ -96,11 +101,66 @@ begin
   if Path <> UserPath() then RegWriteExpandStringValue(HKCU, 'Environment', 'Path', Path);
 end;
 
+function IsAsked(Name: String): Boolean;
+begin
+  Result := ExpandConstant('{param:' + Name + '|0}') = '1';
+end;
+
+function ReopensApp(): Boolean;
+begin
+  Result := IsAsked('REOPEN');
+end;
+
+procedure DropParts(Ending: String);
+begin
+  DelTree(Home + '\bin' + Ending, True, True, True);
+  DelTree(Home + '\assets' + Ending, True, True, True);
+  DeleteFile(Home + '\version' + Ending);
+end;
+
+function MoveParts(Old, New: String): Boolean;
+begin
+  Result := RenameFile(Home + '\bin' + Old, Home + '\bin' + New);
+  if not Result then exit;
+  RenameFile(Home + '\assets' + Old, Home + '\assets' + New);
+  RenameFile(Home + '\version' + Old, Home + '\version' + New);
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Tries: Integer;
+begin
+  Result := '';
+  if not IsAsked('UPDATE') then exit;
+  Home := ExpandConstant('{app}');
+  DropParts('.old');
+  for Tries := 1 to 60 do begin
+    IsAside := MoveParts('', '.old');
+    if IsAside then exit;
+    Sleep(250);
+  end;
+  Result := 'Bloodflow is still open.';
+end;
+
+procedure DeinitializeSetup();
+var
+  Answer: Integer;
+begin
+  if (Home = '') or IsFinished then exit;
+  if IsAside then begin
+    DropParts('');
+    MoveParts('.old', '');
+  end;
+  if ReopensApp() then Exec(Home + '\{#Desktop}', '', '', SW_SHOWNORMAL, ewNoWait, Answer);
+end;
+
 procedure CurStepChanged(Step: TSetupStep);
 var
   Path: String;
 begin
   if Step <> ssPostInstall then exit;
+  IsFinished := True;
+  if IsAside then DropParts('.old');
   Path := PathWithout(ExpandConstant('{app}\bin'));
   if WizardIsTaskSelected('path') then begin
     if (Path <> '') and (Path[Length(Path)] <> ';') then Path := Path + ';';
