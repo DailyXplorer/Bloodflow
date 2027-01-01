@@ -26,7 +26,7 @@ keeps_session() { cmdkey.exe /list | grep -q bloodflow/deezer; }
 
 is_running() { tasklist.exe /FI "IMAGENAME eq bloodflow-gui.exe" /NH | grep -q bloodflow-gui; }
 
-looks_for_updates() { grep -Eq '^(none|manual [0-9.]+)$' <("$APP/bin/bloodflow-update.exe" check); }
+looks_for_updates() { grep -Eq '^(none|(offer|manual) [0-9.]+)$' <("$APP/bin/bloodflow-update.exe" check); }
 
 github_answers() { [ "$(curl -s -m 30 -o /dev/null -w '%{http_code}' "$FEED")" = 200 ]; }
 
