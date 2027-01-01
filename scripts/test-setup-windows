@@ -82,9 +82,9 @@ make_next_version() {
   echo "$NEXT" >out/windows/version
   "$inno" /Q "/DVersion=$NEXT" "/O$(cygpath -w "$made")" "$(cygpath -w windows/bloodflow.iss)"
   cp "$dir/version" out/windows/version
-  openssl ecparam -name prime256v1 -genkey -noout -out "$dir/key.pem"
-  openssl ec -in "$dir/key.pem" -pubout -outform DER 2>/dev/null | tail -c 65 | od -An -v -tx1 | tr -d ' \n' >"$dir/key.pub"
-  UPDATE_KEY="$(cat "$dir/key.pem")" UPDATE_PUBLIC_KEY="$(cygpath -w "$dir/key.pub")" \
+  openssl ecparam -name prime256v1 -genkey -noout -out "$(cygpath -w "$dir/key.pem")"
+  openssl ec -in "$(cygpath -w "$dir/key.pem")" -pubout -outform DER 2>/dev/null | tail -c 65 | od -An -v -tx1 | tr -d ' \n' >"$dir/key.pub"
+  UPDATE_KEY="$(tr -d '\r' <"$dir/key.pem")" UPDATE_PUBLIC_KEY="$(cygpath -w "$dir/key.pub")" \
     python scripts/sign_update.py "$NEXT" "$(cygpath -w "$made/Bloodflow-setup.exe")" >"$made/Bloodflow-update.txt"
   printf '{"tag_name":"v%s","assets":[{"name":"Bloodflow-setup.exe"},{"name":"Bloodflow-update.txt"}]}' "$NEXT" >"$dir/site/latest.json"
 }
@@ -99,7 +99,7 @@ build_test_helper() {
 
 be_older() {
   echo 0.0.1 >"$APP/version"
-  cp out/test-helper/bloodflow-update.exe "$APP/bin/"
+  wait_until cp out/test-helper/bloodflow-update.exe "$APP/bin/" || fail "the update helper is still running"
 }
 
 start_app() {

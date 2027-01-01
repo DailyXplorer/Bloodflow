@@ -22,6 +22,7 @@ DisableProgramGroupPage=yes
 DisableReadyPage=yes
 CloseApplications=yes
 RestartApplications=no
+SetupMutex=BloodflowSetup
 ChangesEnvironment=yes
 WizardStyle=modern
 SetupIconFile=..\packages\gui\windows\bloodflow.ico
