@@ -148,7 +148,7 @@ priv fn update_scene(mut s: State, name: str) {
         "update-fetching" => .Fetching(45)
         "update-ready" | "update-restart" => .Ready
         "update-failed" => .FetchFailed
-        _ => .Offered
+        _ => .Manual
     }
 }
 

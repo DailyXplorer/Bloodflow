@@ -479,22 +479,24 @@ priv fn Bench.hears(mut b: Bench, state: Upkeep, version: str) {
     settle_scene(mut b.scene, b.state, b.look)
 }
 
-test "an update is offered, downloaded, and installed only after a second yes" {
+test "an update downloads by itself and restarts the app only after a second yes" {
     provide { std.sys.Host } {
         let b = Bench.open()
         defer b.close()
-        b.hears(.Offered, "1.1.0")
+        b.hears(.Fetching(0), "1.1.0")
         assert(!b.shows(update_id()))
         b.state.update = .Idle
-        b.hears(.Offered, "1.1.0")
-        assert(update_label(b.state) == "Update 1.1.0 available")
+        b.hears(.Fetching(0), "1.1.0")
+        assert(update_label(b.state) == "Downloading update 0%" && b.state.fresh == "1.1.0")
+        b.hears(.FetchFailed, "")
         b.press(update_pill())
-        assert(b.state.errands == [Errand.Update(.Fetch)])
+        assert(b.state.errands == [Errand.Update(.Fetch)] && b.state.update == .Fetching(0))
         b.hears(.Fetching(40), "")
         b.hears(.Current, "")
         b.press(update_pill())
         assert(b.state.update == .Fetching(40) && b.state.errands.is_empty())
         b.hears(.Ready, "1.1.0")
+        assert(b.state.lands_on_quit() == (std.os.target() != .Linux))
         b.press(update_pill())
         assert(b.state.restarting && b.state.errands.is_empty())
         b.press(update_id().child("later"))
@@ -502,8 +504,8 @@ test "an update is offered, downloaded, and installed only after a second yes" {
         b.press(update_pill())
         b.press(update_id().child("restart"))
         assert(b.state.errands == [Errand.Update(.Install)] && !b.state.core.quit)
-        b.hears(.Done, "")
-        assert(b.state.core.quit)
+        b.state.heed_update(read_install("done"))
+        assert(b.state.core.quit && !b.state.lands_on_quit())
     }
 }
 
@@ -524,10 +526,71 @@ test "a failed check never says up to date, and only one that was asked for tell
     assert(s.update == .Idle && s.core.toast == "Could not check for updates")
 }
 
+test "an update that cannot be installed leads to the release page" {
+    for busy in [Upkeep.Installing, Upkeep.Fetching(99)] {
+        let s = State { update: busy }
+        s.heed_update(UpdateNews { state: .Current })
+        assert(s.update == busy)
+        s.heed_update(UpdateNews { state: .Manual, version: "1.2.0", from: .Install })
+        assert(update_label(s) == "Update 1.2.0 available")
+    }
+}
+
+test "a check that ends late does not stop an installation or its question" {
+    for late in [Upkeep.Ready, Upkeep.Fetching(0), Upkeep.Manual] {
+        let s = State { update: .Installing, fresh: "1.2.0" }
+        s.heed_update(UpdateNews { state: late, version: "1.3.0" })
+        assert(s.update == .Installing && s.fresh == "1.2.0")
+        let asked = State { update: .Ready, restarting: true }
+        asked.heed_update(UpdateNews { state: late })
+        assert(asked.restarting == (late == .Ready))
+    }
+    let s = State { update: .Installing }
+    s.heed_update(UpdateNews { state: .Ready, from: .Install })
+    assert(s.update == .Ready)
+}
+
+test "a newer version is not downloaded before the installation that was asked for" {
+    provide { std.sys.Host, std.sys.ProcSys, std.os.Libc, Glass } {
+        for waits in [true, false] {
+            let l = Lines.open()
+            defer l.release()
+            if waits { l.hand_out(.Update(.Install)) }
+            let _ = heed_check("", l, UpdateNews { state: .Fetching(0), version: "1.3.0" })
+            let news: Vec<UpdateNews> = []
+            let _ = std.sync.Channel.drain(l.updates, mut news)
+            assert(news.is_empty() == waits)
+        }
+    }
+}
+
+test "a version that waits still lands on quit when a newer one cannot be downloaded" {
+    for update in [Upkeep.Checking, Upkeep.Fetching(40), Upkeep.FetchFailed, Upkeep.Idle] {
+        let s = State { update }
+        assert(s.lands_on_quit() == (std.os.target() != .Linux))
+    }
+    for update in [Upkeep.Off, Upkeep.Installing, Upkeep.Done] {
+        let s = State { update }
+        assert(!s.lands_on_quit())
+    }
+}
+
+test "a failed installation is looked up again before another try" {
+    let s = State { update: .InstallFailed }
+    on(mut s, .Update, mut ui.Cmds.new<Msg>())
+    assert(s.update == .Checking && s.errands == [Errand.Update(.Check)] && !s.restarting)
+}
+
 test "what the update helper says is understood, also when it is cut short" {
     assert(read_check("none\n") == UpdateNews { state: .Current })
     assert(read_check("manual 1.2.0") == UpdateNews { state: .Manual, version: "1.2.0" })
+    assert(read_check("offer 1.2.0") == UpdateNews { state: .Fetching(0), version: "1.2.0" })
     assert(read_check("") == UpdateNews { state: .Idle })
+    assert(read_install("done") == UpdateNews { state: .Done, from: .Install })
+    assert(read_install("ready 1.2.0") == UpdateNews { state: .Ready, version: "1.2.0", from: .Install })
+    assert(read_install("manual 1.2.0") == UpdateNews { state: .Manual, version: "1.2.0", from: .Install })
+    assert(read_install("") == UpdateNews { state: .InstallFailed, from: .Install })
+    assert(read_fetch("99\nmanual 1.2.0\n") == .Some(UpdateNews { state: .Manual, version: "1.2.0" }))
     assert(read_fetch("").is_none() && read_fetch("4").is_none())
     assert(read_fetch("4\n5") == .Some(UpdateNews { state: .Fetching(4) }))
     assert(read_fetch("99\n100\nready 1.2.0\n") == .Some(UpdateNews { state: .Ready, version: "1.2.0" }))

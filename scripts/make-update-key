@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+PUBLIC=assets/update-key
+VAULT="Bloodflow update key"
+
+fail() { echo "make-update-key: $1" >&2; exit 1; }
+
+[ "$(uname -s)" = Darwin ] || fail "run this on a Mac, which keeps a copy of the key in its Keychain"
+[ ! -s "$PUBLIC" ] || fail "there is a key already, and installed apps trust no other"
+gh auth status >/dev/null 2>&1 || fail "sign in to GitHub first: gh auth login"
+! security find-generic-password -s "$VAULT" >/dev/null 2>&1 || fail "the Keychain already has an item named $VAULT"
+
+key="$(openssl ecparam -name prime256v1 -genkey -noout)"
+public="$(openssl ec -pubout -outform DER <<<"$key" 2>/dev/null | tail -c 65 | xxd -p -c 65)"
+[[ "$public" =~ ^04[0-9a-f]{128}$ ]] || fail "openssl made an odd key"
+
+security -i <<<"add-generic-password -a bloodflow -s \"$VAULT\" -w $(base64 <<<"$key" | tr -d '\n')"
+security find-generic-password -s "$VAULT" >/dev/null 2>&1 || fail "the Keychain did not keep the key"
+gh secret set UPDATE_KEY <<<"$key" || {
+  security delete-generic-password -s "$VAULT" >/dev/null 2>&1
+  fail "GitHub did not take the key"
+}
+echo "$public" >"$PUBLIC"
+echo "The private key is in the GitHub secret UPDATE_KEY, with a copy in your Keychain. Commit $PUBLIC."

@@ -267,6 +267,7 @@ priv fn run_lanes(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.Windo
             l.hang_up()
             status = s.core.save_on_quit(launch.save, status)
             let _ = sound.join()
+            finish_update(launch.updater, s)
             std.os.exit(status)
             let _ = library.join()
             let _ = fast.join()
