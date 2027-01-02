@@ -58,10 +58,12 @@ Name: "path"; Description: "{cm:AddToPath}"
 Type: filesandordirs; Name: "{app}\bin"; Check: not IsUpdate
 Type: filesandordirs; Name: "{app}\assets"; Check: not IsUpdate
 
-; An update lands beside the version in use. The last file to land starts the exchange, where an error still undoes the installation.
+; An update lands beside the version in use. The last line makes it take that place, in a folder name because only an error there undoes
+; the installation: after one in a Check, an AfterInstall or an icon, Setup goes on as if all went well.
 [Files]
 Source: "{#Stage}\*"; Excludes: "\version"; DestDir: "{code:Landing}"; Flags: ignoreversion recursesubdirs
-Source: "{#Stage}\version"; DestDir: "{code:Landing}"; Flags: ignoreversion; AfterInstall: TakePlace
+Source: "{#Stage}\version"; DestDir: "{code:Landing}"; Flags: ignoreversion; AfterInstall: NoteLanding
+Source: "{#Stage}\version"; DestDir: "{code:TakePlace}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\Bloodflow"; Filename: "{app}\{#Desktop}"; AppUserModelID: "DailyXplorer.Bloodflow"
@@ -83,6 +85,8 @@ Type: filesandordirs; Name: "{app}\licenses"
 Type: files; Name: "{app}\version"
 Type: filesandordirs; Name: "{app}\next"
 Type: filesandordirs; Name: "{app}\old"
+; A setup that was killed leaves its own half-written files.
+Type: files; Name: "{app}\is-*.tmp"
 
 [Code]
 const
@@ -91,7 +95,7 @@ const
 
 var
   Home: String;
-  HasMoved, IsFinished: Boolean;
+  HasLanded, HasMoved, IsFinished: Boolean;
 
 function UserPath(): String;
 begin
@@ -201,11 +205,18 @@ begin
   if IsUpdate() then ForceDirectories(Home + '\old');
 end;
 
-procedure TakePlace();
+procedure NoteLanding();
+begin
+  HasLanded := True;
+end;
+
+// Setup may also read this before anything has landed.
+function TakePlace(Param: String): String;
 var
   Tries: Integer;
 begin
-  if not IsUpdate() then exit;
+  Result := ExpandConstant('{app}');
+  if HasMoved or not HasLanded or not IsUpdate() then exit;
   for Tries := 1 to 60 do begin
     HasMoved := IsClosed() and MoveParts('', '\old') and MoveParts('\next', '');
     if HasMoved then exit;
@@ -220,8 +231,8 @@ var
   Answer: Integer;
 begin
   if (Home = '') or IsFinished then exit;
-  if not HasMoved and MoveParts('\old', '') then DropSides();
-  if ReopensApp() and IsClosed() then Exec(Home + '\{#Desktop}', '', '', SW_SHOWNORMAL, ewNoWait, Answer);
+  if HasMoved or MoveParts('\old', '') then DropSides();
+  if ReopensApp() and IsFree(Home + '\{#Desktop}') then Exec(Home + '\{#Desktop}', '', '', SW_SHOWNORMAL, ewNoWait, Answer);
 end;
 
 procedure CurStepChanged(Step: TSetupStep);

@@ -2,7 +2,9 @@
 #import <Foundation/Foundation.h>
 #import <Security/Security.h>
 #include <libproc.h>
+#include <fcntl.h>
 #include <spawn.h>
+#include <sys/file.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -23,7 +25,7 @@ static NSString *const kImage = @"Bloodflow.dmg";
 static NSString *const kList = @"Bloodflow-update.txt";
 static NSString *const kApp = @"Bloodflow.app";
 static NSString *const kTooNew = @"too-new";
-static NSString *const kPart = @"Bloodflow.part";
+static NSString *const kPart = @"part.dmg";
 static NSString *const kReopen = @"n=0; while /bin/kill -0 \"$0\" 2>/dev/null && [ $n -lt 300 ]; do n=$((n+1)); /bin/sleep 0.1; done; exec /usr/bin/open \"$1\"";
 
 @interface Release : NSObject
@@ -363,43 +365,58 @@ static BOOL hdiutil(NSArray<NSString *> *args) {
     return task.terminationStatus == 0;
 }
 
-static BOOL unpack(void) {
+// A helper that prepares a download and one that installs as the app quits may meet here. The lock lasts until this helper ends.
+static BOOL take_turn(void) {
+    int folder = open(shelf().fileSystemRepresentation, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    return folder >= 0 && flock(folder, LOCK_EX) == 0;
+}
+
+static BOOL unpack(NSString *image) {
     NSString *mount = kept(@"image");
     drop(staged_app());
-    if (!hdiutil(@[@"attach", @"-quiet", @"-nobrowse", @"-readonly", @"-noautoopen", @"-mountpoint", mount, kept(kImage)])) return NO;
+    if ([NSFileManager.defaultManager fileExistsAtPath:mount]) hdiutil(@[@"detach", @"-quiet", @"-force", mount]);
+    if (!hdiutil(@[@"attach", @"-quiet", @"-nobrowse", @"-readonly", @"-noautoopen", @"-mountpoint", mount, image])) return NO;
     BOOL good = [NSFileManager.defaultManager copyItemAtPath:[mount stringByAppendingPathComponent:kApp] toPath:staged_app() error:NULL];
     if (!hdiutil(@[@"detach", @"-quiet", mount])) hdiutil(@[@"detach", @"-quiet", @"-force", mount]);
     drop(mount);
     return good;
 }
 
-static BOOL bring(Release *release) {
+static NSData *bring(Release *release) {
     NSInteger status = 0;
     NSData *list = read_page(download_of(release, kList), &status);
     NSString *digest = promised_digest(list, release.version);
-    if (!digest || !carry(download_of(release, kImage), kept(kPart)) || !has_digest(kept(kPart), digest)) {
-        drop(kept(kPart));
-        return NO;
-    }
+    if (digest && carry(download_of(release, kImage), kept(kPart)) && has_digest(kept(kPart), digest)) return list;
+    drop(kept(kPart));
+    return nil;
+}
+
+static BOOL keep(NSData *list) {
     drop(kept(kTooNew));
     return rename(kept(kPart).fileSystemRepresentation, kept(kImage).fileSystemRepresentation) == 0 && [list writeToFile:kept(kList) atomically:YES];
 }
 
-static int try_on(NSString *version) {
-    BOOL good = unpack() && is_staged(version), fits = good && runs_here(staged_app());
-    drop(staged_app());
-    if (fits) return say([@"ready " stringByAppendingString:version]);
-    clear_shelf();
-    if (!good) return 1;
+static int put_off(NSString *version) {
     [too_new_note(version) writeToFile:kept(kTooNew) atomically:YES encoding:NSUTF8StringEncoding error:NULL];
     return say([@"manual " stringByAppendingString:version]);
+}
+
+// A version that waits already stays until this one is known to run here.
+static int try_on(NSString *version, NSData *list) {
+    BOOL good = take_turn() && unpack(kept(kPart)) && is_staged(version), fits = good && runs_here(staged_app());
+    drop(staged_app());
+    if (fits && keep(list)) return say([@"ready " stringByAppendingString:version]);
+    drop(kept(kPart));
+    return good && !fits ? put_off(version) : 1;
 }
 
 static int fetch(void) {
     NSInteger status = 0;
     Release *release = ask_feed(&status);
     if (!is_newer(release.version) || !can_fetch(release)) return 1;
-    return is_kept(release.version) || bring(release) ? try_on(release.version) : 1;
+    if (is_kept(release.version)) return say([@"ready " stringByAppendingString:release.version]);
+    NSData *list = bring(release);
+    return list ? try_on(release.version, list) : 1;
 }
 
 static BOOL reopen_after(pid_t old, NSString *app) {
@@ -427,8 +444,9 @@ static BOOL swap(NSString *a, NSString *b) {
 
 // Unpacked again from the signed image, because nothing signs an app that waited in the cache.
 static BOOL is_waiting(void) {
+    if (!take_turn()) return NO;
     NSString *version = listed_version(kept_list());
-    return is_newer(version) && can_replace() && is_kept(version) && unpack() && is_staged(version) && runs_here(staged_app());
+    return is_newer(version) && can_replace() && is_kept(version) && unpack(kept(kImage)) && is_staged(version) && runs_here(staged_app());
 }
 
 static int install(void) {

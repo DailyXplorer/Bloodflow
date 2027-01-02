@@ -128,6 +128,8 @@ has_next() { [ "$("$APP/bin/bloodflow-update.exe" check | tr -d '\r')" = "ready 
 
 updates_on_quit() {
   be_older
+  [ "$("$APP/bin/bloodflow-update.exe" fetch | tr -d '\r' | tail -1)" = "ready $NEXT" ] || fail "the first download does not end well"
+  rm -r "$(cygpath -u "$LOCALAPPDATA")/bloodflow/update"
   touch "$APP/bin/old.dll"
   start_app "the app does not start before an update"
   wait_until has_next || wait_until has_next || fail "the app did not download the new version by itself: $("$APP/bin/bloodflow-update.exe" fetch 2>&1 | tail -2)"
@@ -148,6 +150,7 @@ updates_and_opens_again() {
   wait_until has_landed || fail "the setup did not unpack the new version"
   sleep 2
   is_whole || fail "the setup did not wait for the app"
+  [ -z "$("$APP/bin/bloodflow-update.exe" install 2>/dev/null)" ] || fail "a second update starts beside the first"
   close_app
   wait_until is_at "$NEXT" || fail "restarting did not install the new version"
   wait_until is_running || fail "the app did not open again after the update"
@@ -171,6 +174,18 @@ keeps_the_old_version() {
   if "$dir/site/v$NEXT/Bloodflow-setup.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /NOCLOSEAPPLICATIONS /UPDATE=1 "$@"; then fail "$why: the setup says that it went well"; fi
   cmp out/test-helper/bloodflow-update.exe "$APP/bin/bloodflow-update.exe" || fail "$why: the programs changed"
   is_whole && leaves_no_halves || fail "$why: the app is damaged"
+}
+
+is_terminal_open() { tasklist.exe /FI "IMAGENAME eq bloodflow.exe" /NH | grep -q bloodflow; }
+
+waits_for_the_terminal() {
+  be_older
+  powershell.exe -NoProfile -Command "Start-Process -WindowStyle Hidden '$BIN\bloodflow.exe'"
+  wait_until is_terminal_open || fail "the terminal version does not open"
+  [ -z "$("$APP/bin/bloodflow-update.exe" install 2>/dev/null)" ] || fail "an update starts while the terminal version is open"
+  keeps_the_old_version "a terminal version that stays open"
+  is_terminal_open || fail "the terminal version did not stay open"
+  taskkill.exe /F /IM bloodflow.exe >/dev/null
 }
 
 survives_a_broken_update() {
@@ -258,6 +273,7 @@ keeps_the_old_version "an app that stays open" /REOPEN=1
 [ "$(count_apps)" = 1 ] || fail "a refused update opened the app a second time"
 stop_app
 survives_a_killed_setup
+waits_for_the_terminal
 survives_a_broken_update
 
 cmdkey.exe /generic:bloodflow/deezer /user:deezer /pass:made-up >/dev/null

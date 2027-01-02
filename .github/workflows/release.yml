@@ -40,6 +40,8 @@ jobs:
           if [ "$open" != true ]; then
             [ "$GITHUB_EVENT_NAME" = push ] || { echo "::error::$TAG is already published"; exit 1; }
             echo "::notice::$TAG is already published, so there is nothing to build"
+          else
+            gh release delete-asset "$TAG" Bloodflow-update.txt --yes 2>/dev/null || true
           fi
           echo "open=$open" >> "$GITHUB_OUTPUT"
 

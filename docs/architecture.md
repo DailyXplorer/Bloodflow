@@ -29,7 +29,7 @@ Songs played whole are reported to Deezer with `log.listen`, once each. Nothing 
 
 `bloodflow-update` is a small helper beside the app (`macos/update.m`, `windows/update.cpp`, `linux/bloodflow-update`). `packages/gui/updates.blood` runs it and `packages/gui/draw/update.blood` shows each step in the sidebar.
 
-- `check` compares the latest published GitHub release with the running version. It answers `none`, `offer`, `ready` when the new version is downloaded already, or `manual` when the app cannot replace itself: the release has no signed list, the app was built without a key, or it sits somewhere it cannot change. `manual` turns the button into a link to the release page.
+- `check` compares the latest published GitHub release with the running version. It answers `none`, `offer`, `ready` when the new version is downloaded already, or `manual` when the app cannot replace itself: the release has no signed list, the app was built without a key, as every build from source is, it sits somewhere it cannot change, or the new version needs a later macOS. `manual` turns the button into a link to the release page.
 - `fetch` downloads the new version to the cache folder. The app starts it by itself after an `offer`.
 - `finish` installs the downloaded version when the app quits, and `install` does it at once and opens the app again.
 

@@ -357,7 +357,8 @@ static bool bring(const std::string &version) {
     SHCreateDirectoryExW(nullptr, shelf().c_str(), nullptr);
     if (!carry(folder + kPackage, kept(kPart)) || digest_of(read_file(kept(kPart))) != promised_digest(list, version)) return false;
     if (!MoveFileExW(kept(kPart).c_str(), kept(kPackage).c_str(), MOVEFILE_REPLACE_EXISTING)) return false;
-    return File(kept(kList), GENERIC_WRITE, 0, CREATE_ALWAYS).write(list.data(), static_cast<DWORD>(list.size())) && is_kept(version);
+    if (!File(kept(kList), GENERIC_WRITE, 0, CREATE_ALWAYS).write(list.data(), static_cast<DWORD>(list.size()))) return false;
+    return is_kept(version);
 }
 
 static int fetch() {
@@ -372,9 +373,15 @@ static bool is_running(const wchar_t *program) {
     return !file.is_open() && GetLastError() == ERROR_SHARING_VIOLATION;
 }
 
+static bool is_setup_running() {
+    HANDLE one = OpenMutexW(SYNCHRONIZE, FALSE, L"BloodflowSetup");
+    if (one) CloseHandle(one);
+    return one != nullptr;
+}
+
 static bool is_waiting() {
     std::string version = listed_version(read_file(kept(kList)));
-    return is_newer(version, my_version()) && can_replace() && is_kept(version) && !is_running(L"bloodflow.exe");
+    return is_newer(version, my_version()) && can_replace() && is_kept(version) && !is_running(L"bloodflow.exe") && !is_setup_running();
 }
 
 static bool start_setup(const wchar_t *more) {

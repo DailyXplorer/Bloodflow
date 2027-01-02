@@ -41,10 +41,9 @@ priv fn State.restart(mut s: State, mut cmds: ui.Cmds<Msg>) {
 
 pub fn press_update(mut s: State, mut cmds: ui.Cmds<Msg>) {
     match s.update {
-        .Idle | .Current => s.order(.Checking, .Check)
+        .Idle | .Current | .InstallFailed => s.order(.Checking, .Check)
         .FetchFailed => s.order(.Fetching(0), .Fetch)
         .Manual => s.order(.Manual, .Page)
-        .InstallFailed => s.order(.Checking, .Check)
         .Ready => s.restart(mut cmds)
         _ => {}
     }

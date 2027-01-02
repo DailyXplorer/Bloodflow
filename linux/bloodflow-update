@@ -175,10 +175,10 @@ def put_in(folder):
 
 
 def install():
+    app = os.getppid()
     version = listed_version(read_list(shelf(LIST)))
     if not is_newer(version) or not is_kept(version):
         raise ValueError("nothing to install")
-    app = os.getppid()
     answer = subprocess.run(["pkexec", f"{HOME}/bin/bloodflow-update", "put-in", shelf()], stdout=sys.stderr, check=False)
     if answer.returncode == CALLED_OFF:
         return print("ready", version)

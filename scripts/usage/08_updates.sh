@@ -15,7 +15,7 @@ HELPER="$dir/app/bin/bloodflow-update"
 sed -e "s|^FEED = .*|FEED = \"file://$dir/site/latest.json\"|" -e "s|^DOWNLOADS = .*|DOWNLOADS = \"file://$dir/site\"|" \
   -e "s|^INSTALLED = .*|INSTALLED = \"$dir/app\"|" linux/bloodflow-update >"$HELPER"
 printf '#!/bin/sh\necho "$1" >"%s/opened"\nexec sleep 8\n' "$dir" >"$dir/tools/xdg-open"
-printf '#!/bin/sh\n[ ! -s "%s/refusal" ] || exit "$(cat "%s/refusal")"\nexec "$@"\n' "$dir" "$dir" >"$dir/tools/pkexec"
+printf '#!/bin/sh\n[ ! -s "%s/refusal" ] || exit "$(cat "%s/refusal")"\n: >"%s/asked"\nwhile [ -e "%s/hold" ]; do sleep 0.05; done\nexec "$@"\n' "$dir" "$dir" "$dir" "$dir" >"$dir/tools/pkexec"
 printf '#!/bin/sh\nfor last; do :; done\ncp "$last" "%s/installed"\n' "$dir" >"$dir/tools/apt-get"
 printf '#!/bin/sh\necho again >"%s/reopened"\n' "$dir" >"$dir/app/bin/bloodflow-gui"
 chmod +x "$dir"/tools/* "$dir"/app/bin/*
@@ -110,7 +110,10 @@ echo 1.0.11 >"$dir/app/version"
 [ -z "$(ask put-in "$SHELF")" ] && [ ! -e "$dir/installed" ] || fail "the administrator's half went back to an older version"
 echo 1.0.9 >"$dir/app/version"
 
-sh -c '"$1" install >/dev/null 2>&1 & sleep 0.1' sh "$HELPER"
+rm -f "$dir/asked"
+touch "$dir/hold"
+sh -c '"$1" install >/dev/null 2>&1 & while [ ! -e "$2" ]; do sleep 0.05; done' sh "$HELPER" "$dir/asked"
+rm "$dir/hold"
 for _ in $(seq 80); do [ -s "$dir/installed" ] && break; sleep 0.1; done
 sleep 1
 [ -s "$dir/installed" ] && [ ! -e "$dir/reopened" ] || fail "the app opened again although it was closed during the installation"

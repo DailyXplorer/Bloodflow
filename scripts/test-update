@@ -4,7 +4,13 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 dir="$(cd "$(mktemp -d)" && pwd -P)"
-trap 'chmod -R u+w "$dir"; rm -rf "$dir"' EXIT
+leave() {
+  hdiutil info | awk -v ours="$dir" '/^image-path/ { mine = index($0, ours) } mine && $1 ~ /^\/dev\/disk[0-9]+$/ { print $1 }' |
+    while read -r disk; do hdiutil detach -quiet -force "$disk" || true; done
+  chmod -R u+w "$dir"
+  rm -rf "$dir"
+}
+trap leave EXIT
 owner="$HOME"
 export HOME="$dir/home"
 mkdir -p "$HOME" "$dir/site/v1.0.10"
@@ -56,7 +62,7 @@ sign_list() {
 press_image() {
   local name="$1" version="$2" id="$3"
   make_app "$dir/$name" "$version" "$id"
-  if [ "$name" = future ]; then
+  if [ "$name" = future ] || [ "$name" = next ]; then
     plutil -replace LSMinimumSystemVersion -string 99.0 "$dir/$name/Bloodflow.app/Contents/Info.plist"
     "${sign[@]}" "$dir/$name/Bloodflow.app" 2>/dev/null
   fi
@@ -84,6 +90,7 @@ press_image stranger 1.0.10 "$mine.other" & jobs+=($!)
 press_image changed 1.0.10 "$mine" & jobs+=($!)
 press_image old 1.0.8 "$mine" & jobs+=($!)
 press_image future 1.0.10 "$mine" & jobs+=($!)
+press_image next 1.0.11 "$mine" & jobs+=($!)
 build_helper ""
 make_app "$dir/keyless" 1.0.9 "$mine"
 build_helper "$(cat "$dir/ours.pub")"
@@ -155,10 +162,23 @@ expect finish "" "a download changed while it waited"
 expect install "" "a download changed while it waited"
 cp "$dir/kept/Bloodflow.dmg" "$KEPT/"
 
+NEXT="$dir/site/v1.0.11"
+mkdir "$NEXT"
+cp "$dir/next.dmg" "$NEXT/Bloodflow.dmg"
+SITE="$NEXT" sign_list ours 1.0.11
 announce 1.0.11
+expect fetch "manual 1.0.11" "a newer version for a later macOS while one waits"
+rm "$NEXT/Bloodflow.dmg" "$KEPT/too-new"
 expect check "offer 1.0.11" "a newer version while one waits"
 expect fetch "" "a newer version that cannot be downloaded"
+python3 -c 'import fcntl, os, sys, time
+fcntl.flock(os.open(sys.argv[1], os.O_RDONLY), fcntl.LOCK_EX)
+open(sys.argv[2], "w").close()
+time.sleep(2)
+open(sys.argv[3], "w").close()' "$KEPT" "$dir/held" "$dir/freed" &
+for _ in $(seq 100); do [ -e "$dir/held" ] && break; sleep 0.1; done
 expect finish done "install on quit"
+[ -e "$dir/freed" ] || fail "quitting did not wait for a download that was being prepared"
 announce 1.0.10
 [ "$(plutil -extract CFBundleShortVersionString raw "$dir/here/Bloodflow.app/Contents/Info.plist")" = 1.0.10 ] || fail "quitting did not install the new version"
 codesign --verify --deep --strict "$dir/here/Bloodflow.app"
