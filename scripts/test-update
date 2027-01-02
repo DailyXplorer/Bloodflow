@@ -80,12 +80,25 @@ ask() { "$dir/here/Bloodflow.app/Contents/MacOS/bloodflow-gui" "$1" 2>/dev/null 
 expect() { local got; got="$(ask "$1" | tail -1)"; [ "$got" = "$2" ] || fail "$3: $1 said '$got', not '$2'"; }
 refuses() { local got; got="$(ask fetch)"; case "$got" in *ready*) fail "$1 was accepted" ;; esac; }
 
+hold_shelf() {
+  rm -f "$dir/held"
+  python3 -c 'import fcntl, os, sys, time
+shelf, held, met = sys.argv[1:]
+fcntl.flock(os.open(shelf, os.O_RDONLY), fcntl.LOCK_EX)
+open(held, "w").close()
+for _ in range(50):
+    if os.path.exists(shelf + "/image"): sys.exit(open(met, "w").close())
+    time.sleep(0.05)' "$KEPT" "$dir/held" "$dir/met" &
+  for _ in $(seq 100); do [ -e "$dir/held" ] && break; sleep 0.1; done
+}
+
 SITE="$dir/site/v1.0.10"
 KEPT="$HOME/Library/Caches/bloodflow/update"
 mine=io.github.dailyxplorer.bloodflow.updatetest
 build_helper "$(cat "$dir/ours.pub")"
 jobs=()
 press_image good 1.0.10 "$mine" & jobs+=($!)
+press_image twin 1.0.10 "$mine" & jobs+=($!)
 press_image stranger 1.0.10 "$mine.other" & jobs+=($!)
 press_image changed 1.0.10 "$mine" & jobs+=($!)
 press_image old 1.0.8 "$mine" & jobs+=($!)
@@ -113,7 +126,7 @@ expect check "offer 1.0.10" "newer version"
 announce 1.0.10 notes.txt
 expect check "manual 1.0.10" "a release without a signed list"
 announce 1.0.10
-echo >>"$SITE/Bloodflow.dmg"
+cp "$dir/twin.dmg" "$SITE/Bloodflow.dmg"
 refuses "a changed download"
 publish good
 sign_list theirs 1.0.10
@@ -145,7 +158,9 @@ publish good
 cp -R "$dir/good/Bloodflow.app" "$KEPT/"
 expect check "offer 1.0.10" "an app that nobody signed in the cache"
 expect finish "" "an app that nobody signed in the cache"
+hold_shelf
 expect fetch "ready 1.0.10" "download"
+[ ! -e "$dir/met" ] || fail "a download was prepared while another helper had its turn"
 expect check "ready 1.0.10" "downloaded already"
 [ "$(ls "$KEPT" | tr '\n' ' ')" = "Bloodflow-update.txt Bloodflow.dmg " ] || fail "the download left files behind"
 rm "$SITE/Bloodflow.dmg"
@@ -154,10 +169,13 @@ expect fetch "ready 1.0.10" "a second download"
 chmod u-w "$dir/here"
 expect check "manual 1.0.10" "a folder that cannot be changed"
 chmod u+w "$dir/here"
+chmod u-w "$dir/here/Bloodflow.app"
+expect check "manual 1.0.10" "an app that cannot be changed"
+chmod u+w "$dir/here/Bloodflow.app"
 
 cp -R "$dir/here" "$dir/before"
 cp -R "$KEPT" "$dir/kept"
-echo >>"$KEPT/Bloodflow.dmg"
+cp "$dir/twin.dmg" "$KEPT/Bloodflow.dmg"
 expect finish "" "a download changed while it waited"
 expect install "" "a download changed while it waited"
 cp "$dir/kept/Bloodflow.dmg" "$KEPT/"
@@ -171,14 +189,9 @@ expect fetch "manual 1.0.11" "a newer version for a later macOS while one waits"
 rm "$NEXT/Bloodflow.dmg" "$KEPT/too-new"
 expect check "offer 1.0.11" "a newer version while one waits"
 expect fetch "" "a newer version that cannot be downloaded"
-python3 -c 'import fcntl, os, sys, time
-fcntl.flock(os.open(sys.argv[1], os.O_RDONLY), fcntl.LOCK_EX)
-open(sys.argv[2], "w").close()
-time.sleep(2)
-open(sys.argv[3], "w").close()' "$KEPT" "$dir/held" "$dir/freed" &
-for _ in $(seq 100); do [ -e "$dir/held" ] && break; sleep 0.1; done
+hold_shelf
 expect finish done "install on quit"
-[ -e "$dir/freed" ] || fail "quitting did not wait for a download that was being prepared"
+[ ! -e "$dir/met" ] || fail "quitting did not wait for a download that was being prepared"
 announce 1.0.10
 [ "$(plutil -extract CFBundleShortVersionString raw "$dir/here/Bloodflow.app/Contents/Info.plist")" = 1.0.10 ] || fail "quitting did not install the new version"
 codesign --verify --deep --strict "$dir/here/Bloodflow.app"

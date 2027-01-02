@@ -504,7 +504,7 @@ test "an update downloads by itself and restarts the app only after a second yes
         b.press(update_pill())
         b.press(update_id().child("restart"))
         assert(b.state.errands == [Errand.Update(.Install)] && !b.state.core.quit)
-        b.hears(.Done, "")
+        b.state.heed_update(read_install("done"))
         assert(b.state.core.quit && !b.state.lands_on_quit())
     }
 }
@@ -531,8 +531,36 @@ test "an update that cannot be installed leads to the release page" {
         let s = State { update: busy }
         s.heed_update(UpdateNews { state: .Current })
         assert(s.update == busy)
-        s.heed_update(UpdateNews { state: .Manual, version: "1.2.0" })
+        s.heed_update(UpdateNews { state: .Manual, version: "1.2.0", from: .Install })
         assert(update_label(s) == "Update 1.2.0 available")
+    }
+}
+
+test "a check that ends late does not stop an installation or its question" {
+    for late in [Upkeep.Ready, Upkeep.Fetching(0), Upkeep.Manual] {
+        let s = State { update: .Installing, fresh: "1.2.0" }
+        s.heed_update(UpdateNews { state: late, version: "1.3.0" })
+        assert(s.update == .Installing && s.fresh == "1.2.0")
+        let asked = State { update: .Ready, restarting: true }
+        asked.heed_update(UpdateNews { state: late })
+        assert(asked.restarting == (late == .Ready))
+    }
+    let s = State { update: .Installing }
+    s.heed_update(UpdateNews { state: .Ready, from: .Install })
+    assert(s.update == .Ready)
+}
+
+test "a newer version is not downloaded before the installation that was asked for" {
+    provide { std.sys.Host, std.sys.ProcSys, std.os.Libc, Glass } {
+        for waits in [true, false] {
+            let l = Lines.open()
+            defer l.release()
+            if waits { l.hand_out(.Update(.Install)) }
+            let _ = heed_check("", l, UpdateNews { state: .Fetching(0), version: "1.3.0" })
+            let news: Vec<UpdateNews> = []
+            let _ = std.sync.Channel.drain(l.updates, mut news)
+            assert(news.is_empty() == waits)
+        }
     }
 }
 
@@ -558,10 +586,10 @@ test "what the update helper says is understood, also when it is cut short" {
     assert(read_check("manual 1.2.0") == UpdateNews { state: .Manual, version: "1.2.0" })
     assert(read_check("offer 1.2.0") == UpdateNews { state: .Fetching(0), version: "1.2.0" })
     assert(read_check("") == UpdateNews { state: .Idle })
-    assert(read_install("done") == UpdateNews { state: .Done })
-    assert(read_install("ready 1.2.0") == UpdateNews { state: .Ready, version: "1.2.0" })
-    assert(read_install("manual 1.2.0") == UpdateNews { state: .Manual, version: "1.2.0" })
-    assert(read_install("") == UpdateNews { state: .InstallFailed })
+    assert(read_install("done") == UpdateNews { state: .Done, from: .Install })
+    assert(read_install("ready 1.2.0") == UpdateNews { state: .Ready, version: "1.2.0", from: .Install })
+    assert(read_install("manual 1.2.0") == UpdateNews { state: .Manual, version: "1.2.0", from: .Install })
+    assert(read_install("") == UpdateNews { state: .InstallFailed, from: .Install })
     assert(read_fetch("99\nmanual 1.2.0\n") == .Some(UpdateNews { state: .Manual, version: "1.2.0" }))
     assert(read_fetch("").is_none() && read_fetch("4").is_none())
     assert(read_fetch("4\n5") == .Some(UpdateNews { state: .Fetching(4) }))

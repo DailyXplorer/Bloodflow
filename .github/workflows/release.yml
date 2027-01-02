@@ -13,6 +13,8 @@ on:
 permissions:
   contents: write
 
+concurrency: release-${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
+
 env:
   BLOOD_VERSION: 0.0.25
   TAG: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
@@ -41,7 +43,8 @@ jobs:
             [ "$GITHUB_EVENT_NAME" = push ] || { echo "::error::$TAG is already published"; exit 1; }
             echo "::notice::$TAG is already published, so there is nothing to build"
           else
-            gh release delete-asset "$TAG" Bloodflow-update.txt --yes 2>/dev/null || true
+            files="$(gh release view "$TAG" --json assets --jq '.assets[].name')"
+            ! grep -qx Bloodflow-update.txt <<<"$files" || gh release delete-asset "$TAG" Bloodflow-update.txt --yes
           fi
           echo "open=$open" >> "$GITHUB_OUTPUT"
 

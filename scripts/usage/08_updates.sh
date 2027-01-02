@@ -16,10 +16,11 @@ sed -e "s|^FEED = .*|FEED = \"file://$dir/site/latest.json\"|" -e "s|^DOWNLOADS 
   -e "s|^INSTALLED = .*|INSTALLED = \"$dir/app\"|" linux/bloodflow-update >"$HELPER"
 printf '#!/bin/sh\necho "$1" >"%s/opened"\nexec sleep 8\n' "$dir" >"$dir/tools/xdg-open"
 printf '#!/bin/sh\n[ ! -s "%s/refusal" ] || exit "$(cat "%s/refusal")"\n: >"%s/asked"\nwhile [ -e "%s/hold" ]; do sleep 0.05; done\nexec "$@"\n' "$dir" "$dir" "$dir" "$dir" >"$dir/tools/pkexec"
-printf '#!/bin/sh\nfor last; do :; done\ncp "$last" "%s/installed"\n' "$dir" >"$dir/tools/apt-get"
+printf '#!/bin/sh\nfor last; do :; done\ncase "$last" in "%s"/*) exit 1 ;; esac\ncp "$last" "%s/installed"\n' "$SHELF" "$dir" >"$dir/tools/apt-get"
 printf '#!/bin/sh\necho again >"%s/reopened"\n' "$dir" >"$dir/app/bin/bloodflow-gui"
 chmod +x "$dir"/tools/* "$dir"/app/bin/*
 echo 1.0.9 >"$dir/app/version"
+printf 'a package%5000s\n' "" >"$dir/package"
 
 make_key() {
   openssl ecparam -name prime256v1 -genkey -noout -out "$dir/$1.pem"
@@ -28,7 +29,7 @@ make_key() {
 announce() { printf '{"tag_name":"%s","assets":[%s]}' "$1" "$2" >"$dir/site/latest.json"; }
 sign_list() { UPDATE_KEY="$(cat "$dir/$1.pem")" UPDATE_PUBLIC_KEY="$dir/$1.pub" python3 scripts/sign_update.py "$2" "$SITE/$DEB" >"$SITE/Bloodflow-update.txt"; }
 publish() {
-  echo "a package" >"$SITE/$DEB"
+  cp "$dir/package" "$SITE/$DEB"
   sign_list ours 1.0.10
   announce v1.0.10 "$all"
 }
@@ -106,7 +107,14 @@ echo "another package" >"$dir/planted/$DEB"
 ln -sf "$SHELF/$DEB" "$dir/planted/$DEB"
 [ -z "$(ask put-in "$dir/planted")" ] && [ ! -e "$dir/installed" ] || fail "the administrator's half followed a link"
 
+sed "s|^LARGEST_PACKAGE = .*|LARGEST_PACKAGE = 4000|" "$HELPER" >"$dir/app/bin/short"
+chmod +x "$dir/app/bin/short"
+[ -z "$("$dir/app/bin/short" put-in "$SHELF" 2>/dev/null)" ] && [ ! -e "$dir/installed" ] || fail "the administrator's half did not check its own copy"
+
 echo 1.0.11 >"$dir/app/version"
+rm -f "$dir/asked"
+expect install "" "an older version"
+[ ! -e "$dir/asked" ] || fail "the password was asked for an older version"
 [ -z "$(ask put-in "$SHELF")" ] && [ ! -e "$dir/installed" ] || fail "the administrator's half went back to an older version"
 echo 1.0.9 >"$dir/app/version"
 
@@ -119,7 +127,7 @@ sleep 1
 [ -s "$dir/installed" ] && [ ! -e "$dir/reopened" ] || fail "the app opened again although it was closed during the installation"
 : >"$dir/installed"
 expect install done "install"
-[ "$(cat "$dir/installed")" = "a package" ] || fail "another package was installed"
+cmp -s "$dir/installed" "$dir/package" || fail "another package was installed"
 for _ in $(seq 80); do [ -s "$dir/reopened" ] && break; sleep 0.1; done
 [ -s "$dir/reopened" ] || fail "the app did not open again"
 echo 1.0.10 >"$dir/app/version"

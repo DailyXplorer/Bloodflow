@@ -15,15 +15,13 @@ pub enum Upkeep {
     InstallFailed,
 }
 
-@derive(Eq)
-pub struct UpdateNews { pub state: Upkeep, pub version: str = "" }
-
 @derive(Copy, Eq)
 pub enum Chore { Check, Fetch, Install, Page }
 
-priv fn Upkeep.busy(u: Upkeep) -> bool { u is .Fetching(_) | .Installing }
+@derive(Eq)
+pub struct UpdateNews { pub state: Upkeep, pub version: str = "", pub from: Chore = .Check }
 
-priv fn Upkeep.from_check(u: Upkeep) -> bool { u is .Idle | .Current }
+priv fn Upkeep.busy(u: Upkeep) -> bool { u is .Fetching(_) | .Installing }
 
 priv fn State.order(mut s: State, now: Upkeep, chore: Chore) {
     s.update = now
@@ -54,13 +52,21 @@ priv fn State.check_failed(mut s: State) {
     if s.update is .Checking | .Current { s.update = .Idle }
 }
 
-priv fn State.ignores(s: State, news: UpdateNews) -> bool { s.update == .Off || (s.update.busy() && news.state.from_check()) }
+priv fn State.ignores(s: State, news: UpdateNews) -> bool {
+    match s.update {
+        .Off => true
+        .Installing => news.from != .Install
+        .Fetching(_) => news.state is .Idle | .Current
+        _ => false
+    }
+}
 
 pub fn State.heed_update(mut s: State, news: UpdateNews) {
     if s.ignores(news) { return }
     s.stirs += 1
     if news.state == .Idle { return s.check_failed() }
     s.update = news.state
+    s.restarting = s.restarting && news.state == .Ready
     if !news.version.is_empty() { s.fresh = news.version.clone() }
     if news.state == .Done { s.core.quit = true }
 }
@@ -119,9 +125,9 @@ pub fn read_fetch(told: str) -> Option<UpdateNews> {
 }
 
 pub fn read_install(told: str) -> UpdateNews {
-    if told == "done" { return UpdateNews { state: .Done } }
-    let news = read_check(told)
-    if news.state is .Ready | .Manual { news } else { UpdateNews { state: .InstallFailed } }
+    if told == "done" { return UpdateNews { state: .Done, from: .Install } }
+    let UpdateNews { state, version, .. } = read_check(told)
+    UpdateNews { state: if state is .Ready | .Manual { state } else { .InstallFailed }, version, from: .Install }
 }
 
 priv const FIRST_LOOK_NS: u64 = 15_000_000_000
@@ -133,11 +139,16 @@ priv fn Lines.tell_update(l: Lines, news: UpdateNews) needs { std.os.Libc, Glass
     l.wake.ring()
 }
 
-priv fn check_update(helper: str, l: Lines) -> u64 needs { std.sys.Process, std.os.Libc, Glass } {
-    let news = read_check(ask_helper(helper, "check") ?? "")
+fn heed_check(helper: str, l: Lines, news: UpdateNews) -> u64 needs { std.sys.Process, std.os.Libc, Glass } {
+    let offered = news.state is .Fetching(_)
+    if offered && std.sync.Channel.len(l.chores) > 0 { return NEXT_LOOK_NS }
     l.tell_update(news)
-    if news.state is .Fetching(_) { fetch_update(helper, l) }
+    if offered { fetch_update(helper, l) }
     if news.state == .Idle { RETRY_NS } else { NEXT_LOOK_NS }
+}
+
+priv fn check_update(helper: str, l: Lines) -> u64 needs { std.sys.Process, std.os.Libc, Glass } {
+    heed_check(helper, l, read_check(ask_helper(helper, "check") ?? ""))
 }
 
 priv fn follow_fetch(mut child: std.sys.IoChild, l: Lines) -> bool needs { std.os.Libc, Glass } {
