@@ -382,6 +382,8 @@ static BOOL unpack(NSString *image) {
     return good;
 }
 
+static BOOL prepare(NSString *image, NSString *version) { return unpack(image) && is_staged(version); }
+
 static NSData *bring(Release *release) {
     NSInteger status = 0;
     NSData *list = read_page(download_of(release, kList), &status);
@@ -403,7 +405,7 @@ static int put_off(NSString *version) {
 
 // A version that waits already stays until this one is known to run here.
 static int try_on(NSString *version, NSData *list) {
-    BOOL good = take_turn() && unpack(kept(kPart)) && is_staged(version), fits = good && runs_here(staged_app());
+    BOOL good = prepare(kept(kPart), version), fits = good && runs_here(staged_app());
     drop(staged_app());
     if (fits && keep(list)) return say([@"ready " stringByAppendingString:version]);
     drop(kept(kPart));
@@ -416,7 +418,7 @@ static int fetch(void) {
     if (!is_newer(release.version) || !can_fetch(release)) return 1;
     if (is_kept(release.version)) return say([@"ready " stringByAppendingString:release.version]);
     NSData *list = bring(release);
-    return list ? try_on(release.version, list) : 1;
+    return list && take_turn() ? try_on(release.version, list) : 1;
 }
 
 static BOOL reopen_after(pid_t old, NSString *app) {
@@ -446,7 +448,7 @@ static BOOL swap(NSString *a, NSString *b) {
 static BOOL is_waiting(void) {
     if (!take_turn()) return NO;
     NSString *version = listed_version(kept_list());
-    return is_newer(version) && can_replace() && is_kept(version) && unpack(kept(kImage)) && is_staged(version) && runs_here(staged_app());
+    return is_newer(version) && can_replace() && is_kept(version) && prepare(kept(kImage), version) && runs_here(staged_app());
 }
 
 static int install(void) {
